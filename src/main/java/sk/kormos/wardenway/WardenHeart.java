@@ -7,6 +7,8 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import sk.kormos.wardenway.item.ModItems;
+
 public class WardenHeart implements ModInitializer {
 	public static final String MOD_ID = "wardenheart";
 
@@ -21,7 +23,7 @@ public class WardenHeart implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
-		LOGGER.info("Hello Fabric world!");
+		ModItems.initialize();
 	}
 
 	public static Identifier id(String path) {
