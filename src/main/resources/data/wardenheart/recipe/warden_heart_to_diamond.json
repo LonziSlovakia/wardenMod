@@ -1,0 +1,15 @@
+//delete this - its only example
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "H": "wardenheart:warden_heart"
+  },
+  "pattern": [
+    "HH",
+    "HH"
+  ],
+  "result": {
+    "id": "minecraft:diamond"
+  }
+}
