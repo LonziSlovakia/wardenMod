@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "H": "minecraft:heavy_core",
+    "P": "minecraft:phantom_membrane",
+    "B": "minecraft:bone"
+  },
+  "pattern": [
+    "PBP",
+    "BHB",
+    "PBP"
+  ],
+  "result": {
+    "id": "minecraft:elytra"
+  }
+}

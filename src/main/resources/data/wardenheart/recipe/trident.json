@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": "minecraft:prismarine_shard",
+    "C": "minecraft:prismarine_crystals",
+    "B": "minecraft:breeze_rod"
+  },
+  "pattern": [
+    " CS",
+    "CBC",
+    "BC "
+  ],
+  "result": {
+    "id": "minecraft:trident"
+  }
+}
