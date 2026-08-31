@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import sk.kormos.wardenway.item.ModItems;
+import sk.kormos.wardenway.item.WardenArmorEffects;
 
 public class WardenHeart implements ModInitializer {
 	public static final String MOD_ID = "wardenheart";
@@ -38,6 +39,7 @@ public class WardenHeart implements ModInitializer {
 		// Proceed with mild caution.
 
 		ModItems.initialize();
+		WardenArmorEffects.register();
 	}
 
 	public static Identifier id(String path) {

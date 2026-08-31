@@ -2,6 +2,7 @@ package sk.kormos.wardenway.mixin;
 
 import java.util.Map;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -10,16 +11,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import sk.kormos.wardenway.WardenHeart;
+import sk.kormos.wardenway.item.WardenEnchantExclusions;
 
 /**
  * Raises the vanilla anvil "Too Expensive!" cap and replaces the exponential
@@ -39,6 +42,13 @@ import sk.kormos.wardenway.WardenHeart;
  * Mixin targets verified against the decompiled AnvilMenu.java for this
  * project's exact Minecraft version (net/minecraft/world/inventory/AnvilMenu.java,
  * via `gradlew genCommonSources`), not guessed from memory.
+ *
+ * Uses @ModifyExpressionValue (MixinExtras), not @Redirect, throughout: @Redirect claims a call
+ * site exclusively, and Fabric API's own fabric-item-api-v1 mixin also hooks AnvilMenu's
+ * canEnchant() call (for its AllowEnchantingEvent) - two @Redirects on the identical instruction
+ * crashed the game at bootstrap ("failed injection check, (0/1) succeeded"). That's also part of
+ * why the enchant-exclusion logic below filters getEnchantmentsForCrafting() instead of
+ * canEnchant() directly - see its own comment.
  */
 @Mixin(AnvilMenu.class)
 public class AnvilMenuMixin {
@@ -51,18 +61,42 @@ public class AnvilMenuMixin {
 			Enchantments.PROTECTION, 6,
 			Enchantments.BLAST_PROTECTION, 6,
 			Enchantments.FIRE_PROTECTION, 6,
-			Enchantments.PROJECTILE_PROTECTION, 6
+			Enchantments.PROJECTILE_PROTECTION, 6,
+			Enchantments.THORNS, 5
 	);
 
-	@Redirect(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/Enchantment;getMaxLevel()I"))
-	private int wardenheart$anvilMaxLevel(Enchantment enchantment, @Local Holder<Enchantment> enchantmentHolder) {
+	@ModifyExpressionValue(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/Enchantment;getMaxLevel()I"))
+	private int wardenheart$anvilMaxLevel(int original, @Local Holder<Enchantment> enchantmentHolder) {
 		for (Map.Entry<ResourceKey<Enchantment>, Integer> entry : ANVIL_MAX_LEVEL_OVERRIDES.entrySet()) {
 			if (enchantmentHolder.is(entry.getKey())) {
 				return entry.getValue();
 			}
 		}
 
-		return enchantment.getMaxLevel();
+		return original;
+	}
+
+	// Strips e.g. Thorns off both sides of the combine before compatibility is even checked - see
+	// WardenEnchantExclusions for why (would stack with a warden piece's built-in equivalent
+	// effect). This has to happen this early, not as a canEnchant()-level block: vanilla has
+	// "if (player.hasInfiniteMaterials() || ...) compatible = true;" right after canEnchant() is
+	// read, which would silently bypass a block placed there whenever the player is in creative -
+	// confirmed in-game (Thorns V still went through in creative with the canEnchant-level
+	// version tried first). Stripping the source ItemEnchantments instead means there's nothing
+	// left for that override to make "compatible" again.
+	//
+	// getEnchantmentsForCrafting(ItemStack) is called twice in createResult(): ordinal 0 for the
+	// base item being modified ("result", a copy of "input"), ordinal 1 for the addition
+	// (typically an enchanted book). Both need the same filter, keyed on "input"'s item since
+	// that's what's actually being enchanted either way.
+	@ModifyExpressionValue(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getEnchantmentsForCrafting(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/enchantment/ItemEnchantments;", ordinal = 0))
+	private ItemEnchantments wardenheart$stripBannedFromBase(ItemEnchantments original, @Local(ordinal = 0) ItemStack input) {
+		return WardenEnchantExclusions.stripBanned(original, input.getItem());
+	}
+
+	@ModifyExpressionValue(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getEnchantmentsForCrafting(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/enchantment/ItemEnchantments;", ordinal = 1))
+	private ItemEnchantments wardenheart$stripBannedFromAddition(ItemEnchantments original, @Local(ordinal = 0) ItemStack input) {
+		return WardenEnchantExclusions.stripBanned(original, input.getItem());
 	}
 
 	// createResult() has three occurrences of the literal 40:

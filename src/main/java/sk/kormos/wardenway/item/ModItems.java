@@ -11,6 +11,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Unit;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -20,6 +23,8 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.equipment.ArmorType;
+
+import sk.kormos.wardenway.WardenHeart;
 
 public class ModItems {
 	public static Item register(ResourceKey<Item> itemKey,
@@ -125,33 +130,70 @@ public class ModItems {
 					.rarity(Rarity.RARE)
 					.fireResistant());
 
+	// Passive effects (water breathing + night vision in the dark) are applied by
+	// WardenArmorEffects via a server tick check, not a real potion-granting mechanism baked
+	// into the item - tooltip lines here are the only thing telling the player about them.
 	public static final Item WARDEN_HELMET =
-			register(ModItemIds.WARDEN_HELMET, Item::new, new Item.Properties()
-					.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.HELMET)
-					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
-					.rarity(Rarity.RARE)
-					.fireResistant());
+			register(ModItemIds.WARDEN_HELMET,
+					properties -> new WardenArmorItem(properties,
+							"item.wardenheart.effect.water_breathing",
+							"item.wardenheart.effect.night_vision",
+							"item.wardenheart.effect.set_bonus"),
+					new Item.Properties()
+							.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.HELMET)
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.RARE)
+							.fireResistant());
 
+	// Thorns here is a custom passive proc (WardenArmorEffects, via ServerLivingEntityEvents.AFTER_DAMAGE),
+	// not the real Thorns enchantment - it uses different numbers (75% / 2-6 hearts) than vanilla
+	// Thorns ever produces at any level, so it couldn't just be the real enchant at a raised cap.
 	public static final Item WARDEN_CHESTPLATE =
-			register(ModItemIds.WARDEN_CHESTPLATE, Item::new, new Item.Properties()
-					.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.CHESTPLATE)
-					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
-					.rarity(Rarity.RARE)
-					.fireResistant());
+			register(ModItemIds.WARDEN_CHESTPLATE,
+					properties -> new WardenArmorItem(properties,
+							"item.wardenheart.effect.thorns",
+							"item.wardenheart.effect.set_bonus"),
+					new Item.Properties()
+							.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.CHESTPLATE)
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.RARE)
+							.fireResistant());
 
+	// Swift Sneak IV's real effect (Attributes.SNEAKING_SPEED, +0.15/level) baked directly as an
+	// extra attribute modifier - not the real enchantment (same bootstrap-timing problem as
+	// baking any dynamic-registry enchantment onto a default ItemStack; a plain attribute
+	// modifier sidesteps that entirely and is exactly what the enchantment does under the hood
+	// anyway, verified against data/minecraft/enchantment/swift_sneak.json). humanoidArmor()
+	// already set .attributes(...) to just armor/toughness/knockback - withModifierAdded() below
+	// returns a new combined set rather than losing those.
+	// Sprint-without-hunger is a separate mechanic (see PlayerMixin#causeFoodExhaustion).
 	public static final Item WARDEN_LEGGINGS =
-			register(ModItemIds.WARDEN_LEGGINGS, Item::new, new Item.Properties()
-					.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.LEGGINGS)
-					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
-					.rarity(Rarity.RARE)
-					.fireResistant());
+			register(ModItemIds.WARDEN_LEGGINGS,
+					properties -> new WardenArmorItem(properties,
+							"item.wardenheart.effect.swift_sneak",
+							"item.wardenheart.effect.tireless_sprint",
+							"item.wardenheart.effect.set_bonus"),
+					new Item.Properties()
+							.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.LEGGINGS)
+							.attributes(ModArmorMaterials.WARDEN.createAttributes(ArmorType.LEGGINGS)
+									.withModifierAdded(
+											Attributes.SNEAKING_SPEED,
+											new AttributeModifier(WardenHeart.id("swift_sneak_bonus"), 0.6, AttributeModifier.Operation.ADD_VALUE),
+											EquipmentSlotGroup.LEGS))
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.RARE)
+							.fireResistant());
 
 	public static final Item WARDEN_BOOTS =
-			register(ModItemIds.WARDEN_BOOTS, Item::new, new Item.Properties()
-					.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.BOOTS)
-					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
-					.rarity(Rarity.RARE)
-					.fireResistant());
+			register(ModItemIds.WARDEN_BOOTS,
+					properties -> new WardenArmorItem(properties,
+							"item.wardenheart.effect.fall_immunity",
+							"item.wardenheart.effect.set_bonus"),
+					new Item.Properties()
+							.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.BOOTS)
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.RARE)
+							.fireResistant());
 
 	// Spear is a new-to-me weapon type in this MC version (kinetic/piercing charge-attack
 	// mechanics via .spear(), verified against the decompiled Item.Properties#spear signature -

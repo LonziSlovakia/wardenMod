@@ -4,7 +4,11 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"ExampleMixin",
-		"AnvilMenuMixin"
+		"AnvilMenuMixin",
+		"PlayerMixin",
+		"EnchantmentHelperMixin",
+		"EntityMixin",
+		"SmithingTransformRecipeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
