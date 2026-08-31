@@ -14,4 +14,16 @@ public class ModItemIds {
 	}
 
 	public static final ResourceKey<Item> WARDEN_HEART = create("warden_heart");
+	public static final ResourceKey<Item> WARDEN_PICKAXE = create("warden_pickaxe");
+	public static final ResourceKey<Item> WARDEN_UPGRADE_SMITHING_TEMPLATE = create("warden_upgrade_smithing_template");
+	public static final ResourceKey<Item> WARDEN_AXE = create("warden_axe");
+	public static final ResourceKey<Item> WARDEN_SWORD = create("warden_sword");
+	public static final ResourceKey<Item> WARDEN_SHOVEL = create("warden_shovel");
+	public static final ResourceKey<Item> WARDEN_HOE = create("warden_hoe");
+	public static final ResourceKey<Item> WARDEN_BOW = create("warden_bow");
+	public static final ResourceKey<Item> WARDEN_HELMET = create("warden_helmet");
+	public static final ResourceKey<Item> WARDEN_CHESTPLATE = create("warden_chestplate");
+	public static final ResourceKey<Item> WARDEN_LEGGINGS = create("warden_leggings");
+	public static final ResourceKey<Item> WARDEN_BOOTS = create("warden_boots");
+	public static final ResourceKey<Item> WARDEN_SPEAR = create("warden_spear");
 }

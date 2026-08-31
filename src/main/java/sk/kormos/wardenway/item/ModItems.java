@@ -1,13 +1,25 @@
 package sk.kormos.wardenway.item;
 
+import java.util.List;
 import java.util.function.Function;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.Unit;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SmithingTemplateItem;
+import net.minecraft.world.item.equipment.ArmorType;
 
 public class ModItems {
 	public static Item register(ResourceKey<Item> itemKey,
@@ -18,11 +30,168 @@ public class ModItems {
 		return item;
 	}
 
+	// EPIC = light purple name, same rarity tier as vanilla's Mace - the "legendary" look.
 	public static final Item WARDEN_HEART =
-			register(ModItemIds.WARDEN_HEART, Item::new, new Item.Properties());
+			register(ModItemIds.WARDEN_HEART, Item::new, new Item.Properties().rarity(Rarity.EPIC));
+
+	// Truly unbreakable per design decision - the UNBREAKABLE component overrides the
+	// ToolMaterial's own durability number entirely, so it never takes damage.
+	// Rarity.RARE (aqua) rather than EPIC (purple) - keeps warden_heart visually the single
+	// most special item, gear one tier below. Change to EPIC if you'd rather match it exactly.
+	// fireResistant() matches netherite tools (added retroactively - warden is meant to be at
+	// least as good as netherite in every stat that isn't deliberately "different, not more").
+	public static final Item WARDEN_PICKAXE =
+			register(ModItemIds.WARDEN_PICKAXE, Item::new, new Item.Properties()
+					.pickaxe(ModToolMaterials.WARDEN, 1.0F, -2.8F)
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.rarity(Rarity.RARE)
+					.fireResistant());
+
+	// Constructed directly (not via SmithingTemplateItem.createNetheriteUpgradeTemplate) so the
+	// tooltip text/slot icons are our own instead of vanilla's netherite-upgrade wording.
+	// No dedicated bow slot icon exists in vanilla (bow was never netherite-upgradeable), so the
+	// base slot list stops at the armor/tool pieces - the bow recipe still works, it just won't
+	// get its own icon hint in the smithing table.
+	public static final Item WARDEN_UPGRADE_SMITHING_TEMPLATE = register(
+			ModItemIds.WARDEN_UPGRADE_SMITHING_TEMPLATE,
+			properties -> new SmithingTemplateItem(
+					Component.translatable("item.wardenheart.smithing_template.applies_to"),
+					Component.translatable("item.wardenheart.smithing_template.ingredients"),
+					Component.translatable("item.wardenheart.smithing_template.base_slot_description"),
+					Component.translatable("item.wardenheart.smithing_template.additions_slot_description"),
+					List.of(
+							Identifier.withDefaultNamespace("container/slot/helmet"),
+							Identifier.withDefaultNamespace("container/slot/sword"),
+							Identifier.withDefaultNamespace("container/slot/chestplate"),
+							Identifier.withDefaultNamespace("container/slot/pickaxe"),
+							Identifier.withDefaultNamespace("container/slot/leggings"),
+							Identifier.withDefaultNamespace("container/slot/axe"),
+							Identifier.withDefaultNamespace("container/slot/boots"),
+							Identifier.withDefaultNamespace("container/slot/hoe"),
+							Identifier.withDefaultNamespace("container/slot/shovel"),
+							Identifier.withDefaultNamespace("container/slot/spear")),
+					List.of(Identifier.withDefaultNamespace("container/slot/ingot")),
+					properties),
+			new Item.Properties().rarity(Rarity.UNCOMMON));
+
+	// Same ToolMaterial.WARDEN, same +1-over-netherite damage bonus (baked into the material's
+	// attackDamageBonus field already, so the baseline numbers here match vanilla diamond/netherite
+	// axe exactly: 5.0F attack damage baseline, -3.0F attack speed baseline).
+	public static final Item WARDEN_AXE =
+			register(ModItemIds.WARDEN_AXE, properties -> new AxeItem(ModToolMaterials.WARDEN, 5.0F, -3.0F, properties),
+					new Item.Properties()
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.RARE)
+							.fireResistant());
+
+	// Pinned to an exact total: attack damage = 1.0 (player base) + 3.0 (baseline, unchanged from
+	// vanilla) + 5.0 (ModToolMaterials.WARDEN.attackDamageBonus) = 9.0. Attack speed =
+	// 4.0 (player base) + -2.2 (baseline here, vanilla sword uses -2.4) = 1.8. Both formulas
+	// verified against ToolMaterial.applySwordProperties/CombatRules, not guessed.
+	public static final Item WARDEN_SWORD =
+			register(ModItemIds.WARDEN_SWORD, Item::new, new Item.Properties()
+					.sword(ModToolMaterials.WARDEN, 3.0F, -2.2F)
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.rarity(Rarity.RARE)
+					.fireResistant());
+
+	// Baseline matches vanilla diamond/netherite shovel exactly (1.5F, -3.0F).
+	public static final Item WARDEN_SHOVEL =
+			register(ModItemIds.WARDEN_SHOVEL, properties -> new ShovelItem(ModToolMaterials.WARDEN, 1.5F, -3.0F, properties),
+					new Item.Properties()
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.RARE)
+							.fireResistant());
+
+	// Baseline matches vanilla NETHERITE hoe specifically (-4.0F, 0.0F) - diamond's hoe baseline
+	// differs (-3.0F), vanilla itself isn't consistent across tiers here.
+	public static final Item WARDEN_HOE =
+			register(ModItemIds.WARDEN_HOE, properties -> new HoeItem(ModToolMaterials.WARDEN, -4.0F, 0.0F, properties),
+					new Item.Properties()
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.RARE)
+							.fireResistant());
+
+	// Bow isn't part of the ToolMaterial/tiered system at all in vanilla (no "netherite bow"
+	// exists), so this doesn't extend ModToolMaterials.WARDEN - it's built on the same base
+	// properties as vanilla's plain BOW (durability 384, enchantable 1), just made unbreakable/
+	// fire resistant/rare and with enchantable value matched to the rest of the warden gear (19).
+	// The actual sonic-on-full-draw behavior is a later step, not part of this material pass.
+	public static final Item WARDEN_BOW =
+			register(ModItemIds.WARDEN_BOW, BowItem::new, new Item.Properties()
+					.durability(384)
+					.enchantable(19)
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.rarity(Rarity.RARE)
+					.fireResistant());
+
+	public static final Item WARDEN_HELMET =
+			register(ModItemIds.WARDEN_HELMET, Item::new, new Item.Properties()
+					.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.HELMET)
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.rarity(Rarity.RARE)
+					.fireResistant());
+
+	public static final Item WARDEN_CHESTPLATE =
+			register(ModItemIds.WARDEN_CHESTPLATE, Item::new, new Item.Properties()
+					.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.CHESTPLATE)
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.rarity(Rarity.RARE)
+					.fireResistant());
+
+	public static final Item WARDEN_LEGGINGS =
+			register(ModItemIds.WARDEN_LEGGINGS, Item::new, new Item.Properties()
+					.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.LEGGINGS)
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.rarity(Rarity.RARE)
+					.fireResistant());
+
+	public static final Item WARDEN_BOOTS =
+			register(ModItemIds.WARDEN_BOOTS, Item::new, new Item.Properties()
+					.humanoidArmor(ModArmorMaterials.WARDEN, ArmorType.BOOTS)
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.rarity(Rarity.RARE)
+					.fireResistant());
+
+	// Spear is a new-to-me weapon type in this MC version (kinetic/piercing charge-attack
+	// mechanics via .spear(), verified against the decompiled Item.Properties#spear signature -
+	// not something I had prior knowledge of). Numbers are NOT pinned down anywhere - I
+	// extrapolated one more step past vanilla's own diamond->netherite trend for each of the 9
+	// parameters (same delta applied again), which is a reasonable "one tier further" guess but
+	// genuinely just that. Vanilla diamond/netherite for reference:
+	//   diamond:   1.05, 1.075, 0.5, 3.0, 10.0, 6.5, 5.1, 10.0, 4.6
+	//   netherite: 1.15, 1.2,   0.4, 2.5,  9.0, 5.5, 5.1,  8.75, 4.6
+	//   warden:    1.25, 1.325, 0.3, 2.0,  8.0, 4.5, 5.1,  7.5,  4.6
+	// attack damage total = 1.0 (base) + material.attackDamageBonus() only for spears (no extra
+	// baseline like sword) = 1 + 5.0 = 6.0. Test this one in-game and adjust freely.
+	public static final Item WARDEN_SPEAR =
+			register(ModItemIds.WARDEN_SPEAR, Item::new, new Item.Properties()
+					.spear(ModToolMaterials.WARDEN, 1.25F, 1.325F, 0.3F, 2.0F, 8.0F, 4.5F, 5.1F, 7.5F, 4.6F)
+					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+					.rarity(Rarity.RARE)
+					.fireResistant());
 
 	public static void initialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> output.accept(ModItems.WARDEN_HEART));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
+				.register(output -> output.accept(ModItems.WARDEN_UPGRADE_SMITHING_TEMPLATE));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+				.register(output -> {
+					output.accept(ModItems.WARDEN_PICKAXE);
+					output.accept(ModItems.WARDEN_AXE);
+					output.accept(ModItems.WARDEN_SHOVEL);
+					output.accept(ModItems.WARDEN_HOE);
+				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
+				.register(output -> {
+					output.accept(ModItems.WARDEN_SWORD);
+					output.accept(ModItems.WARDEN_SPEAR);
+					output.accept(ModItems.WARDEN_BOW);
+					output.accept(ModItems.WARDEN_HELMET);
+					output.accept(ModItems.WARDEN_CHESTPLATE);
+					output.accept(ModItems.WARDEN_LEGGINGS);
+					output.accept(ModItems.WARDEN_BOOTS);
+				});
 	}
 }

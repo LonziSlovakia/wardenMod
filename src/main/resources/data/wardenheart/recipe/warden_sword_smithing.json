@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": "wardenheart:warden_upgrade_smithing_template",
+  "base": "minecraft:netherite_sword",
+  "addition": "wardenheart:warden_heart",
+  "result": {
+    "id": "wardenheart:warden_sword"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wardenheart:warden"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wardenheart:warden"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "wardenheart:warden"
+      }
+    ]
+  }
+}

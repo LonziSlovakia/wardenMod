@@ -1,3 +1,19 @@
 {
-  "item.wardenheart.warden_heart": "Warden Heart"
+  "item.wardenheart.warden_heart": "Warden Heart",
+  "item.wardenheart.warden_pickaxe": "Warden Pickaxe",
+  "item.wardenheart.warden_upgrade_smithing_template": "Warden Upgrade",
+  "item.wardenheart.warden_axe": "Warden Axe",
+  "item.wardenheart.warden_sword": "Warden Sword",
+  "item.wardenheart.warden_shovel": "Warden Shovel",
+  "item.wardenheart.warden_hoe": "Warden Hoe",
+  "item.wardenheart.warden_bow": "Warden Bow",
+  "item.wardenheart.warden_helmet": "Warden Helmet",
+  "item.wardenheart.warden_chestplate": "Warden Chestplate",
+  "item.wardenheart.warden_leggings": "Warden Leggings",
+  "item.wardenheart.warden_boots": "Warden Boots",
+  "item.wardenheart.warden_spear": "Warden Spear",
+  "item.wardenheart.smithing_template.applies_to": "Netherite Equipment, Bow",
+  "item.wardenheart.smithing_template.ingredients": "Warden Heart",
+  "item.wardenheart.smithing_template.base_slot_description": "Add netherite equipment or bow",
+  "item.wardenheart.smithing_template.additions_slot_description": "Add warden heart"
 }
