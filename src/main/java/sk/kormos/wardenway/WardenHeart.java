@@ -12,6 +12,20 @@ import sk.kormos.wardenway.item.ModItems;
 public class WardenHeart implements ModInitializer {
 	public static final String MOD_ID = "wardenheart";
 
+	// Anvil tuning (roadmap step 4). Vanilla hard-blocks the result item once the
+	// XP cost reaches 40 ("Too Expensive!"); raised here so higher enchant levels
+	// (step 3) are actually reachable. Tune this single value to change the cap
+	// everywhere (server-side gate in AnvilMenuMixin, client-side label in
+	// AnvilScreenMixin).
+	public static final int ANVIL_TOO_EXPENSIVE_COST = 150;
+
+	// Vanilla doubles an item's repair-cost penalty on every anvil use
+	// (0 -> 1 -> 3 -> 7 -> 15 -> 31 -> 63...), which is what makes repeated
+	// anvil work hit "Too Expensive!" so fast. This replaces it with a flat
+	// per-use increment instead (0 -> 2 -> 4 -> 6 -> 8...). Tune in
+	// AnvilMenuMixin's calculateIncreasedRepairCost injection.
+	public static final int ANVIL_REPAIR_COST_INCREMENT = 2;
+
 	// This logger is used to write text to the console and the log file.
 	// It is considered best practice to use your mod id as the logger's name.
 	// That way, it's clear which mod wrote info, warnings, and errors.
