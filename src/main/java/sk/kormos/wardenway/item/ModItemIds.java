@@ -29,4 +29,7 @@ public class ModItemIds {
 	public static final ResourceKey<Item> WARDEN_SPEAR = create("warden_spear");
 	public static final ResourceKey<Item> ECHO_SHEARS = create("echo_shears");
 	public static final ResourceKey<Item> CLAW = create("claw");
+	public static final ResourceKey<Item> VOID_SHARD = create("void_shard");
+	public static final ResourceKey<Item> ANCIENT_FLINT = create("ancient_flint");
+	public static final ResourceKey<Item> RESONANT_IGNITER = create("resonant_igniter");
 }

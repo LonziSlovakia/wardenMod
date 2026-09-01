@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.function.Function;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.equipment.ArmorType;
 
 import sk.kormos.wardenway.WardenHeart;
@@ -252,6 +254,32 @@ public class ModItems {
 	public static final Item SIPHONING_TABLE =
 			register(ModItemIds.SIPHONING_TABLE, properties -> new BlockItem(ModBlocks.SIPHONING_TABLE, properties), new Item.Properties());
 
+	// Ancient Portal item chain (roadmap step 10). End City's standalone reward now that elytra
+	// moved to Trial Chambers - placed directly into the "ship" structure's item frame (baked into
+	// data/minecraft/structure/end_city/ship.nbt, not loot-table-driven - elytra isn't in
+	// end_city_treasure.json either, it's the same mechanism).
+	public static final Item VOID_SHARD =
+			register(ModItemIds.VOID_SHARD, Item::new, new Item.Properties().rarity(Rarity.RARE));
+
+	// Intermediate craft step: VOID_SHARD + echo shards -> this (bluish flint, per the user's own
+	// Minecraft Story Mode reference - flavor note for whenever a real texture replaces the
+	// placeholder, no mechanical change).
+	public static final Item ANCIENT_FLINT =
+			register(ModItemIds.ANCIENT_FLINT, Item::new, new Item.Properties().rarity(Rarity.RARE));
+
+	// ANCIENT_FLINT + nether star -> this. Durability 3 (only spent on an actual successful light,
+	// never on a failed/no-op click - ResonantIgniterItem only calls hurtAndBreak after
+	// createPortalBlocks succeeds) - lore line calls out the limited-use nature in the tooltip
+	// too (italic gray, same convention as vanilla's own lore text), not just implied by the
+	// durability bar.
+	public static final Item RESONANT_IGNITER =
+			register(ModItemIds.RESONANT_IGNITER, ResonantIgniterItem::new, new Item.Properties()
+					.durability(3)
+					.rarity(Rarity.EPIC)
+					.fireResistant()
+					.component(DataComponents.LORE, new ItemLore(List.of(
+							Component.translatable("item.wardenheart.resonant_igniter.lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)))));
+
 	public static void initialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> output.accept(ModItems.WARDEN_HEART));
@@ -281,5 +309,12 @@ public class ModItems {
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
 				.register(output -> output.accept(ModItems.SIPHONING_TABLE));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
+				.register(output -> {
+					output.accept(ModItems.VOID_SHARD);
+					output.accept(ModItems.ANCIENT_FLINT);
+				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+				.register(output -> output.accept(ModItems.RESONANT_IGNITER));
 	}
 }

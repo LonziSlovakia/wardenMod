@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "axis=x": { "model": "wardenheart:block/ancient_portal_ns" },
+    "axis=z": { "model": "wardenheart:block/ancient_portal_ew" }
+  }
+}

@@ -1,6 +1,13 @@
 {
   "block.wardenheart.siphoning_table": "Siphoning Table",
   "container.wardenheart.siphoning_table": "Siphoning Table",
+  "block.wardenheart.ancient_portal": "Ancient Portal",
+  "item.wardenheart.void_shard": "Void Shard",
+  "item.wardenheart.ancient_flint": "Ancient Flint",
+  "item.wardenheart.resonant_igniter": "Resonant Igniter",
+  "item.wardenheart.resonant_igniter.lore": "3 uses only",
+  "item.wardenheart.resonant_igniter.wrong_location": "This only works inside an Ancient City",
+  "item.wardenheart.resonant_igniter.no_frame": "No reinforced deepslate frame found here",
   "item.wardenheart.warden_heart": "Warden Heart",
   "item.wardenheart.warden_pickaxe": "Warden Pickaxe",
   "item.wardenheart.warden_upgrade_smithing_template": "Warden Upgrade",
