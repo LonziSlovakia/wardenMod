@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "entries": [
+        { "type": "minecraft:item", "name": "wardenheart:siphoning_table" }
+      ]
+    }
+  ],
+  "random_sequence": "wardenheart:blocks/siphoning_table"
+}

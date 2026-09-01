@@ -14,6 +14,7 @@ public class ModItemIds {
 	}
 
 	public static final ResourceKey<Item> WARDEN_HEART = create("warden_heart");
+	public static final ResourceKey<Item> SIPHONING_TABLE = create("siphoning_table");
 	public static final ResourceKey<Item> WARDEN_PICKAXE = create("warden_pickaxe");
 	public static final ResourceKey<Item> WARDEN_UPGRADE_SMITHING_TEMPLATE = create("warden_upgrade_smithing_template");
 	public static final ResourceKey<Item> WARDEN_AXE = create("warden_axe");

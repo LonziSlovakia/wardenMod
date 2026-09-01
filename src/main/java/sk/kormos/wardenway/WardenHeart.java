@@ -7,6 +7,8 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import sk.kormos.wardenway.block.ModBlocks;
+import sk.kormos.wardenway.block.ModMenuTypes;
 import sk.kormos.wardenway.item.EchoShears;
 import sk.kormos.wardenway.item.HoeHarvest;
 import sk.kormos.wardenway.item.ModDataComponents;
@@ -43,6 +45,8 @@ public class WardenHeart implements ModInitializer {
 		// Proceed with mild caution.
 
 		ModDataComponents.initialize();
+		ModBlocks.initialize();
+		ModMenuTypes.initialize();
 		ModItems.initialize();
 		WardenArmorEffects.register();
 		ToolModes.register();

@@ -8,10 +8,13 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.MenuScreens;
 
 import org.lwjgl.glfw.GLFW;
 
 import sk.kormos.wardenway.WardenHeart;
+import sk.kormos.wardenway.block.ModMenuTypes;
+import sk.kormos.wardenway.client.screen.SiphoningTableScreen;
 import sk.kormos.wardenway.item.ToggleToolModePayload;
 
 public class WardenHeartClient implements ClientModInitializer {
@@ -27,5 +30,7 @@ public class WardenHeartClient implements ClientModInitializer {
 				ClientPlayNetworking.send(new ToggleToolModePayload());
 			}
 		});
+
+		MenuScreens.register(ModMenuTypes.SIPHONING_TABLE, SiphoningTableScreen::new);
 	}
 }

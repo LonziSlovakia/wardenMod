@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "P": "minecraft:prismarine",
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:bookshelf"
+  },
+  "pattern": [
+    "PIP",
+    " B "
+  ],
+  "result": {
+    "id": "wardenheart:siphoning_table"
+  }
+}

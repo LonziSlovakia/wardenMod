@@ -15,6 +15,7 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
@@ -26,6 +27,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.ArmorType;
 
 import sk.kormos.wardenway.WardenHeart;
+import sk.kormos.wardenway.block.ModBlocks;
 
 public class ModItems {
 	public static Item register(ResourceKey<Item> itemKey,
@@ -247,6 +249,9 @@ public class ModItems {
 									EquipmentSlotGroup.HAND)
 							.build()));
 
+	public static final Item SIPHONING_TABLE =
+			register(ModItemIds.SIPHONING_TABLE, properties -> new BlockItem(ModBlocks.SIPHONING_TABLE, properties), new Item.Properties());
+
 	public static void initialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> output.accept(ModItems.WARDEN_HEART));
@@ -274,5 +279,7 @@ public class ModItems {
 					output.accept(ModItems.ECHO_SHEARS);
 					output.accept(ModItems.CLAW);
 				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
+				.register(output -> output.accept(ModItems.SIPHONING_TABLE));
 	}
 }
