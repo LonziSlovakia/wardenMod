@@ -8,7 +8,9 @@
 		"PlayerMixin",
 		"EnchantmentHelperMixin",
 		"EntityMixin",
-		"SmithingTransformRecipeMixin"
+		"SmithingTransformRecipeMixin",
+		"BlockStateMixin",
+		"CropBlockAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

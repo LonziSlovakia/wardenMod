@@ -16,7 +16,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
  *   - Unbreaking/Mending: pointless on ANY warden piece - they're all unbreakable already.
  *   - Thorns on the chestplate, Swift Sneak on the leggings, Feather Falling on the boots,
  *     Respiration on the helmet: each duplicates that piece's own built-in effect
- *     (WardenArmorItem/WardenArmorEffects).
+ *     (WardenEffectItem/WardenArmorEffects).
  *
  * Enforced in three places, all using this same table:
  *   - AnvilMenuMixin strips these out of both sides of a combine before compatibility is even

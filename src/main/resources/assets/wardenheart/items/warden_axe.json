@@ -1,6 +1,12 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "wardenheart:item/warden_axe"
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "wardenheart:tool_mode",
+    "cases": [
+      { "when": 0, "model": { "type": "minecraft:model", "model": "wardenheart:item/warden_axe_single" } },
+      { "when": 1, "model": { "type": "minecraft:model", "model": "wardenheart:item/warden_axe_tree_capitator" } }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "wardenheart:item/warden_axe_single" }
   }
 }

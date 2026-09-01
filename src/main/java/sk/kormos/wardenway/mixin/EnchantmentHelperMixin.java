@@ -33,7 +33,8 @@ import sk.kormos.wardenway.item.WardenEnchantExclusions;
 @Mixin(EnchantmentHelper.class)
 public class EnchantmentHelperMixin {
 	@ModifyExpressionValue(method = "getAvailableEnchantmentResults", at = @At(value = "INVOKE", target = "Ljava/util/stream/Stream;filter(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;"))
-	private static Stream<Holder<Enchantment>> wardenheart$excludeConflictingEnchants(Stream<Holder<Enchantment>> original, @Local ItemStack itemStack) {
+	private static Stream<Holder<Enchantment>> wardenheart$excludeConflictingEnchants(
+			Stream<Holder<Enchantment>> original, @Local(argsOnly = true) ItemStack itemStack) {
 		return original.filter(holder -> !WardenEnchantExclusions.isBanned(itemStack.getItem(), holder));
 	}
 }

@@ -15,13 +15,14 @@ import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.AxeItem;
-import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SmithingTemplateItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.ArmorType;
 
 import sk.kormos.wardenway.WardenHeart;
@@ -94,11 +95,13 @@ public class ModItems {
 	// 4.0 (player base) + -2.2 (baseline here, vanilla sword uses -2.4) = 1.8. Both formulas
 	// verified against ToolMaterial.applySwordProperties/CombatRules, not guessed.
 	public static final Item WARDEN_SWORD =
-			register(ModItemIds.WARDEN_SWORD, Item::new, new Item.Properties()
-					.sword(ModToolMaterials.WARDEN, 3.0F, -2.2F)
-					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
-					.rarity(Rarity.RARE)
-					.fireResistant());
+			register(ModItemIds.WARDEN_SWORD,
+					properties -> new WardenEffectItem(properties, "item.wardenheart.effect.vampire"),
+					new Item.Properties()
+							.sword(ModToolMaterials.WARDEN, 3.0F, -2.2F)
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.RARE)
+							.fireResistant());
 
 	// Baseline matches vanilla diamond/netherite shovel exactly (1.5F, -3.0F).
 	public static final Item WARDEN_SHOVEL =
@@ -123,7 +126,7 @@ public class ModItems {
 	// fire resistant/rare and with enchantable value matched to the rest of the warden gear (19).
 	// The actual sonic-on-full-draw behavior is a later step, not part of this material pass.
 	public static final Item WARDEN_BOW =
-			register(ModItemIds.WARDEN_BOW, BowItem::new, new Item.Properties()
+			register(ModItemIds.WARDEN_BOW, WardenBowItem::new, new Item.Properties()
 					.durability(384)
 					.enchantable(19)
 					.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
@@ -135,7 +138,7 @@ public class ModItems {
 	// into the item - tooltip lines here are the only thing telling the player about them.
 	public static final Item WARDEN_HELMET =
 			register(ModItemIds.WARDEN_HELMET,
-					properties -> new WardenArmorItem(properties,
+					properties -> new WardenEffectItem(properties,
 							"item.wardenheart.effect.water_breathing",
 							"item.wardenheart.effect.night_vision",
 							"item.wardenheart.effect.set_bonus"),
@@ -150,7 +153,7 @@ public class ModItems {
 	// Thorns ever produces at any level, so it couldn't just be the real enchant at a raised cap.
 	public static final Item WARDEN_CHESTPLATE =
 			register(ModItemIds.WARDEN_CHESTPLATE,
-					properties -> new WardenArmorItem(properties,
+					properties -> new WardenEffectItem(properties,
 							"item.wardenheart.effect.thorns",
 							"item.wardenheart.effect.set_bonus"),
 					new Item.Properties()
@@ -169,7 +172,7 @@ public class ModItems {
 	// Sprint-without-hunger is a separate mechanic (see PlayerMixin#causeFoodExhaustion).
 	public static final Item WARDEN_LEGGINGS =
 			register(ModItemIds.WARDEN_LEGGINGS,
-					properties -> new WardenArmorItem(properties,
+					properties -> new WardenEffectItem(properties,
 							"item.wardenheart.effect.swift_sneak",
 							"item.wardenheart.effect.tireless_sprint",
 							"item.wardenheart.effect.set_bonus"),
@@ -186,7 +189,7 @@ public class ModItems {
 
 	public static final Item WARDEN_BOOTS =
 			register(ModItemIds.WARDEN_BOOTS,
-					properties -> new WardenArmorItem(properties,
+					properties -> new WardenEffectItem(properties,
 							"item.wardenheart.effect.fall_immunity",
 							"item.wardenheart.effect.set_bonus"),
 					new Item.Properties()
@@ -213,6 +216,37 @@ public class ModItems {
 					.rarity(Rarity.RARE)
 					.fireResistant());
 
+	// Echo shards instead of iron, otherwise the exact same ShearsItem behavior/tool component -
+	// wool, vines, cobwebs, all normal. The bulk-leaf-clear ability (EchoShears.java) isn't a
+	// property of the item itself, it's a block-break-event hook keyed on holding this item.
+	// Durability doubled over iron shears (238->476) since echo shards are a rarer material -
+	// not requested, my own call, easy to change.
+	public static final Item ECHO_SHEARS =
+			register(ModItemIds.ECHO_SHEARS, ShearsItem::new, new Item.Properties()
+					.durability(476)
+					.component(DataComponents.TOOL, ShearsItem.createToolProperties())
+					.rarity(Rarity.UNCOMMON));
+
+	// Grants 3x block AND entity interaction range while held in either hand (EquipmentSlotGroup.HAND
+	// covers both main and offhand) - vanilla defaults are 4.5 blocks/3.0 entities, so this gives
+	// 13.5/9.0. ADD_MULTIPLIED_TOTAL with amount 2.0 means final = base * (1 + 2.0) = base * 3,
+	// verified against the attribute's own base value in Attributes.java. Placing blocks further
+	// away and destroying blocks further away both fall out of BLOCK_INTERACTION_RANGE for free -
+	// no extra code needed, that's the same attribute vanilla itself uses for both.
+	public static final Item CLAW =
+			register(ModItemIds.CLAW, Item::new, new Item.Properties()
+					.rarity(Rarity.UNCOMMON)
+					.attributes(ItemAttributeModifiers.builder()
+							.add(
+									Attributes.BLOCK_INTERACTION_RANGE,
+									new AttributeModifier(WardenHeart.id("claw_block_range"), 2.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+									EquipmentSlotGroup.HAND)
+							.add(
+									Attributes.ENTITY_INTERACTION_RANGE,
+									new AttributeModifier(WardenHeart.id("claw_entity_range"), 2.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+									EquipmentSlotGroup.HAND)
+							.build()));
+
 	public static void initialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> output.accept(ModItems.WARDEN_HEART));
@@ -234,6 +268,11 @@ public class ModItems {
 					output.accept(ModItems.WARDEN_CHESTPLATE);
 					output.accept(ModItems.WARDEN_LEGGINGS);
 					output.accept(ModItems.WARDEN_BOOTS);
+				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+				.register(output -> {
+					output.accept(ModItems.ECHO_SHEARS);
+					output.accept(ModItems.CLAW);
 				});
 	}
 }

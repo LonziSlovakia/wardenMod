@@ -66,7 +66,7 @@ public class AnvilMenuMixin {
 	);
 
 	@ModifyExpressionValue(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/Enchantment;getMaxLevel()I"))
-	private int wardenheart$anvilMaxLevel(int original, @Local Holder<Enchantment> enchantmentHolder) {
+	private int wardenheart$anvilMaxLevel(int original, @Local(name = "enchantmentHolder") Holder<Enchantment> enchantmentHolder) {
 		for (Map.Entry<ResourceKey<Enchantment>, Integer> entry : ANVIL_MAX_LEVEL_OVERRIDES.entrySet()) {
 			if (enchantmentHolder.is(entry.getKey())) {
 				return entry.getValue();
@@ -90,12 +90,12 @@ public class AnvilMenuMixin {
 	// (typically an enchanted book). Both need the same filter, keyed on "input"'s item since
 	// that's what's actually being enchanted either way.
 	@ModifyExpressionValue(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getEnchantmentsForCrafting(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/enchantment/ItemEnchantments;", ordinal = 0))
-	private ItemEnchantments wardenheart$stripBannedFromBase(ItemEnchantments original, @Local(ordinal = 0) ItemStack input) {
+	private ItemEnchantments wardenheart$stripBannedFromBase(ItemEnchantments original, @Local(name = "input") ItemStack input) {
 		return WardenEnchantExclusions.stripBanned(original, input.getItem());
 	}
 
 	@ModifyExpressionValue(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getEnchantmentsForCrafting(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/enchantment/ItemEnchantments;", ordinal = 1))
-	private ItemEnchantments wardenheart$stripBannedFromAddition(ItemEnchantments original, @Local(ordinal = 0) ItemStack input) {
+	private ItemEnchantments wardenheart$stripBannedFromAddition(ItemEnchantments original, @Local(name = "input") ItemStack input) {
 		return WardenEnchantExclusions.stripBanned(original, input.getItem());
 	}
 

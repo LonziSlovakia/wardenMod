@@ -11,14 +11,15 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 
 /**
- * Plain armor Item that additionally prints one or more fixed lore lines describing its
- * passive effect(s) in the hover tooltip - these effects (fall immunity, thorns proc, etc.)
- * aren't real enchantments, so nothing else would ever tell the player about them.
+ * Plain Item that additionally prints one or more fixed lore lines describing its passive
+ * effect(s) in the hover tooltip - these effects (fall immunity, thorns proc, vampire heal, etc.)
+ * aren't real enchantments, so nothing else would ever tell the player about them. Used for both
+ * armor and the sword (was named WardenArmorItem originally, renamed once the sword needed it too).
  */
-public class WardenArmorItem extends Item {
+public class WardenEffectItem extends Item {
 	private final List<Component> effectLines;
 
-	public WardenArmorItem(Item.Properties properties, String... effectLineKeys) {
+	public WardenEffectItem(Item.Properties properties, String... effectLineKeys) {
 		super(properties);
 		this.effectLines = List.of(effectLineKeys).stream()
 				.map(key -> (Component) Component.translatable(key).withStyle(ChatFormatting.DARK_AQUA))

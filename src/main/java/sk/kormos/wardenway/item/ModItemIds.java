@@ -26,4 +26,6 @@ public class ModItemIds {
 	public static final ResourceKey<Item> WARDEN_LEGGINGS = create("warden_leggings");
 	public static final ResourceKey<Item> WARDEN_BOOTS = create("warden_boots");
 	public static final ResourceKey<Item> WARDEN_SPEAR = create("warden_spear");
+	public static final ResourceKey<Item> ECHO_SHEARS = create("echo_shears");
+	public static final ResourceKey<Item> CLAW = create("claw");
 }

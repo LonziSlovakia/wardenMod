@@ -12,6 +12,8 @@
   "item.wardenheart.warden_leggings": "Warden Leggings",
   "item.wardenheart.warden_boots": "Warden Boots",
   "item.wardenheart.warden_spear": "Warden Spear",
+  "item.wardenheart.echo_shears": "Echo Shears",
+  "item.wardenheart.claw": "Claw",
   "item.wardenheart.effect.water_breathing": "Grants Water Breathing",
   "item.wardenheart.effect.night_vision": "Grants Night Vision in darkness",
   "item.wardenheart.effect.thorns": "75% chance to reflect 2-6 damage",
@@ -19,8 +21,18 @@
   "item.wardenheart.effect.tireless_sprint": "Sprinting costs no hunger",
   "item.wardenheart.effect.fall_immunity": "Immune to fall damage",
   "item.wardenheart.effect.set_bonus": "Full set: undetectable by sculk sensors",
+  "item.wardenheart.effect.vampire": "Full-strength hits heal 15% of damage dealt (max 4 HP)",
   "item.wardenheart.smithing_template.applies_to": "Netherite Equipment, Bow",
   "item.wardenheart.smithing_template.ingredients": "Warden Heart",
   "item.wardenheart.smithing_template.base_slot_description": "Add netherite equipment or bow",
-  "item.wardenheart.smithing_template.additions_slot_description": "Add warden heart"
+  "item.wardenheart.smithing_template.additions_slot_description": "Add warden heart",
+  "key.wardenheart.toggle_tool_mode": "Toggle Tool Mode",
+  "wardenheart.tool_mode.single": "Mode: Single",
+  "wardenheart.tool_mode.area_3x3": "Mode: 3x3",
+  "wardenheart.tool_mode.vein": "Mode: Vein Mine",
+  "wardenheart.tool_mode.tree_capitator": "Mode: Tree Capitator",
+  "wardenheart.tool_mode.area_soft": "Mode: Area (soft blocks)",
+  "wardenheart.tool_mode.area": "Mode: Whole Field",
+  "wardenheart.tool_mode.sonic": "Mode: Sonic",
+  "wardenheart.warden_bow.sonic_ready": "Sonic Charged - Release to Fire!"
 }

@@ -29,15 +29,10 @@ public class WardenArmorEffects {
 	private static final int THORNS_MAX_DAMAGE = 6;
 
 	public static void register() {
-		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-			if (source.is(DamageTypes.FALL) && entity.getItemBySlot(EquipmentSlot.FEET).getItem() == ModItems.WARDEN_BOOTS) {
-				return false;
-			}
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, _) ->
+				!(source.is(DamageTypes.FALL) && entity.getItemBySlot(EquipmentSlot.FEET).getItem() == ModItems.WARDEN_BOOTS));
 
-			return true;
-		});
-
-		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, _, _, blocked) -> {
 			if (blocked || entity.getItemBySlot(EquipmentSlot.CHEST).getItem() != ModItems.WARDEN_CHESTPLATE) {
 				return;
 			}

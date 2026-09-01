@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "layer0": "wardenheart:item/warden_shovel"
+    "layer0": "wardenheart:item/warden_pickaxe_area_3x3"
   }
 }

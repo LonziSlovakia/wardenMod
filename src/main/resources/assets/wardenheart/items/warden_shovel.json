@@ -1,6 +1,12 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "wardenheart:item/warden_shovel"
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "wardenheart:tool_mode",
+    "cases": [
+      { "when": 0, "model": { "type": "minecraft:model", "model": "wardenheart:item/warden_shovel_single" } },
+      { "when": 1, "model": { "type": "minecraft:model", "model": "wardenheart:item/warden_shovel_area_soft" } }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "wardenheart:item/warden_shovel_single" }
   }
 }

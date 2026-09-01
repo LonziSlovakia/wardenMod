@@ -7,7 +7,11 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import sk.kormos.wardenway.item.EchoShears;
+import sk.kormos.wardenway.item.HoeHarvest;
+import sk.kormos.wardenway.item.ModDataComponents;
 import sk.kormos.wardenway.item.ModItems;
+import sk.kormos.wardenway.item.ToolModes;
 import sk.kormos.wardenway.item.WardenArmorEffects;
 
 public class WardenHeart implements ModInitializer {
@@ -38,8 +42,14 @@ public class WardenHeart implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		ModDataComponents.initialize();
 		ModItems.initialize();
 		WardenArmorEffects.register();
+		ToolModes.register();
+		EchoShears.register();
+		HoeHarvest.register();
+
+		LOGGER.info("WardenHeart initialized");
 	}
 
 	public static Identifier id(String path) {

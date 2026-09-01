@@ -26,10 +26,17 @@ import sk.kormos.wardenway.item.WardenEnchantExclusions;
  *
  * Mixin target verified against the decompiled SmithingTransformRecipe.java for this project's
  * exact Minecraft version, not guessed from memory.
+ *
+ * Targeted by full descriptor, not just "assemble" - the IDE's Mixin plugin flagged that name
+ * alone as ambiguous (SmithingTransformRecipe/its Recipe<T> hierarchy has more than one method
+ * named assemble, generics bridge methods being a likely cause), so the plain name could have
+ * silently bound to the wrong overload.
  */
 @Mixin(SmithingTransformRecipe.class)
 public class SmithingTransformRecipeMixin {
-	@ModifyReturnValue(method = "assemble", at = @At("RETURN"))
+	@ModifyReturnValue(
+			method = "assemble(Lnet/minecraft/world/item/crafting/SmithingRecipeInput;)Lnet/minecraft/world/item/ItemStack;",
+			at = @At("RETURN"))
 	private ItemStack wardenheart$stripRedundantEnchantsOnUpgrade(ItemStack original) {
 		ItemEnchantments stripped = WardenEnchantExclusions.stripBanned(
 				EnchantmentHelper.getEnchantmentsForCrafting(original), original.getItem());
