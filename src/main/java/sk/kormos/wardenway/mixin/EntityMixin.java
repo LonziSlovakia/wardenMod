@@ -5,11 +5,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
-import sk.kormos.wardenway.item.ModItems;
+import sk.kormos.wardenway.item.WardenArmorEffects;
 
 /**
  * Full warden set bonus: dampensVibrations() is the exact hook the Warden itself uses to ignore
@@ -29,11 +28,7 @@ public class EntityMixin {
 			return;
 		}
 
-		boolean fullSet = self.getItemBySlot(EquipmentSlot.HEAD).getItem() == ModItems.WARDEN_HELMET
-				&& self.getItemBySlot(EquipmentSlot.CHEST).getItem() == ModItems.WARDEN_CHESTPLATE
-				&& self.getItemBySlot(EquipmentSlot.LEGS).getItem() == ModItems.WARDEN_LEGGINGS
-				&& self.getItemBySlot(EquipmentSlot.FEET).getItem() == ModItems.WARDEN_BOOTS;
-		if (fullSet) {
+		if (WardenArmorEffects.hasFullSet(self)) {
 			cir.setReturnValue(true);
 		}
 	}

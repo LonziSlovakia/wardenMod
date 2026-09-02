@@ -17,16 +17,27 @@ import net.minecraft.world.entity.LivingEntity;
  * mechanism, so they need their own hooks:
  *   - boots: full fall damage immunity
  *   - chestplate: custom thorns-style retaliation (75% chance, 2-6 damage)
- *   - helmet: water breathing + night vision while it's dark, refreshed every server tick
- * Sprint-without-hunger (leggings) and the sculk-silence set bonus live in PlayerMixin instead,
- * since those hook methods aren't exposed as Fabric API events.
+ *   - helmet: water breathing + night vision, always on, refreshed every server tick (night vision
+ *     used to be dark-only, but with torches now scattered around the pocket dimension boss arena
+ *     for atmosphere/farming, that made it flicker in and out near them - the user's own follow-up
+ *     asked for it to just stay on unconditionally instead, matching water breathing)
+ * Sprint-without-hunger (leggings) and the full-set bonuses (sculk-silence, Darkness immunity)
+ * live in EntityMixin/LivingEntityMixin instead, since those hook methods (dampensVibrations,
+ * canBeAffected) aren't exposed as Fabric API events - hasFullSet() below is the one shared
+ * "is this entity wearing the complete set" check both of those Mixins call into.
  */
 public class WardenArmorEffects {
 	private static final int EFFECT_DURATION_TICKS = 220;
-	private static final int DARK_LIGHT_LEVEL_THRESHOLD = 8;
 	private static final float THORNS_CHANCE = 0.75F;
 	private static final int THORNS_MIN_DAMAGE = 2;
 	private static final int THORNS_MAX_DAMAGE = 6;
+
+	public static boolean hasFullSet(final LivingEntity entity) {
+		return entity.getItemBySlot(EquipmentSlot.HEAD).getItem() == ModItems.WARDEN_HELMET
+				&& entity.getItemBySlot(EquipmentSlot.CHEST).getItem() == ModItems.WARDEN_CHESTPLATE
+				&& entity.getItemBySlot(EquipmentSlot.LEGS).getItem() == ModItems.WARDEN_LEGGINGS
+				&& entity.getItemBySlot(EquipmentSlot.FEET).getItem() == ModItems.WARDEN_BOOTS;
+	}
 
 	public static void register() {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, _) ->
@@ -57,9 +68,7 @@ public class WardenArmorEffects {
 				}
 
 				player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, EFFECT_DURATION_TICKS, 0, true, false));
-				if (player.level().getMaxLocalRawBrightness(player.blockPosition()) < DARK_LIGHT_LEVEL_THRESHOLD) {
-					player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, EFFECT_DURATION_TICKS, 0, true, false));
-				}
+				player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, EFFECT_DURATION_TICKS, 0, true, false));
 			}
 		});
 	}

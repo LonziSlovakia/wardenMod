@@ -7,8 +7,10 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import sk.kormos.wardenway.block.BossFightEvents;
 import sk.kormos.wardenway.block.ModBlocks;
 import sk.kormos.wardenway.block.ModMenuTypes;
+import sk.kormos.wardenway.command.BossCommands;
 import sk.kormos.wardenway.item.EchoShears;
 import sk.kormos.wardenway.item.HoeHarvest;
 import sk.kormos.wardenway.item.ModDataComponents;
@@ -52,6 +54,8 @@ public class WardenHeart implements ModInitializer {
 		ToolModes.register();
 		EchoShears.register();
 		HoeHarvest.register();
+		BossFightEvents.register();
+		BossCommands.register();
 
 		LOGGER.info("WardenHeart initialized");
 	}

@@ -11,7 +11,10 @@
 		"SmithingTransformRecipeMixin",
 		"BlockStateMixin",
 		"CropBlockAccessor",
-		"EndCityPiecesMixin"
+		"EndCityPiecesMixin",
+		"BlockItemMixin",
+		"LivingEntityMixin",
+		"SculkShriekerBlockEntityMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

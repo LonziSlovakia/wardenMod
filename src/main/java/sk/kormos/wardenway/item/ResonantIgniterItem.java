@@ -84,14 +84,8 @@ public class ResonantIgniterItem extends Item {
 		if (player instanceof ServerPlayer serverPlayer) {
 			// Roadmap step 11 - every shrieker in range shrieks, up to a cap of the CLOSEST ones to
 			// the activation point force-spawn a Warden directly (see AncientPortalShriekerTrigger's
-			// own comment for why, and why "closest" specifically - vanilla's own warning-level
-			// ladder turned out to cap this at 0 Wardens no matter how many shriekers fired, and the
-			// first fix for that spawned Wardens near whichever shriekers came first in scan order,
-			// which could be on the far side of the whole search radius from the player).
-			AncientPortalShriekerTrigger.Result result = AncientPortalShriekerTrigger.triggerNearbyShriekers(serverLevel, pos, serverPlayer);
-			// TEMPORARY diagnostic - remove once confirmed working in-game.
-			serverPlayer.sendSystemMessage(Component.literal(
-					"[debug] shriekers in range: " + result.shriekersFound() + ", wardens spawned near closest: " + result.wardensSpawned()));
+			// own comment for why, and why "closest" specifically).
+			AncientPortalShriekerTrigger.triggerNearbyShriekers(serverLevel, pos, serverPlayer);
 		}
 
 		if (player != null) {

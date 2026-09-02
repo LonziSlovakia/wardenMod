@@ -1,0 +1,14 @@
+{
+  "type": "wardenheart:pocket",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "minecraft:the_void",
+      "lakes": false,
+      "features": false,
+      "layers": [
+        { "block": "minecraft:reinforced_deepslate", "height": 1 }
+      ]
+    }
+  }
+}

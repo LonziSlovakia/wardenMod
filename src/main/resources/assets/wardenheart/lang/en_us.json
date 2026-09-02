@@ -5,6 +5,7 @@
   "item.wardenheart.void_shard": "Void Shard",
   "item.wardenheart.ancient_flint": "Ancient Flint",
   "item.wardenheart.resonant_igniter": "Resonant Igniter",
+  "item.wardenheart.warden_skull": "Warden Skull",
   "item.wardenheart.resonant_igniter.lore": "3 uses only",
   "item.wardenheart.resonant_igniter.wrong_location": "This only works inside an Ancient City",
   "item.wardenheart.resonant_igniter.no_frame": "No frame found - try igniting from inside the frame",
@@ -29,7 +30,7 @@
   "item.wardenheart.effect.swift_sneak": "Swift Sneak IV (built in)",
   "item.wardenheart.effect.tireless_sprint": "Sprinting costs no hunger",
   "item.wardenheart.effect.fall_immunity": "Immune to fall damage",
-  "item.wardenheart.effect.set_bonus": "Full set: undetectable by sculk sensors",
+  "item.wardenheart.effect.set_bonus": "Full set: undetectable by sculk sensors, immune to Darkness",
   "item.wardenheart.effect.vampire": "Full-strength hits heal 15% of damage dealt (max 4 HP)",
   "item.wardenheart.smithing_template.applies_to": "Netherite Equipment, Bow",
   "item.wardenheart.smithing_template.ingredients": "Warden Heart",
@@ -43,5 +44,15 @@
   "wardenheart.tool_mode.area_soft": "Mode: Area (soft blocks)",
   "wardenheart.tool_mode.area": "Mode: Whole Field",
   "wardenheart.tool_mode.sonic": "Mode: Sonic",
-  "wardenheart.warden_bow.sonic_ready": "Sonic Charged - Release to Fire!"
+  "wardenheart.warden_bow.sonic_ready": "Sonic Charged - Release to Fire!",
+  "entity.wardenheart.pocket_boss": "Warden, the Depths' Wrath",
+  "block.wardenheart.pocket_boss.phase_started.pickaxe": "The Warden's hide hardens - %s shielding blocks have formed! Break them all to strike again.",
+  "block.wardenheart.pocket_boss.phase_started.axe": "Roots burst from the ground - %s trees have grown! Chop them all down to strike again.",
+  "block.wardenheart.pocket_boss.phase_started.hoe": "The soil churns - %s patches of grass have risen! Till them with a hoe and plant Wheat Seeds to strike again - check nearby for a chest of seeds.",
+  "block.wardenheart.pocket_boss.progress.pickaxe": "%s/%s shielding blocks remaining",
+  "block.wardenheart.pocket_boss.progress.axe": "%s/%s trees remaining",
+  "block.wardenheart.pocket_boss.progress.hoe": "%s/%s crops remaining",
+  "block.wardenheart.pocket_boss.shrieker_triggered": "A hidden Shrieker answers - something has emerged!",
+  "commands.wardenheart.killstray.no_pocket": "The pocket dimension hasn't been generated yet",
+  "commands.wardenheart.killstray.success": "Killed %s stray Warden(s) in the pocket dimension"
 }

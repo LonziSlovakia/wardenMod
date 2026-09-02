@@ -280,6 +280,11 @@ public class ModItems {
 					.component(DataComponents.LORE, new ItemLore(List.of(
 							Component.translatable("item.wardenheart.resonant_igniter.lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)))));
 
+	// Trophy drop from the pocket dimension boss (roadmap step 10) - purely cosmetic, no recipe, no
+	// mechanical effect. Placeholder texture like VOID_SHARD/ANCIENT_FLINT above.
+	public static final Item WARDEN_SKULL =
+			register(ModItemIds.WARDEN_SKULL, Item::new, new Item.Properties().rarity(Rarity.EPIC).fireResistant());
+
 	public static void initialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> output.accept(ModItems.WARDEN_HEART));
@@ -316,5 +321,7 @@ public class ModItems {
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> output.accept(ModItems.RESONANT_IGNITER));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
+				.register(output -> output.accept(ModItems.WARDEN_SKULL));
 	}
 }
