@@ -15,11 +15,13 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 
 import sk.kormos.wardenway.block.AncientPortalShape;
+import sk.kormos.wardenway.block.AncientPortalShriekerTrigger;
 
 /**
  * Limited-use igniter for the Ancient Portal (roadmap step 10) - durability 3, set on the item's
@@ -45,12 +47,21 @@ public class ResonantIgniterItem extends Item {
 		}
 
 		Player player = context.getPlayer();
+		BlockPos clickedPos = context.getClickedPos();
+
+		// Only even attempt/comment on this click if it actually hit a frame block - clicking
+		// something unrelated (any random block in the city) should do and say nothing, not throw
+		// a "no frame found" hint at every single right-click.
+		if (!serverLevel.getBlockState(clickedPos).is(Blocks.REINFORCED_DEEPSLATE)) {
+			return InteractionResult.FAIL;
+		}
+
 		// The position ONE STEP OUT from the clicked face, not the clicked block itself - same as
 		// vanilla FlintAndSteelItem placing fire at pos.relative(context.getClickedFace()). Frame
 		// validation needs to start from the empty interior cell, not from a solid frame block -
 		// in practice this means clicking a frame block from its INSIDE face (facing into the
 		// hollow interior), same as lighting a normal obsidian nether portal.
-		BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
+		BlockPos pos = clickedPos.relative(context.getClickedFace());
 
 		if (!isWithinAncientCity(serverLevel, pos)) {
 			announce(player, "item.wardenheart.resonant_igniter.wrong_location");
@@ -60,12 +71,28 @@ public class ResonantIgniterItem extends Item {
 		Direction.Axis preferredAxis = context.getHorizontalDirection().getAxis();
 		Optional<AncientPortalShape> shape = AncientPortalShape.findEmptyPortalShape(serverLevel, pos, preferredAxis);
 		if (shape.isEmpty()) {
+			// Now we know for sure they clicked an actual frame block (checked above), just not
+			// from a side/position that resolves to a valid empty frame - worth the hint here,
+			// unlike the silent no-op above for clicking something unrelated entirely.
 			announce(player, "item.wardenheart.resonant_igniter.no_frame");
 			return InteractionResult.FAIL;
 		}
 
 		shape.get().createPortalBlocks(serverLevel);
 		serverLevel.playSound(null, pos, SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 1.0F, 1.0F);
+
+		if (player instanceof ServerPlayer serverPlayer) {
+			// Roadmap step 11 - every shrieker in range shrieks, up to a cap of the CLOSEST ones to
+			// the activation point force-spawn a Warden directly (see AncientPortalShriekerTrigger's
+			// own comment for why, and why "closest" specifically - vanilla's own warning-level
+			// ladder turned out to cap this at 0 Wardens no matter how many shriekers fired, and the
+			// first fix for that spawned Wardens near whichever shriekers came first in scan order,
+			// which could be on the far side of the whole search radius from the player).
+			AncientPortalShriekerTrigger.Result result = AncientPortalShriekerTrigger.triggerNearbyShriekers(serverLevel, pos, serverPlayer);
+			// TEMPORARY diagnostic - remove once confirmed working in-game.
+			serverPlayer.sendSystemMessage(Component.literal(
+					"[debug] shriekers in range: " + result.shriekersFound() + ", wardens spawned near closest: " + result.wardensSpawned()));
+		}
 
 		if (player != null) {
 			context.getItemInHand().hurtAndBreak(1, player, context.getHand().asEquipmentSlot());

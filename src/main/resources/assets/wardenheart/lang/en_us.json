@@ -7,7 +7,7 @@
   "item.wardenheart.resonant_igniter": "Resonant Igniter",
   "item.wardenheart.resonant_igniter.lore": "3 uses only",
   "item.wardenheart.resonant_igniter.wrong_location": "This only works inside an Ancient City",
-  "item.wardenheart.resonant_igniter.no_frame": "No reinforced deepslate frame found here",
+  "item.wardenheart.resonant_igniter.no_frame": "No frame found - try igniting from inside the frame",
   "item.wardenheart.warden_heart": "Warden Heart",
   "item.wardenheart.warden_pickaxe": "Warden Pickaxe",
   "item.wardenheart.warden_upgrade_smithing_template": "Warden Upgrade",
