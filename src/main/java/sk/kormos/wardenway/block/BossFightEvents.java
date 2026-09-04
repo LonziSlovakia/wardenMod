@@ -35,6 +35,13 @@ import sk.kormos.wardenway.block.PocketDimensionBoss.Phase;
  * only ever fire while the boss is actually vulnerable - so it's safe to just check "did health
  * cross the next threshold" every time without worrying about it firing mid-shield.
  *
+ * Death itself is NOT detected via AFTER_DAMAGE, even though an earlier version of this class tried
+ * exactly that (checking entity.isDeadOrDying() inside the AFTER_DAMAGE handler) - Fabric API's own
+ * javadoc on AfterDamage says outright "Called after a living entity took damage, UNLESS THEY WERE
+ * KILLED", and a real in-game miss (no boss drops on an actual kill) confirmed that's not just a
+ * theoretical caveat. AFTER_DEATH is the correct, documented "fires for any death cause, cannot be
+ * canceled at this point" event instead - used below for exactly that, and only that.
+ *
  * "Cleared" is phase-dependent (PocketDimensionBoss.isPhaseCleared()): PICKAXE/AXE clear by
  * breaking tracked blocks, HOE clears by PLANTING wheat on tracked plots instead (see
  * BlockItemMixin -> PocketDimensionBoss.onCropPlanted) - those plots are additionally protected
@@ -47,6 +54,7 @@ public class BossFightEvents {
 	public static void register() {
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(BossFightEvents::allowDamage);
 		ServerLivingEntityEvents.AFTER_DAMAGE.register(BossFightEvents::afterDamage);
+		ServerLivingEntityEvents.AFTER_DEATH.register(BossFightEvents::afterDeath);
 		PlayerBlockBreakEvents.BEFORE.register(BossFightEvents::onBeforeBlockBroken);
 		PlayerBlockBreakEvents.AFTER.register(BossFightEvents::onBlockBroken);
 		ServerTickEvents.END_SERVER_TICK.register(BossFightEvents::tick);
@@ -72,11 +80,6 @@ public class BossFightEvents {
 			return;
 		}
 
-		if (entity.isDeadOrDying()) {
-			PocketDimensionBoss.onBossDefeated(pocket, warden);
-			return;
-		}
-
 		ServerBossEvent bossBar = PocketDimensionBoss.getBossBar();
 		if (bossBar != null) {
 			bossBar.setProgress(Math.max(0.0F, entity.getHealth() / entity.getMaxHealth()));
@@ -94,6 +97,19 @@ public class BossFightEvents {
 				&& PocketDimensionBoss.isPhaseCleared()
 				&& percent <= PocketDimensionBoss.hoeThreshold()) {
 			PocketDimensionBoss.startPhase(pocket, Phase.HOE, warden);
+		}
+	}
+
+	// The one and only place the boss's death is actually detected (see class comment for why this
+	// has to be AFTER_DEATH, not AFTER_DAMAGE). Fires for every death cause uniformly - a normal
+	// killing blow, /kill, void, fire, whatever - so drops/rewards land no matter how the boss
+	// actually died. isBoss() naturally guards against double-firing even if applyBonusDamage's own
+	// direct onBossDefeated call (the rare "bonus damage itself was the killing blow" case) already
+	// ran first: that call clears bossId via clearFight(), so isBoss() here would then see bossId
+	// == null and correctly no-op.
+	private static void afterDeath(final LivingEntity entity, final DamageSource damageSource) {
+		if (isBoss(entity) && entity instanceof Warden warden && entity.level() instanceof ServerLevel pocket) {
+			PocketDimensionBoss.onBossDefeated(pocket, warden);
 		}
 	}
 

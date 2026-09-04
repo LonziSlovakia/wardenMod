@@ -120,7 +120,7 @@ public class GuideBook {
 			"Elytra & Trident\nNeither comes from where you'd expect anymore - see Chapter 4 for the new recipes, and Chapters 2-3 for what feeds into them.",
 			"The Ancient Portal\nBuilt from Reinforced Deepslate, found naturally inside Ancient Cities. Light it with a Resonant Igniter (3 uses only) to open a passage to somewhere else entirely.",
 			"That somewhere holds one boss: a Warden unlike any other - bigger, slower, and far tougher. It fights in three phases, each demanding a different tool to break its shield: Pickaxe first, then Axe, then Hoe.",
-			"Hidden Shriekers watch the arena too - disturb one and something else might answer. Defeat the boss and it drops a real haul: Warden Hearts, sculk materials, its own skull as a trophy, a mountain of XP, and Hero of the Village for a while.",
+			"Hidden Shriekers watch the arena too - disturb one and something else might answer. Defeat the boss and it drops a real haul: Warden Hearts, sculk materials, its own skull as a trophy, 1-4 Warden Upgrade Smithing Templates, a mountain of XP, and Hero of the Village for a while.",
 			"Lost the fight, or want to go again? Build a 3x3 Reinforced Deepslate frame anywhere in that dimension and place a single Sculk block in the center - the boss returns.",
 
 			// --- Closing ---

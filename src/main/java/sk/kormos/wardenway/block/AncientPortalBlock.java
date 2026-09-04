@@ -7,7 +7,10 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -22,8 +25,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Extends NetherPortalBlock rather than reimplementing it: most of the actual teleport machinery
- * (entityInside, getExitPortal/createDimensionTransition math, animateTick's particles, sound,
- * random piglin spawning) is inherited unchanged.
+ * (entityInside, getExitPortal/createDimensionTransition math, random piglin spawning) is inherited
+ * unchanged. animateTick() is the one exception - overridden below purely to swap the particle
+ * color (see its own comment), everything else about it stays identical to vanilla's.
  *
  * getPortalDestination() IS overridden now, though - originally this inherited NetherPortalBlock's
  * own "currentLevel.dimension() == NETHER ? OVERWORLD : NETHER" logic as a placeholder (the user's
@@ -112,5 +116,39 @@ public class AncientPortalBlock extends NetherPortalBlock {
 		return !wrongAxis && !neighbourState.is(this) && !AncientPortalShape.findAnyShape(level, pos, axis).isComplete()
 				? Blocks.AIR.defaultBlockState()
 				: state;
+	}
+
+	// A line-for-line copy of NetherPortalBlock#animateTick (verified against decompiled source),
+	// with only ParticleTypes.PORTAL swapped for ParticleTypes.SCULK_SOUL - the block's own texture
+	// is blue, but inheriting animateTick unchanged meant it was still throwing off vanilla's purple
+	// nether-portal particle, a known mismatch flagged back in the step-12 cosmetics pass. Reuses an
+	// existing vanilla particle instead of registering a whole new custom one - already blue/cyan,
+	// and already used elsewhere in this mod's own pocket dimension boss fight, so it fits the
+	// sculk/deep-dark theme this portal shares with that content for free.
+	@Override
+	public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
+		if (random.nextInt(100) == 0) {
+			level.playLocalSound(
+					pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, SoundEvents.PORTAL_AMBIENT, SoundSource.BLOCKS, 0.5F, random.nextFloat() * 0.4F + 0.8F, false);
+		}
+
+		for (int i = 0; i < 4; i++) {
+			double x = pos.getX() + random.nextDouble();
+			double y = pos.getY() + random.nextDouble();
+			double z = pos.getZ() + random.nextDouble();
+			double xa = (random.nextFloat() - 0.5) * 0.5;
+			double ya = (random.nextFloat() - 0.5) * 0.5;
+			double za = (random.nextFloat() - 0.5) * 0.5;
+			int flip = random.nextInt(2) * 2 - 1;
+			if (!level.getBlockState(pos.west()).is(this) && !level.getBlockState(pos.east()).is(this)) {
+				x = pos.getX() + 0.5 + 0.25 * flip;
+				xa = random.nextFloat() * 2.0F * flip;
+			} else {
+				z = pos.getZ() + 0.5 + 0.25 * flip;
+				za = random.nextFloat() * 2.0F * flip;
+			}
+
+			level.addParticle(ParticleTypes.SCULK_SOUL, x, y, z, xa, ya, za);
+		}
 	}
 }

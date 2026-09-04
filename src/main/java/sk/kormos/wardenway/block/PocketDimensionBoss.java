@@ -38,6 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import sk.kormos.wardenway.item.ModItems;
+import sk.kormos.wardenway.item.WardenArmorEffects;
 
 /**
  * The pocket dimension's "special" occupant (roadmap step 10, replacing the earlier placeholder
@@ -121,14 +122,16 @@ public class PocketDimensionBoss {
 
 	// Death rewards (user's own numbers): 10 Warden Hearts (this is a 2-player game - each player
 	// wants their own full set without a second full farming run), a pile of sculk materials, one
-	// cosmetic trophy, and a lot of XP. Ender Dragon's own repeat-kill XP is 500 (verified against
-	// decompiled EnderDragon#tickDeath - 12000 is a first-kill-only bonus that has no equivalent
-	// for a repeatable boss like this one, so 500 is the right number to scale from) - "about 1/4
-	// more" is 625.
+	// cosmetic trophy, 1-4 Warden Upgrade Smithing Templates (a second, reliable source alongside
+	// the low-odds Ancient City chest find), and a lot of XP. Ender Dragon's own repeat-kill XP is
+	// 500 (verified against decompiled EnderDragon#tickDeath - 12000 is a first-kill-only bonus
+	// that has no equivalent for a repeatable boss like this one, so 500 is the right number to
+	// scale from) - "about 1/4 more" is 625.
 	private static final int WARDEN_HEART_DROP_COUNT = 10;
 	private static final int ECHO_SHARD_DROP_COUNT = 8;
 	private static final int SCULK_DROP_COUNT = 16;
 	private static final int SCULK_CATALYST_DROP_COUNT = 4;
+	private static final int TEMPLATE_DROP_MAX_COUNT = 4;
 	private static final int XP_REWARD = 625;
 
 	// 20 minutes, user's own follow-up addition to the death rewards.
@@ -714,6 +717,12 @@ public class PocketDimensionBoss {
 		dropStack(pocket, pos, new ItemStack(Items.SCULK, SCULK_DROP_COUNT));
 		dropStack(pocket, pos, new ItemStack(Items.SCULK_CATALYST, SCULK_CATALYST_DROP_COUNT));
 		dropStack(pocket, pos, new ItemStack(ModItems.WARDEN_SKULL));
+		// User's own follow-up: the Template is otherwise only found in Ancient City chests at a
+		// low rate (2.4%) - a guaranteed 1-4 here gives a second, reliable source without making
+		// the chest find pointless (still the only way to get your very first one before this boss
+		// is even reachable).
+		int templateCount = 1 + pocket.getRandom().nextInt(TEMPLATE_DROP_MAX_COUNT);
+		dropStack(pocket, pos, new ItemStack(ModItems.WARDEN_UPGRADE_SMITHING_TEMPLATE, templateCount));
 		ExperienceOrb.award(pocket, pos, XP_REWARD);
 
 		for (ServerPlayer player : pocket.players()) {
@@ -733,7 +742,18 @@ public class PocketDimensionBoss {
 	// up calling tryShriek() the same way, so SculkShriekerBlockEntityMixin (which is what actually
 	// does the escalation - see onArenaShriekerTriggered below) can't tell the difference and won't
 	// double-fire (triggeredShriekers guards that).
+	//
+	// Skipped entirely for a full-set player: the real vibration path already respects
+	// dampensVibrations() (verified against decompiled VibrationSystem source - the sensor itself
+	// checks it before ever relaying anything), so this direct call bypassing it would otherwise be
+	// the one way a fully-suited player could still set a shrieker off in the arena. User's own
+	// explicit follow-up: full Warden armor should mean undetected here too, not just outside the
+	// fight.
 	private static void nudgeNearbyShrieker(final ServerLevel pocket, final BlockPos triggerPos, final ServerPlayer player) {
+		if (WardenArmorEffects.hasFullSet(player)) {
+			return;
+		}
+
 		for (BlockPos shriekerPos : SHRIEKER_POSITIONS) {
 			if (!triggeredShriekers.contains(shriekerPos)
 					&& shriekerPos.distSqr(triggerPos) <= (double) SHRIEKER_TRIGGER_RADIUS * SHRIEKER_TRIGGER_RADIUS

@@ -399,7 +399,8 @@
         },
         {
           "type": "minecraft:item",
-          "name": "wardenheart:warden_upgrade_smithing_template"
+          "name": "wardenheart:warden_upgrade_smithing_template",
+          "weight": 2
         }
       ],
       "rolls": 1.0
