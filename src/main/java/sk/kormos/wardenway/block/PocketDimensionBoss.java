@@ -87,8 +87,10 @@ public class PocketDimensionBoss {
 
 	// Off to the side of the arrival point, not right on top of it - matches the original
 	// placeholder Warden's own spawn spot (PocketDimensionSetup's old WARDEN_SPAWN_NEAR), kept
-	// here now that this class owns the boss entirely.
-	private static final BlockPos ARENA_CENTER = new BlockPos(0, 1, 15);
+	// here now that this class owns the boss entirely. Y comes from PocketDimensionSetup's own
+	// FLOOR_SURFACE_Y (the single source of truth for this dimension's ground level), not a
+	// separately hardcoded copy.
+	private static final BlockPos ARENA_CENTER = new BlockPos(0, PocketDimensionSetup.FLOOR_SURFACE_Y, 15);
 	private static final int SPAWN_ATTEMPTS = 20;
 	private static final int SPAWN_RANGE_XZ = 5;
 	private static final int SPAWN_RANGE_Y = 6;
@@ -198,6 +200,13 @@ public class PocketDimensionBoss {
 	private static final Set<BlockPos> triggeredShriekers = new HashSet<>();
 
 	private PocketDimensionBoss() {
+	}
+
+	// Exposed for PocketDimensionDecoration (roadmap step 12) - it needs the same center point the
+	// fight itself is built around so its "stay clear of the arena" ring can start in the right
+	// place, without duplicating this coordinate a second time.
+	public static BlockPos arenaCenter() {
+		return ARENA_CENTER;
 	}
 
 	public static void spawn(final ServerLevel pocket) {
@@ -424,9 +433,11 @@ public class PocketDimensionBoss {
 	// user's own follow-up, "nech to je kúsok zaujímavejšie". Worth flagging: a block landing near
 	// the top of that range can end up out of normal melee/pickaxe reach (~4.5 blocks) without
 	// jumping or building up - that's an intentional bit of verticality/reach challenge per the
-	// request, not an oversight, but it's the tradeoff of the wider range.
-	private static final int SHIELD_BLOCK_MIN_HEIGHT = 1;
-	private static final int SHIELD_BLOCK_MAX_HEIGHT = 7;
+	// request, not an oversight, but it's the tradeoff of the wider range. Offsets ABOVE
+	// PocketDimensionSetup.FLOOR_SURFACE_Y, not absolute Y - stays correct however tall the floor
+	// itself ends up being.
+	private static final int SHIELD_BLOCK_MIN_HEIGHT_OFFSET = 0;
+	private static final int SHIELD_BLOCK_MAX_HEIGHT_OFFSET = 6;
 
 	private static int spawnShieldBlocks(final ServerLevel pocket, final BlockPos around) {
 		// Cobblestone, not deepslate - the user's own call, wanted something that actually stands
@@ -445,7 +456,9 @@ public class PocketDimensionBoss {
 	private static BlockPos randomElevatedPos(final ServerLevel pocket, final BlockPos around) {
 		int dx = pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
 		int dz = pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
-		int y = SHIELD_BLOCK_MIN_HEIGHT + pocket.getRandom().nextInt(SHIELD_BLOCK_MAX_HEIGHT - SHIELD_BLOCK_MIN_HEIGHT + 1);
+		int heightOffset = SHIELD_BLOCK_MIN_HEIGHT_OFFSET
+				+ pocket.getRandom().nextInt(SHIELD_BLOCK_MAX_HEIGHT_OFFSET - SHIELD_BLOCK_MIN_HEIGHT_OFFSET + 1);
+		int y = PocketDimensionSetup.FLOOR_SURFACE_Y + heightOffset;
 		return new BlockPos(around.getX() + dx, y, around.getZ() + dz);
 	}
 
@@ -561,9 +574,9 @@ public class PocketDimensionBoss {
 	private static BlockPos randomNearbyGroundPos(final ServerLevel pocket, final BlockPos around) {
 		int dx = pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
 		int dz = pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
-		// Flat world, floor surface is always y=1 (see PocketDimensionSetup) - no need to search
-		// for ground height.
-		return new BlockPos(around.getX() + dx, 1, around.getZ() + dz);
+		// Flat world, floor surface is always PocketDimensionSetup.FLOOR_SURFACE_Y - no need to
+		// search for ground height.
+		return new BlockPos(around.getX() + dx, PocketDimensionSetup.FLOOR_SURFACE_Y, around.getZ() + dz);
 	}
 
 	private static void announce(final ServerLevel pocket, final Component message) {

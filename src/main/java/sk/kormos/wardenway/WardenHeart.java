@@ -12,6 +12,7 @@ import sk.kormos.wardenway.block.ModBlocks;
 import sk.kormos.wardenway.block.ModMenuTypes;
 import sk.kormos.wardenway.command.BossCommands;
 import sk.kormos.wardenway.item.EchoShears;
+import sk.kormos.wardenway.item.GuideBook;
 import sk.kormos.wardenway.item.HoeHarvest;
 import sk.kormos.wardenway.item.ModDataComponents;
 import sk.kormos.wardenway.item.ModItems;
@@ -56,6 +57,7 @@ public class WardenHeart implements ModInitializer {
 		HoeHarvest.register();
 		BossFightEvents.register();
 		BossCommands.register();
+		GuideBook.register();
 
 		LOGGER.info("WardenHeart initialized");
 	}

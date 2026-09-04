@@ -1,0 +1,6 @@
+{
+  "parent": "wardenheart:item/warden_bow",
+  "textures": {
+    "layer0": "wardenheart:item/warden_bow_pulling_1"
+  }
+}

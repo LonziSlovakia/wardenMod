@@ -10,14 +10,22 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Builds the pocket dimension's one-time arrival setup: a reinforced_deepslate portal frame (lit
- * immediately, leading back out) a few blocks from where the player lands, plus the boss fight
- * itself (see PocketDimensionBoss - originally a single placeholder Warden spawned directly here,
- * now a whole multi-phase fight). Runs once per world - idempotent via checking whether the
- * frame's interior is already an ANCIENT_PORTAL block before doing anything.
+ * immediately, leading back out) a few blocks from where the player lands, the boss fight itself
+ * (see PocketDimensionBoss - originally a single placeholder Warden spawned directly here, now a
+ * whole multi-phase fight), and the cosmetic terrain pass around it (see PocketDimensionDecoration -
+ * roadmap step 12, ruins + hills so the whole place isn't just a bare flatland). Runs once per
+ * world - idempotent via checking whether the frame's interior is already an ANCIENT_PORTAL block
+ * before doing anything.
  *
  * The floor itself needs no code at all - the dimension's own flat generator (data/wardenheart/
- * dimension/pocket.json) already fills the whole world with reinforced_deepslate, so "celý z
- * reinforced deepslatu" (the user's own words) is free from the world generator, not built here.
+ * dimension/pocket.json) already fills the whole world for free. Originally a single
+ * reinforced_deepslate layer ("celý z reinforced deepslatu", the user's own first request); grown
+ * to 4 alternating layers (reinforced_deepslate / deepslate / sculk / reinforced_deepslate, bottom
+ * to top) per their step-12 follow-up wanting real depth instead of one flat material - done as a
+ * plain declarative generator change rather than any per-block procedural pass specifically because
+ * that's effectively free performance-wise (no runtime code, no setBlock calls at all), unlike
+ * PocketDimensionDecoration's placement work which the user explicitly flagged as a lag risk to
+ * watch.
  *
  * Portal lighting reuses AncientPortalShape exactly like ResonantIgniterItem does - place the raw
  * frame blocks, then let the same shape-finding algorithm validate and fill it in, rather than
@@ -25,14 +33,22 @@ import net.minecraft.world.level.block.state.BlockState;
  * wouldn't recognize as valid (e.g. if updateShape() ever re-validated it and found it "incomplete").
  */
 public class PocketDimensionSetup {
-	// Player lands here - matches the flat generator's single reinforced_deepslate layer at min_y
-	// 0 (data/wardenheart/dimension/pocket.json), so the walkable surface is y=1.
-	public static final BlockPos ARRIVAL_POS = new BlockPos(0, 1, 0);
+	// The one place this whole dimension's "ground level" is defined - matches the flat generator's
+	// 4-layer floor (data/wardenheart/dimension/pocket.json), which occupies y=0..3, so the walkable
+	// surface sits at y=4. Every other class that needs to know where the floor is (PocketDimension-
+	// Boss, PocketDimensionDecoration) reads this instead of hardcoding their own copy of the number -
+	// when the floor got thicker per the user's own step-12 follow-up, this was the only place that
+	// needed to change to keep everything else (arena, shriekers, phase blocks, ruins, hills) lined
+	// up correctly, since they all build relative offsets from a position derived from this.
+	public static final int FLOOR_SURFACE_Y = 4;
+
+	// Player lands here.
+	public static final BlockPos ARRIVAL_POS = new BlockPos(0, FLOOR_SURFACE_Y, 0);
 
 	// Bottom-left corner of the OUTER frame rectangle (4 wide x 5 tall - the minimum valid shape
 	// AncientPortalShape/vanilla PortalShape accepts is a 2x3 interior, so 4x5 outer including the
 	// frame border itself). A few blocks in front of the arrival point, along -Z.
-	private static final BlockPos FRAME_ORIGIN = new BlockPos(-2, 1, -5);
+	private static final BlockPos FRAME_ORIGIN = new BlockPos(-2, FLOOR_SURFACE_Y, -5);
 	private static final int FRAME_WIDTH = 4;
 	private static final int FRAME_HEIGHT = 5;
 
@@ -45,6 +61,7 @@ public class PocketDimensionSetup {
 		buildFrame(pocket);
 		lightFrame(pocket, interiorProbe);
 		PocketDimensionBoss.spawn(pocket);
+		PocketDimensionDecoration.decorate(pocket);
 	}
 
 	private static void buildFrame(final ServerLevel pocket) {

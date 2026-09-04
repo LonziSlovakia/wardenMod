@@ -7,6 +7,9 @@
       "lakes": false,
       "features": false,
       "layers": [
+        { "block": "minecraft:reinforced_deepslate", "height": 1 },
+        { "block": "minecraft:reinforced_deepslate", "height": 1 },
+        { "block": "minecraft:reinforced_deepslate", "height": 1 },
         { "block": "minecraft:reinforced_deepslate", "height": 1 }
       ]
     }

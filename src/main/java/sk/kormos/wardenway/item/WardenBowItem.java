@@ -14,7 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.arrow.SpectralArrow;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +29,9 @@ import net.minecraft.world.phys.Vec3;
  *     what arrow item is actually loaded as ammo - createProjectile() is overridden to always
  *     construct one directly instead of asking the ammo ItemStack's own Item what to create. This
  *     deliberately overrides tipped-arrow potion effects too, not just plain arrows - "any arrow"
- *     was explicit.
+ *     was explicit. In normal mode specifically it's actually WardenSpectralArrow, not plain
+ *     SpectralArrow - see that class for the bow's own damage bonus (flat + distance-scaled),
+ *     which sonic mode's own separate, fixed SONIC_DAMAGE below has nothing to do with.
  *   - In "sonic" mode, a FULL draw release fires a sonic boom wave instead of an arrow: no ammo
  *     consumed, hits every LivingEntity near the aim line (not just one target, unlike the actual
  *     Warden's own single-target version - see fireSonicBoom()'s comment), reuses vanilla's own
@@ -133,7 +134,7 @@ public class WardenBowItem extends BowItem {
 
 	@Override
 	protected Projectile createProjectile(final Level level, final LivingEntity shooter, final ItemStack weapon, final ItemStack projectile, final boolean isCrit) {
-		SpectralArrow arrow = new SpectralArrow(level, shooter, projectile.copyWithCount(1), weapon);
+		WardenSpectralArrow arrow = new WardenSpectralArrow(level, shooter, projectile.copyWithCount(1), weapon);
 		if (isCrit) {
 			arrow.setCritArrow(true);
 		}
