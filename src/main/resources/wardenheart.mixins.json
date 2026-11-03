@@ -14,7 +14,8 @@
 		"EndCityPiecesMixin",
 		"BlockItemMixin",
 		"LivingEntityMixin",
-		"SculkShriekerBlockEntityMixin"
+		"SculkShriekerBlockEntityMixin",
+		"EnchantCommandMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

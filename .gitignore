@@ -38,3 +38,9 @@ hs_err_*.log
 replay_*.log
 *.hprof
 *.jfr
+
+# texture preview renders (tools/texgen/preview.py)
+tools/preview/
+
+# python
+__pycache__/

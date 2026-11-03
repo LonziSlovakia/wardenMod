@@ -39,6 +39,7 @@ public class WardenEnchantExclusions {
 			Map.entry(ModItems.WARDEN_SPEAR, ALWAYS_BANNED),
 			Map.entry(ModItems.WARDEN_BOW, ALWAYS_BANNED),
 			Map.entry(ModItems.WARDEN_HELMET, withExtra(Enchantments.RESPIRATION)),
+			Map.entry(ModItems.WARDEN_SKULL, withExtra(Enchantments.RESPIRATION)),
 			Map.entry(ModItems.WARDEN_CHESTPLATE, withExtra(Enchantments.THORNS)),
 			Map.entry(ModItems.WARDEN_LEGGINGS, withExtra(Enchantments.SWIFT_SNEAK)),
 			Map.entry(ModItems.WARDEN_BOOTS, withExtra(Enchantments.FEATHER_FALLING))

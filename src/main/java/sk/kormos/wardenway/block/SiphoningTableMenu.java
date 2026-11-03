@@ -81,31 +81,29 @@ public class SiphoningTableMenu extends AbstractContainerMenu {
 		super(ModMenuTypes.SIPHONING_TABLE, containerId);
 		this.access = access;
 
-		// Stacked in a column (item/book/sponge) under the decorative sponge icon the screen draws
-		// - same idea as vanilla's enchanting table having an item+lapis pair under its book icon,
-		// just one slot more since we need all three ingredients at once instead of two.
-		this.itemSlot = this.addSlot(new Slot(this.inputContainer, ITEM_SLOT, 18, 46) {
+		// Standard 176px-wide vanilla layout (user's own sketch): item/book/sponge stacked in the left
+		// column, result beside the bottom (sponge) slot, decorative sponge block above the result.
+		// Positions must match tools/texgen/gen_siphoning_gui.py, which paints the slot frames.
+		this.itemSlot = this.addSlot(new Slot(this.inputContainer, ITEM_SLOT, 8, 17) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return EnchantmentHelper.hasAnyEnchantments(stack);
 			}
 		});
-		this.bookSlot = this.addSlot(new Slot(this.inputContainer, BOOK_SLOT, 18, 68) {
+		this.bookSlot = this.addSlot(new Slot(this.inputContainer, BOOK_SLOT, 8, 35) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return stack.is(Items.BOOK);
 			}
 		});
-		this.spongeSlot = this.addSlot(new Slot(this.inputContainer, SPONGE_SLOT, 18, 90) {
+		this.spongeSlot = this.addSlot(new Slot(this.inputContainer, SPONGE_SLOT, 8, 53) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return stack.is(Items.SPONGE);
 			}
 		});
-		// Beside the book slot (with a small gap the screen draws an arrow into) - reads as "the
-		// book slot, once it's ready", even though it's a second real slot underneath (see this
-		// class's own top comment).
-		this.addSlot(new Slot(this.resultContainer, 0, 46, 68) {
+		// Beside the bottom ingredient slot, with a small arrow painted between them.
+		this.addSlot(new Slot(this.resultContainer, 0, 36, 53) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return false;
@@ -118,9 +116,8 @@ public class SiphoningTableMenu extends AbstractContainerMenu {
 			}
 		});
 
-		// 39 = (screen's IMAGE_WIDTH 240 - 9*18) / 2 - centers the 9-wide grid (see
-		// SiphoningTableScreen's own INV_LEFT/INV_TOP comment - both must stay in sync with it).
-		this.addStandardInventorySlots(inventory, 39, 120);
+		// Vanilla's standard inventory position for a 176x166 container screen.
+		this.addStandardInventorySlots(inventory, 8, 84);
 		this.addDataSlot(this.selectedEnchantIndex);
 		this.addDataSlot(this.lastCompletedGameTime);
 	}

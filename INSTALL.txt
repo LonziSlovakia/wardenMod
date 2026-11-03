@@ -1,0 +1,28 @@
+WardenHeart - install instructions
+===================================
+
+What you need (both files go in the SAME mods folder):
+  1. wardenheart_26.2_fabric-1.0.0.jar   <- this mod (in this folder)
+  2. Fabric API, version 0.158.0+26.2    <- separate download, required, mod won't load without it
+
+Steps:
+  1. Install Fabric Loader for Minecraft 26.2:
+     https://fabricmc.net/use/installer/
+     (pick Minecraft version 26.2, this creates a "fabric-loader-26.2" profile
+     in your regular Minecraft launcher)
+
+  2. Download Fabric API version 0.158.0+26.2 for Minecraft 26.2 from Modrinth
+     or CurseForge (search "Fabric API").
+
+  3. Copy BOTH .jar files into your mods folder:
+     Windows: %appdata%\.minecraft\mods\
+     (create the "mods" folder if it doesn't exist yet)
+
+  4. Launch Minecraft, select the "fabric-loader-26.2" profile, play.
+
+Requirements: Minecraft 26.2, Java 25 or newer (the Minecraft launcher handles
+this automatically in modern versions - nothing to install by hand).
+
+If the game refuses to start with a "missing dependency" or "incompatible mod"
+error, double-check the Fabric API version matches exactly (0.158.0+26.2) and
+that Fabric Loader itself is at least 0.19.3.

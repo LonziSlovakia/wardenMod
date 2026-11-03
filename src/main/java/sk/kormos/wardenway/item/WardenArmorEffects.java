@@ -11,13 +11,14 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 
 /**
  * Registers the passive warden armor effects that aren't a real enchantment or vanilla
  * mechanism, so they need their own hooks:
  *   - boots: full fall damage immunity
  *   - chestplate: custom thorns-style retaliation (75% chance, 2-6 damage)
- *   - helmet: water breathing + night vision, always on, refreshed every server tick (night vision
+ *   - helmet (or Warden Skull): water breathing + night vision, always on, refreshed every server tick (night vision
  *     used to be dark-only, but with torches now scattered around the pocket dimension boss arena
  *     for atmosphere/farming, that made it flicker in and out near them - the user's own follow-up
  *     asked for it to just stay on unconditionally instead, matching water breathing)
@@ -32,8 +33,13 @@ public class WardenArmorEffects {
 	private static final int THORNS_MIN_DAMAGE = 2;
 	private static final int THORNS_MAX_DAMAGE = 6;
 
+	// The Warden Skull is a full helmet equivalent (same effects, counts toward the set).
+	public static boolean isWardenHelmet(final Item item) {
+		return item == ModItems.WARDEN_HELMET || item == ModItems.WARDEN_SKULL;
+	}
+
 	public static boolean hasFullSet(final LivingEntity entity) {
-		return entity.getItemBySlot(EquipmentSlot.HEAD).getItem() == ModItems.WARDEN_HELMET
+		return isWardenHelmet(entity.getItemBySlot(EquipmentSlot.HEAD).getItem())
 				&& entity.getItemBySlot(EquipmentSlot.CHEST).getItem() == ModItems.WARDEN_CHESTPLATE
 				&& entity.getItemBySlot(EquipmentSlot.LEGS).getItem() == ModItems.WARDEN_LEGGINGS
 				&& entity.getItemBySlot(EquipmentSlot.FEET).getItem() == ModItems.WARDEN_BOOTS;
@@ -63,7 +69,7 @@ public class WardenArmorEffects {
 
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-				if (player.getItemBySlot(EquipmentSlot.HEAD).getItem() != ModItems.WARDEN_HELMET) {
+				if (!isWardenHelmet(player.getItemBySlot(EquipmentSlot.HEAD).getItem())) {
 					continue;
 				}
 

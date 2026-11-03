@@ -1,6 +1,12 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "all": "wardenheart:block/siphoning_table"
+    "particle": "wardenheart:block/siphoning_table_front",
+    "north": "wardenheart:block/siphoning_table_front",
+    "south": "wardenheart:block/siphoning_table_front",
+    "east": "wardenheart:block/siphoning_table_side",
+    "west": "wardenheart:block/siphoning_table_side",
+    "up": "wardenheart:block/siphoning_table_top",
+    "down": "wardenheart:block/siphoning_table_bottom"
   }
 }

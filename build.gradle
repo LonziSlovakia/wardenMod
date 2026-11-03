@@ -3,6 +3,13 @@ plugins {
 	id 'maven-publish'
 }
 
+// Names the actual built jar wardenheart_26.2_fabric-<version>.jar instead of the default
+// wardenheart-<version>.jar - the user's own request, so a player can tell from the filename
+// alone which Minecraft version and mod loader it's for, without needing to be told separately.
+base {
+	archivesName = 'wardenheart_26.2_fabric'
+}
+
 repositories {
 	// Add repositories to retrieve artifacts from in here.
 	// You should only use this when depending on other mods because
@@ -25,6 +32,17 @@ loom {
 fabricApi {
 	configureDataGeneration {
 		client = true
+	}
+
+	// Client gametests (src/gametest): `gradlew runClientGameTest` launches the real game, builds a test
+	// scene and saves screenshots to build/run/clientGameTest/screenshots - used to check textures/models
+	// visually without playing. Separate test mod, never part of the built jar.
+	configureTests {
+		createSourceSet = true
+		modId = "wardenheart-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
 	}
 }
 

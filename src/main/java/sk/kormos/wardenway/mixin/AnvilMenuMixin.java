@@ -1,12 +1,10 @@
 package sk.kormos.wardenway.mixin;
 
-import java.util.Map;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,14 +12,13 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 import sk.kormos.wardenway.WardenHeart;
+import sk.kormos.wardenway.item.EnchantLevelCaps;
 import sk.kormos.wardenway.item.WardenEnchantExclusions;
 
 /**
@@ -35,7 +32,7 @@ import sk.kormos.wardenway.item.WardenEnchantExclusions;
  * loops enchantment.getMaxLevel() downward), so doing it there let the table
  * roll these higher levels directly too, which wasn't the intent: only
  * combining at the anvil should exceed vanilla max. Instead, the level clamp
- * inside createResult() is redirected to consult an anvil-only override map,
+ * inside createResult() is redirected to consult EnchantLevelCaps (also used by /enchant),
  * identifying the enchantment via the Holder already in scope at that call
  * site (captured with MixinExtras @Local) rather than its own getMaxLevel().
  *
@@ -52,28 +49,10 @@ import sk.kormos.wardenway.item.WardenEnchantExclusions;
  */
 @Mixin(AnvilMenu.class)
 public class AnvilMenuMixin {
-	@Unique
-    private static final Map<ResourceKey<Enchantment>, Integer> ANVIL_MAX_LEVEL_OVERRIDES = Map.of(
-			Enchantments.FORTUNE, 5,
-			Enchantments.UNBREAKING, 5,
-			Enchantments.EFFICIENCY, 7,
-			Enchantments.SHARPNESS, 8,
-			Enchantments.PROTECTION, 6,
-			Enchantments.BLAST_PROTECTION, 6,
-			Enchantments.FIRE_PROTECTION, 6,
-			Enchantments.PROJECTILE_PROTECTION, 6,
-			Enchantments.THORNS, 5
-	);
-
+	// Caps themselves live in EnchantLevelCaps (shared with the /enchant command).
 	@ModifyExpressionValue(method = "createResult", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/Enchantment;getMaxLevel()I"))
 	private int wardenheart$anvilMaxLevel(int original, @Local(name = "enchantmentHolder") Holder<Enchantment> enchantmentHolder) {
-		for (Map.Entry<ResourceKey<Enchantment>, Integer> entry : ANVIL_MAX_LEVEL_OVERRIDES.entrySet()) {
-			if (enchantmentHolder.is(entry.getKey())) {
-				return entry.getValue();
-			}
-		}
-
-		return original;
+		return EnchantLevelCaps.maxLevel(enchantmentHolder, original);
 	}
 
 	// Strips e.g. Thorns off both sides of the combine before compatibility is even checked - see

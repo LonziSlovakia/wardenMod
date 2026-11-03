@@ -15,4 +15,5 @@ public class ModBlockIds {
 
 	public static final ResourceKey<Block> SIPHONING_TABLE = create("siphoning_table");
 	public static final ResourceKey<Block> ANCIENT_PORTAL = create("ancient_portal");
+	public static final ResourceKey<Block> WARDEN_SKULL = create("warden_skull");
 }

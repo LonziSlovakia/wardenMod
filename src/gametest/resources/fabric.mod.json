@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "wardenheart-gametest",
+  "version": "1.0.0",
+  "name": "WardenHeart visual tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "sk.kormos.wardenway.gametest.VisualShowcaseTest"
+    ]
+  },
+  "depends": {
+    "wardenheart": "*"
+  }
+}

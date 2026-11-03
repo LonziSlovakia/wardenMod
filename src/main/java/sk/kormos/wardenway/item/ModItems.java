@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Unit;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -27,6 +28,7 @@ import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
 
 import sk.kormos.wardenway.WardenHeart;
 import sk.kormos.wardenway.block.ModBlocks;
@@ -280,10 +282,29 @@ public class ModItems {
 					.component(DataComponents.LORE, new ItemLore(List.of(
 							Component.translatable("item.wardenheart.resonant_igniter.lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)))));
 
-	// Trophy drop from the pocket dimension boss (roadmap step 10) - purely cosmetic, no recipe, no
-	// mechanical effect. Placeholder texture like VOID_SHARD/ANCIENT_FLINT above.
+	// Trophy drop from the pocket dimension boss (roadmap step 10). Placeable (floor/wall) like vanilla
+	// skulls AND a full warden helmet equivalent (user's call): same attributes, durability, enchantability,
+	// unbreakable, same effects + counts toward the full set (WardenArmorEffects.isWardenHelmet), in the
+	// head_armor tag so it takes helmet enchants. Everything humanoidArmor() sets except setAsset(): without
+	// an equipment asset the worn skull renders as its own 3D model (horns) instead of the armor texture.
+	// Swappable (Equippable default): right-click into air puts it on, right-click a block places it.
 	public static final Item WARDEN_SKULL =
-			register(ModItemIds.WARDEN_SKULL, Item::new, new Item.Properties().rarity(Rarity.EPIC).fireResistant());
+			register(ModItemIds.WARDEN_SKULL,
+					properties -> new WardenSkullItem(ModBlocks.WARDEN_SKULL, properties,
+							"item.wardenheart.effect.water_breathing",
+							"item.wardenheart.effect.night_vision",
+							"item.wardenheart.effect.set_bonus"),
+					new Item.Properties()
+							.durability(ArmorType.HELMET.getDurability(ModArmorMaterials.WARDEN.durability()))
+							.attributes(ModArmorMaterials.WARDEN.createAttributes(ArmorType.HELMET))
+							.enchantable(ModArmorMaterials.WARDEN.enchantmentValue())
+							.component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.HEAD)
+									.setEquipSound(ModArmorMaterials.WARDEN.equipSound())
+									.build())
+							.repairable(ModArmorMaterials.WARDEN.repairIngredient())
+							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+							.rarity(Rarity.EPIC)
+							.fireResistant());
 
 	public static void initialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)

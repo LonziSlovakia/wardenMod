@@ -32,6 +32,18 @@ public class ModBlocks {
 					.lightLevel(state -> 11)
 					.pushReaction(PushReaction.BLOCK)));
 
+	// Properties mirror vanilla's skull blocks (strength 1, DESTROY push reaction, noOcclusion since
+	// the model is smaller than a full block), plus the BONE_BLOCK sound for a skull-ish clack.
+	public static final Block WARDEN_SKULL = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ModBlockIds.WARDEN_SKULL,
+			new WardenSkullBlock(BlockBehaviour.Properties.of()
+					.setId(ModBlockIds.WARDEN_SKULL)
+					.strength(1.0F)
+					.sound(SoundType.BONE_BLOCK)
+					.pushReaction(PushReaction.DESTROY)
+					.noOcclusion()));
+
 	public static void initialize() {
 		// Nothing to do here beyond forcing this class (and SIPHONING_TABLE) to load.
 	}
