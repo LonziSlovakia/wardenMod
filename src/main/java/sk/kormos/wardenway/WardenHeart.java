@@ -10,7 +10,9 @@ import org.slf4j.LoggerFactory;
 import sk.kormos.wardenway.block.BossFightEvents;
 import sk.kormos.wardenway.block.ModBlocks;
 import sk.kormos.wardenway.block.ModMenuTypes;
+import sk.kormos.wardenway.block.VictoryFireworks;
 import sk.kormos.wardenway.command.BossCommands;
+import sk.kormos.wardenway.item.ClawReach;
 import sk.kormos.wardenway.item.EchoShears;
 import sk.kormos.wardenway.item.GuideBook;
 import sk.kormos.wardenway.item.HoeHarvest;
@@ -54,8 +56,10 @@ public class WardenHeart implements ModInitializer {
 		WardenArmorEffects.register();
 		ToolModes.register();
 		EchoShears.register();
+		ClawReach.register();
 		HoeHarvest.register();
 		BossFightEvents.register();
+		VictoryFireworks.register();
 		BossCommands.register();
 		GuideBook.register();
 

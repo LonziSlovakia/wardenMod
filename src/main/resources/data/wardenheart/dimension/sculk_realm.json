@@ -1,0 +1,42 @@
+{
+  "type": "wardenheart:sculk_realm",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "wardenheart:sculk_realm",
+    "biome_source": {
+      "type": "minecraft:multi_noise",
+      "biomes": [
+        {
+          "biome": "wardenheart:sculk_wastes",
+          "parameters": {
+            "humidity": 0.0,
+            "continentalness": 0.0,
+            "erosion": 0.0,
+            "depth": 0.0,
+            "weirdness": 0.0,
+            "offset": 0.0,
+            "temperature": [
+              -1.0,
+              0.5
+            ]
+          }
+        },
+        {
+          "biome": "wardenheart:silent_clearing",
+          "parameters": {
+            "humidity": 0.0,
+            "continentalness": 0.0,
+            "erosion": 0.0,
+            "depth": 0.0,
+            "weirdness": 0.0,
+            "offset": 0.0,
+            "temperature": [
+              0.5,
+              1.0
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

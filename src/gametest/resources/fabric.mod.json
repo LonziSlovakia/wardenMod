@@ -6,7 +6,8 @@
   "environment": "*",
   "entrypoints": {
     "fabric-client-gametest": [
-      "sk.kormos.wardenway.gametest.VisualShowcaseTest"
+      "sk.kormos.wardenway.gametest.VisualShowcaseTest",
+      "sk.kormos.wardenway.gametest.SculkRealmTest"
     ]
   },
   "depends": {

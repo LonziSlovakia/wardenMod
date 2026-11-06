@@ -23,8 +23,10 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.warden.Warden;
@@ -181,6 +183,14 @@ public class PocketDimensionBoss {
 	private static final int BACKUP_WARDEN_RANGE_XZ = 6;
 	private static final int BACKUP_WARDEN_RANGE_Y = 6;
 	private static final int BACKUP_WARDEN_SPAWN_ATTEMPTS = 30;
+
+	private static final int PLACEMENT_ATTEMPTS = 30;
+
+	// Mob waves, one per phase, escalating (Lonzi's pick): 2 zombies, then 2 skeletons, then
+	// 2 zombies + 2 skeletons + 1 spider. Spawned around the player closest to the boss (not around
+	// the boss itself - a Warden attacks any mob that makes vibrations next to it, it would just eat them).
+	private static final int WAVE_MIN_DISTANCE = 6;
+	private static final int WAVE_MAX_DISTANCE = 11;
 
 	private static final Direction[] CARDINAL_DIRECTIONS =
 			{ Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST };
@@ -430,6 +440,55 @@ public class PocketDimensionBoss {
 			String key = "block.wardenheart.pocket_boss.phase_started." + newPhase.name().toLowerCase(Locale.ROOT);
 			announce(pocket, Component.translatable(key, count));
 		}
+
+		spawnWave(pocket, newPhase, warden);
+	}
+
+	private static void spawnWave(final ServerLevel pocket, final Phase newPhase, final Warden warden) {
+		List<EntityType<? extends Mob>> wave = switch (newPhase) {
+			case PICKAXE -> List.of(EntityTypes.ZOMBIE, EntityTypes.ZOMBIE);
+			case AXE -> List.of(EntityTypes.SKELETON, EntityTypes.SKELETON);
+			case HOE -> List.of(EntityTypes.ZOMBIE, EntityTypes.ZOMBIE, EntityTypes.SKELETON, EntityTypes.SKELETON, EntityTypes.SPIDER);
+			default -> List.of();
+		};
+		ServerPlayer target = nearestPlayer(pocket, warden);
+		if (wave.isEmpty() || target == null) {
+			return;
+		}
+
+		for (EntityType<? extends Mob> type : wave) {
+			spawnWaveMob(pocket, type, target.blockPosition());
+		}
+		announce(pocket, Component.translatable("block.wardenheart.pocket_boss.wave"));
+	}
+
+	private static @Nullable ServerPlayer nearestPlayer(final ServerLevel pocket, final Warden warden) {
+		ServerPlayer nearest = null;
+		for (ServerPlayer player : pocket.players()) {
+			if (player.isSpectator()) {
+				continue;
+			}
+			if (nearest == null || player.distanceToSqr(warden) < nearest.distanceToSqr(warden)) {
+				nearest = player;
+			}
+		}
+		return nearest;
+	}
+
+	// Spawned directly (not SpawnUtil.trySpawnMob) - that one runs the normal spawn rules, which fail
+	// next to the player's torches, and the wave must always come.
+	private static void spawnWaveMob(final ServerLevel pocket, final EntityType<? extends Mob> type, final BlockPos around) {
+		double angle = pocket.getRandom().nextDouble() * Math.PI * 2.0;
+		int distance = WAVE_MIN_DISTANCE + pocket.getRandom().nextInt(WAVE_MAX_DISTANCE - WAVE_MIN_DISTANCE + 1);
+		int x = around.getX() + (int) Math.round(Math.cos(angle) * distance);
+		int z = around.getZ() + (int) Math.round(Math.sin(angle) * distance);
+		BlockPos pos = new BlockPos(x, PocketDimensionSetup.surfaceY(pocket, x, z), z);
+
+		Mob mob = type.create(pocket, null, pos, EntitySpawnReason.EVENT, false, false);
+		if (mob != null) {
+			pocket.addFreshEntityWithPassengers(mob);
+			pocket.sendParticles(ParticleTypes.SCULK_SOUL, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, 12, 0.4, 0.8, 0.4, 0.02);
+		}
 	}
 
 	// Any height from ground level up to 6 blocks above it (not just flat on the floor) - the
@@ -437,8 +496,7 @@ public class PocketDimensionBoss {
 	// the top of that range can end up out of normal melee/pickaxe reach (~4.5 blocks) without
 	// jumping or building up - that's an intentional bit of verticality/reach challenge per the
 	// request, not an oversight, but it's the tradeoff of the wider range. Offsets ABOVE
-	// PocketDimensionSetup.FLOOR_SURFACE_Y, not absolute Y - stays correct however tall the floor
-	// itself ends up being.
+	// the real ground at that x/z (heightmap, see randomNearbyGroundPos), not absolute Y.
 	private static final int SHIELD_BLOCK_MIN_HEIGHT_OFFSET = 0;
 	private static final int SHIELD_BLOCK_MAX_HEIGHT_OFFSET = 6;
 
@@ -457,12 +515,9 @@ public class PocketDimensionBoss {
 	}
 
 	private static BlockPos randomElevatedPos(final ServerLevel pocket, final BlockPos around) {
-		int dx = pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
-		int dz = pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
 		int heightOffset = SHIELD_BLOCK_MIN_HEIGHT_OFFSET
 				+ pocket.getRandom().nextInt(SHIELD_BLOCK_MAX_HEIGHT_OFFSET - SHIELD_BLOCK_MIN_HEIGHT_OFFSET + 1);
-		int y = PocketDimensionSetup.FLOOR_SURFACE_Y + heightOffset;
-		return new BlockPos(around.getX() + dx, y, around.getZ() + dz);
+		return randomNearbyGroundPos(pocket, around).above(heightOffset);
 	}
 
 	private static int spawnTrees(final ServerLevel pocket, final BlockPos around) {
@@ -561,7 +616,7 @@ public class PocketDimensionBoss {
 	}
 
 	private static void placeSeedChest(final ServerLevel pocket, final BlockPos around) {
-		BlockPos chestPos = around.offset(2, 0, 2);
+		BlockPos chestPos = new BlockPos(around.getX() + 2, PocketDimensionSetup.surfaceY(pocket, around.getX() + 2, around.getZ() + 2), around.getZ() + 2);
 		pocket.setBlock(chestPos, Blocks.CHEST.defaultBlockState(), 3);
 		if (pocket.getBlockEntity(chestPos) instanceof ChestBlockEntity chest) {
 			chest.setItem(0, new ItemStack(Items.WHEAT_SEEDS, SEED_CHEST_COUNT));
@@ -574,12 +629,20 @@ public class PocketDimensionBoss {
 		return unit;
 	}
 
+	// Random spot on top of the real ground (heightmap) within PHASE_BLOCK_RADIUS of `around`, never
+	// in the portal's safe zone. v1.1 fix (Lonzi: "pozor aby sa nespawnovali pod zemou"): the y used
+	// to be the fixed flat-world floor height, which on real terrain buries blocks inside hills.
 	private static BlockPos randomNearbyGroundPos(final ServerLevel pocket, final BlockPos around) {
-		int dx = pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
-		int dz = pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
-		// Flat world, floor surface is always PocketDimensionSetup.FLOOR_SURFACE_Y - no need to
-		// search for ground height.
-		return new BlockPos(around.getX() + dx, PocketDimensionSetup.FLOOR_SURFACE_Y, around.getZ() + dz);
+		BlockPos candidate = around;
+		for (int attempt = 0; attempt < PLACEMENT_ATTEMPTS; attempt++) {
+			int x = around.getX() + pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
+			int z = around.getZ() + pocket.getRandom().nextInt(PHASE_BLOCK_RADIUS * 2 + 1) - PHASE_BLOCK_RADIUS;
+			candidate = new BlockPos(x, PocketDimensionSetup.surfaceY(pocket, x, z), z);
+			if (!PocketDimensionSetup.isInSafeZone(candidate)) {
+				return candidate;
+			}
+		}
+		return candidate;
 	}
 
 	private static void announce(final ServerLevel pocket, final Component message) {
@@ -728,6 +791,8 @@ public class PocketDimensionBoss {
 		for (ServerPlayer player : pocket.players()) {
 			player.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, HERO_OF_THE_VILLAGE_DURATION_TICKS, 0, false, true));
 		}
+
+		VictoryFireworks.start(pocket, PocketDimensionSetup.portalCenter());
 	}
 
 	private static void dropStack(final ServerLevel pocket, final Vec3 pos, final ItemStack stack) {

@@ -8,16 +8,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * One-time cosmetic terrain pass for the pocket dimension (roadmap step 12) - the dimension's own
- * generator (data/wardenheart/dimension/pocket.json) is a plain minecraft:flat superflat, which by
- * itself can't produce any height variation; a real noise-based chunk generator was ruled out as too
- * much work for what it buys here (the same call already made for the deferred Warden dimension v2
- * in the project's own design notes). Instead this places decoration procedurally, once, the same
- * way PocketDimensionSetup already builds the portal frame - Ancient City-style ruins in a ring just
- * outside the fight, plain deepslate hills further out still. User's own direction: "ancient city
- * štýl... len okolo portálu... kopce ďalej", picked over two other pitched options (all-sculk hills,
- * sculk+slime - the latter turned down specifically over slime's bounce physics risking interference
- * mid-fight, not just taste).
+ * One-time cosmetic pass around the boss arena (roadmap step 12) - Ancient City-style ruins in a
+ * ring just outside the fight and a mixed reinforced/deepslate/sculk arena floor. User's own
+ * direction: "ancient city štýl... len okolo portálu". Since v1.1 the rest of the world (hills,
+ * ponds, boulders, birches, towers) is real worldgen of the Sculk Realm (tools/worldgen/
+ * gen_sculk_realm.py) - the hand-placed deepslate hills ring that used to live here was dropped.
  *
  * Both rings are centered on PocketDimensionBoss's own arenaCenter() rather than the portal's
  * ARRIVAL_POS (only 15 blocks apart) - the boss fight itself scatters phase blocks/trees and 4
@@ -29,21 +24,18 @@ import net.minecraft.world.level.block.state.BlockState;
  * inside the fight" at once.
  *
  * The floor's own top few layers (mixFloorLayers) get overwritten with a per-block random pick of
- * reinforced_deepslate/deepslate/sculk, inside FIGHT_CLEAR_RADIUS only - the dimension's own flat
- * generator (data/wardenheart/dimension/pocket.json) is left as a plain uniform reinforced_deepslate
- * fallback for everywhere else, since it can only ever assign one block type per whole layer and
- * can't express "these 4 layers are each individually a random mix" on its own.
+ * reinforced_deepslate/deepslate/sculk, inside FIGHT_CLEAR_RADIUS only - everywhere else keeps the
+ * Sculk Realm's own sculk ground.
  */
 public class PocketDimensionDecoration {
 	private static final int FIGHT_CLEAR_RADIUS = 55;
 
 	// True per-block material mixing, not the vertically-banded "layer 1 is all reinforced, layer 2
 	// is all deepslate" version tried first - the user's own correction: they wanted EACH layer
-	// itself to be a random mix of all three materials, not one uniform block per layer. The flat
-	// generator (data/wardenheart/dimension/pocket.json) can't express that at all - it only ever
-	// assigns one block type per whole horizontal layer - so this overwrites its plain
-	// reinforced_deepslate floor with a random pick per block, scoped to where the player actually
-	// walks/fights (not the full decorated area out to HILLS_RING_MAX) to keep the one-time setup
+	// itself to be a random mix of all three materials, not one uniform block per layer. Worldgen
+	// surface rules can't cheaply do a per-block random pick like that, so this overwrites the
+	// clearing's sculk floor with a random pick per block, scoped to where the player actually
+	// walks/fights (not the whole ruins ring) to keep the one-time setup
 	// cost reasonable.
 	private static final int FLOOR_MIX_DEPTH = 4;
 	private static final int FLOOR_MIX_RADIUS = FIGHT_CLEAR_RADIUS;
@@ -55,12 +47,6 @@ public class PocketDimensionDecoration {
 	private static final int RUIN_FRAGMENT_COUNT = 16;
 	private static final int RUIN_SCULK_PATCH_RADIUS = 2;
 
-	private static final int HILLS_RING_MIN = RUINS_RING_MAX;
-	private static final int HILLS_RING_MAX = 140;
-	private static final int HILL_COUNT = 12;
-	private static final int HILL_MIN_RADIUS = 4;
-	private static final int HILL_MAX_RADIUS = 9;
-
 	private PocketDimensionDecoration() {
 	}
 
@@ -68,7 +54,6 @@ public class PocketDimensionDecoration {
 		BlockPos center = PocketDimensionBoss.arenaCenter();
 		mixFloorLayers(pocket, center);
 		placeRuins(pocket, center);
-		placeHills(pocket, center);
 	}
 
 	private static void mixFloorLayers(final ServerLevel pocket, final BlockPos center) {
@@ -99,7 +84,7 @@ public class PocketDimensionDecoration {
 	private static void placeRuins(final ServerLevel pocket, final BlockPos center) {
 		RandomSource random = pocket.getRandom();
 		for (int i = 0; i < RUIN_FRAGMENT_COUNT; i++) {
-			BlockPos anchor = randomRingPos(random, center, RUINS_RING_MIN, RUINS_RING_MAX);
+			BlockPos anchor = randomRingPos(pocket, random, center, RUINS_RING_MIN, RUINS_RING_MAX);
 			if (random.nextBoolean()) {
 				placeRuinWall(pocket, anchor, random);
 			} else {
@@ -159,37 +144,11 @@ public class PocketDimensionDecoration {
 		}
 	}
 
-	private static void placeHills(final ServerLevel pocket, final BlockPos center) {
-		RandomSource random = pocket.getRandom();
-		for (int i = 0; i < HILL_COUNT; i++) {
-			BlockPos anchor = randomRingPos(random, center, HILLS_RING_MIN, HILLS_RING_MAX);
-			int radius = HILL_MIN_RADIUS + random.nextInt(HILL_MAX_RADIUS - HILL_MIN_RADIUS + 1);
-			placeHill(pocket, anchor, radius, random);
-		}
-	}
-
-	// A solid upper-hemisphere dome sitting on the floor, deepslate with occasional tuff flecks for
-	// texture variation - about as much shape as a purely block-by-block procedural pass can give
-	// without an actual noise generator.
-	private static void placeHill(final ServerLevel pocket, final BlockPos anchor, final int radius, final RandomSource random) {
-		for (int dx = -radius; dx <= radius; dx++) {
-			for (int dy = 0; dy <= radius; dy++) {
-				for (int dz = -radius; dz <= radius; dz++) {
-					if (dx * dx + dy * dy + dz * dz > radius * radius) {
-						continue;
-					}
-					BlockState block = random.nextInt(6) == 0 ? Blocks.TUFF.defaultBlockState() : Blocks.DEEPSLATE.defaultBlockState();
-					pocket.setBlock(anchor.offset(dx, dy, dz), block, 3);
-				}
-			}
-		}
-	}
-
-	private static BlockPos randomRingPos(final RandomSource random, final BlockPos center, final int minRadius, final int maxRadius) {
+	private static BlockPos randomRingPos(final ServerLevel pocket, final RandomSource random, final BlockPos center, final int minRadius, final int maxRadius) {
 		double angle = random.nextDouble() * Math.PI * 2.0;
 		double radius = minRadius + random.nextDouble() * (maxRadius - minRadius);
 		int x = center.getX() + (int) Math.round(Math.cos(angle) * radius);
 		int z = center.getZ() + (int) Math.round(Math.sin(angle) * radius);
-		return new BlockPos(x, PocketDimensionSetup.FLOOR_SURFACE_Y, z);
+		return new BlockPos(x, PocketDimensionSetup.surfaceY(pocket, x, z), z);
 	}
 }

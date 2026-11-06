@@ -1,0 +1,94 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_claw.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_echo_shears.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_ancient_flint.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_resonant_igniter.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_template_duplicate.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_elytra.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue005"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_trident.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue006"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_siphoning_table.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue007"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_warden_gear.png",
+      "height": 18,
+      "ascent": 7,
+      "chars": [
+        "\ue008"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_warden_bow.png",
+      "height": 18,
+      "ascent": 7,
+      "chars": [
+        "\ue009"
+      ]
+    }
+  ]
+}

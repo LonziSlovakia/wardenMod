@@ -1,0 +1,563 @@
+# Generates every data file of the Sculk Realm dimension (v1.1): dimension + type, noise settings,
+# biomes, features, the sculk tower structure (NBT template) and its chest loot table.
+# Run: python3 tools/worldgen/gen_sculk_realm.py   (vanilla enchantment max levels are read from the Loom-cached jar)
+# Change numbers HERE, not in the generated JSON - the next run overwrites them.
+import gzip
+import json
+import os
+import random
+import re
+import struct
+import zipfile
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+DATA = os.path.join(ROOT, "src/main/resources/data/wardenheart")
+CAPS_JAVA = os.path.join(ROOT, "src/main/java/sk/kormos/wardenway/item/EnchantLevelCaps.java")
+MC_JAR = os.environ.get("MC_JAR", "/mnt/c/Users/lonzi/.gradle/caches/fabric-loom/26.2/minecraft-common.jar")
+DATA_VERSION = 4903  # world_version of 26.2 (version.json in the jar)
+
+NS = "wardenheart"
+REALM = NS + ":sculk_realm"
+WASTES = NS + ":sculk_wastes"        # the whole world
+CLEARING = NS + ":silent_clearing"   # flat circle around the portal + boss arena (~66 blocks from 0,0)
+
+GROUND_Y = 64        # first air block above flat ground (PocketDimensionSetup.FLOOR_SURFACE_Y must match)
+HILL_MATERIAL_Y = 70  # surface above this is a hill -> tuff/calcite instead of sculk
+
+# Tower: 1 per spacing x spacing chunks on average (20 chunks = 320 blocks).
+TOWER_SPACING = 20
+TOWER_SEPARATION = 8
+
+ENCHANT_SKIP = {"minecraft:binding_curse", "minecraft:vanishing_curse"}
+
+
+# --- helpers -------------------------------------------------------------------------------------
+
+# Writes a JSON file under data/wardenheart/<rel>.
+def write_json(rel, obj):
+    path = os.path.join(DATA, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", newline="\n") as f:
+        json.dump(obj, f, indent=2)
+        f.write("\n")
+
+
+# Shorthand for a block state {"Name": ..., "Properties": ...}.
+def state(name, **props):
+    s = {"Name": "minecraft:" + name}
+    if props:
+        s["Properties"] = {k: str(v).lower() for k, v in props.items()}
+    return s
+
+
+# Shorthand for a 2D noise density function (y_scale 0 -> same value at every height).
+def noise2d(name, xz_scale=1.0):
+    return {"type": "minecraft:noise", "noise": f"{NS}:sculk_realm/{name}", "xz_scale": xz_scale, "y_scale": 0.0}
+
+
+# --- dimension -----------------------------------------------------------------------------------
+
+# Dark dimension type: no skylight, no ambient light -> pitch black without torches or night vision.
+# Fog + sky must be pure black: night vision rescales the fog color to full brightness (any dark blue
+# turned into a bright blue sky with the Warden Helmet on), black stays black.
+def dimension_type():
+    return {
+        "ambient_light": 0.0,
+        "attributes": {
+            "minecraft:visual/sky_color": "#000000",
+            "minecraft:visual/fog_color": "#000000",
+            "minecraft:visual/ambient_light_color": "#06121a",
+            "minecraft:audio/background_music": {"default": {"max_delay": 24000, "min_delay": 6000, "sound": "minecraft:music.overworld.deep_dark"}},
+            "minecraft:audio/ambient_sounds": {"mood": {"block_search_extent": 8, "offset": 2.0, "sound": "minecraft:ambient.cave", "tick_delay": 3000}},
+            "minecraft:gameplay/bed_rule": {"can_set_spawn": "never", "can_sleep": "never", "explodes": True},
+            "minecraft:gameplay/respawn_anchor_works": False,
+            "minecraft:gameplay/can_start_raid": False,
+            "minecraft:gameplay/monsters_burn": False,
+        },
+        "coordinate_scale": 1.0,
+        "has_ceiling": False,
+        "has_ender_dragon_fight": False,
+        "has_fixed_time": True,
+        "has_skylight": False,
+        "height": 256,
+        "infiniburn": "#minecraft:infiniburn_overworld",
+        "logical_height": 256,
+        "min_y": 0,
+        "monster_spawn_block_light_limit": 0,
+        "monster_spawn_light_level": 0,
+        "skybox": "none",
+    }
+
+
+# Two biomes picked by the router's "temperature" = clearing mask (1 near 0,0, 0 far away).
+def dimension():
+    other = {"humidity": 0.0, "continentalness": 0.0, "erosion": 0.0, "depth": 0.0, "weirdness": 0.0, "offset": 0.0}
+    return {
+        "type": f"{NS}:sculk_realm",
+        "generator": {
+            "type": "minecraft:noise",
+            "settings": REALM,
+            "biome_source": {
+                "type": "minecraft:multi_noise",
+                "biomes": [
+                    {"biome": WASTES, "parameters": dict(other, temperature=[-1.0, 0.5])},
+                    {"biome": CLEARING, "parameters": dict(other, temperature=[0.5, 1.0])},
+                ],
+            },
+        },
+    }
+
+
+# --- terrain -------------------------------------------------------------------------------------
+
+# 1 within ~66 blocks of 0,0, fading to 0 at ~118 blocks. end_islands is vanilla's only
+# distance-from-origin function: (clamp(100 - dist, -100, 80) - 8) / 128 near the center.
+def clearing_mask():
+    return {
+        "type": "minecraft:clamp",
+        "input": {
+            "type": "minecraft:mul",
+            "argument1": 2.5,
+            "argument2": {"type": "minecraft:add", "argument1": 0.2, "argument2": {"type": "minecraft:cache_2d", "argument": {"type": "minecraft:end_islands"}}},
+        },
+        "min": 0.0,
+        "max": 1.0,
+    }
+
+
+# Height variation (density units, 1 block = 1/32): gentle rolling ground, rare big hills, small bumps.
+def terrain_variation():
+    rolling = {"type": "minecraft:mul", "argument1": 0.18, "argument2": noise2d("rolling")}
+    hills = {
+        "type": "minecraft:mul",
+        "argument1": 1.8,
+        "argument2": {"type": "minecraft:max", "argument1": 0.0, "argument2": {"type": "minecraft:add", "argument1": -0.12, "argument2": noise2d("hills")}},
+    }
+    bumps = {"type": "minecraft:mul", "argument1": 0.04, "argument2": {"type": "minecraft:noise", "noise": f"{NS}:sculk_realm/bumps", "xz_scale": 1.0, "y_scale": 1.0}}
+    return {"type": "minecraft:add", "argument1": rolling, "argument2": {"type": "minecraft:add", "argument1": hills, "argument2": bumps}}
+
+
+# Solid below GROUND_Y (gradient crosses 0 exactly there), plus variation scaled by (1 - clearing mask).
+# Measured in-game (SculkRealmTest height survey): ~65 % of columns at y 60-67, hills up to ~110.
+def final_density():
+    # Over the WHOLE world height (slope 1/32 per block, 0 at GROUND_Y). A short clamped gradient (v1.1 first
+    # try: -1 above y=96) let tall hills stay solid all the way up -> pillars to the build limit.
+    gradient = {"type": "minecraft:y_clamped_gradient", "from_y": 0, "to_y": 256, "from_value": GROUND_Y / 32, "to_value": (GROUND_Y - 256) / 32}
+    outside = {"type": "minecraft:add", "argument1": 1.0, "argument2": {"type": "minecraft:mul", "argument1": -1.0, "argument2": f"{NS}:sculk_realm/clearing_mask"}}
+    return {
+        "type": "minecraft:interpolated",
+        "argument": {"type": "minecraft:add", "argument1": gradient, "argument2": {"type": "minecraft:mul", "argument1": outside, "argument2": terrain_variation()}},
+    }
+
+
+# Surface: bedrock floor, tuff/calcite hills, sculk ground (a few blocks deep), deepslate below.
+def surface_rule():
+    def block(s):
+        return {"type": "minecraft:block", "result_state": s}
+
+    def cond(if_true, then_run):
+        return {"type": "minecraft:condition", "if_true": if_true, "then_run": then_run}
+
+    surface_layer = {"type": "minecraft:stone_depth", "add_surface_depth": True, "offset": 0, "secondary_depth_range": 0, "surface_type": "floor"}
+    on_hill = {"type": "minecraft:y_above", "add_stone_depth": False, "anchor": {"absolute": HILL_MATERIAL_Y}, "surface_depth_multiplier": 0}
+    calcite_band = {"type": "minecraft:noise_threshold", "noise": f"{NS}:sculk_realm/calcite", "min_threshold": 0.35, "max_threshold": 1.0}
+    return {
+        "type": "minecraft:sequence",
+        "sequence": [
+            cond({"type": "minecraft:vertical_gradient", "random_name": f"{NS}:bedrock_floor", "true_at_and_below": {"above_bottom": 0}, "false_at_and_above": {"above_bottom": 5}}, block(state("bedrock"))),
+            cond(surface_layer, {
+                "type": "minecraft:sequence",
+                "sequence": [
+                    cond(on_hill, {"type": "minecraft:sequence", "sequence": [cond(calcite_band, block(state("calcite"))), block(state("tuff"))]}),
+                    block(state("sculk")),
+                ],
+            }),
+        ],
+    }
+
+
+def noise_settings():
+    zero = 0.0
+    return {
+        "aquifers_enabled": False,
+        "default_block": state("deepslate", axis="y"),
+        "default_fluid": state("air"),
+        "disable_mob_generation": True,
+        "legacy_random_source": False,
+        "noise": {"height": 256, "min_y": 0, "size_horizontal": 2, "size_vertical": 1},
+        "noise_router": {
+            "barrier": zero, "continents": zero, "depth": zero, "erosion": zero,
+            "final_density": final_density(),
+            "fluid_level_floodedness": zero, "fluid_level_spread": zero, "lava": zero,
+            "preliminary_surface_level": float(GROUND_Y),
+            "ridges": zero,
+            "temperature": f"{NS}:sculk_realm/clearing_mask",
+            "vegetation": zero, "vein_gap": zero, "vein_ridged": zero, "vein_toggle": zero,
+        },
+        "ore_veins_enabled": False,
+        "sea_level": 0,
+        "spawn_target": [],
+        "surface_rule": surface_rule(),
+    }
+
+
+NOISES = {
+    "rolling": {"firstOctave": -7, "amplitudes": [1.0, 1.0]},
+    "hills": {"firstOctave": -8, "amplitudes": [1.0, 0.5, 0.25]},
+    "bumps": {"firstOctave": -4, "amplitudes": [1.0, 0.5]},
+    "calcite": {"firstOctave": -6, "amplitudes": [1.0, 1.0]},
+}
+
+
+# --- features ------------------------------------------------------------------------------------
+
+def rarity(chance):
+    return {"type": "minecraft:rarity_filter", "chance": chance}
+
+
+IN_SQUARE = {"type": "minecraft:in_square"}
+SURFACE = {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"}
+BIOME = {"type": "minecraft:biome"}
+
+
+# Only on top of the given blocks (checked one block below the feature's origin).
+def standing_on(*blocks):
+    return {"type": "minecraft:block_predicate_filter", "predicate": {"type": "minecraft:matching_blocks", "offset": [0, -1, 0], "blocks": ["minecraft:" + b for b in blocks]}}
+
+
+# Returns {name: (configured, placed)}; the order of names = order inside the biome's feature step.
+def features():
+    f = {}
+
+    # "Ponds": flat disks of another block sunk into the sculk ground, 2 blocks deep.
+    def pond(block, radius_max, chance):
+        configured = {"type": "minecraft:disk", "config": {
+            "half_height": 2,
+            "radius": {"type": "minecraft:uniform", "min_inclusive": 2, "max_inclusive": radius_max},
+            "state_provider": {"type": "minecraft:simple_state_provider", "state": state(block)},
+            "target": {"type": "minecraft:matching_blocks", "blocks": ["minecraft:sculk", "minecraft:deepslate"]},
+        }}
+        placed = [rarity(chance), IN_SQUARE, SURFACE, BIOME]
+        return configured, placed
+
+    f["cobblestone_pond"] = pond("cobblestone", 6, 4)
+    f["cobbled_deepslate_pond"] = pond("cobbled_deepslate", 4, 9)
+
+    # Boulders: 3 small blobs next to each other = one lumpy rock.
+    def boulder(block, chance):
+        configured = {"type": "minecraft:block_blob", "config": {
+            "state": state(block),
+            "can_place_on": {"type": "minecraft:matching_blocks", "blocks": ["minecraft:sculk", "minecraft:tuff", "minecraft:calcite", "minecraft:cobblestone"]},
+        }}
+        spread = {"type": "minecraft:random_offset", "xz_spread": {"type": "minecraft:uniform", "min_inclusive": -2, "max_inclusive": 2}, "y_spread": 0}
+        placed = [rarity(chance), IN_SQUARE, {"type": "minecraft:count", "count": 3}, spread, SURFACE, BIOME]
+        return configured, placed
+
+    f["tuff_boulder"] = boulder("tuff", 5)
+    f["deepslate_boulder"] = boulder("cobbled_deepslate", 8)
+
+    # Lone birch trees - white bark against the dark sculk. Moss under the trunk instead of dirt.
+    birch = {"type": "minecraft:tree", "config": {
+        "below_trunk_provider": {"type": "minecraft:rule_based_state_provider", "rules": [
+            {"if_true": {"type": "minecraft:true"}, "then": {"type": "minecraft:simple_state_provider", "state": state("moss_block")}}]},
+        "decorators": [],
+        "foliage_placer": {"type": "minecraft:blob_foliage_placer", "height": 3, "offset": 0, "radius": 2},
+        "foliage_provider": {"type": "minecraft:simple_state_provider", "state": state("birch_leaves", distance=7, persistent=False, waterlogged=False)},
+        "ignore_vines": True,
+        "minimum_size": {"type": "minecraft:two_layers_feature_size"},
+        "trunk_placer": {"type": "minecraft:straight_trunk_placer", "base_height": 5, "height_rand_a": 3, "height_rand_b": 0},
+        "trunk_provider": {"type": "minecraft:simple_state_provider", "state": state("birch_log", axis="y")},
+    }}
+    f["lone_birch"] = (birch, [rarity(14), IN_SQUARE, SURFACE, standing_on("sculk"), BIOME])
+
+    # Sculk bits on the ground: sensors (click when you walk by), rare shriekers, catalysts.
+    def single(block, chance, **props):
+        configured = {"type": "minecraft:simple_block", "config": {"to_place": {"type": "minecraft:simple_state_provider", "state": state(block, **props)}}}
+        return configured, [rarity(chance), IN_SQUARE, SURFACE, standing_on("sculk"), BIOME]
+
+    f["sculk_sensor"] = single("sculk_sensor", 2)
+    f["sculk_shrieker"] = single("sculk_shrieker", 10)
+    f["sculk_catalyst"] = single("sculk_catalyst", 6)
+    return f
+
+
+LOCAL_MODIFICATIONS = ["cobblestone_pond", "cobbled_deepslate_pond", "tuff_boulder", "deepslate_boulder"]
+VEGETAL = ["lone_birch", "sculk_catalyst", "sculk_sensor", "sculk_shrieker"]
+VANILLA_ORES = ["minecraft:ore_coal_lower", "minecraft:ore_iron_middle", "minecraft:ore_iron_small", "minecraft:ore_gold_lower",
+                "minecraft:ore_redstone_lower", "minecraft:ore_diamond", "minecraft:ore_diamond_large", "minecraft:ore_lapis", "minecraft:ore_copper"]
+
+
+def biome(with_features):
+    steps = [[] for _ in range(11)]
+    if with_features:
+        steps[2] = [f"{NS}:sculk_realm/{n}" for n in LOCAL_MODIFICATIONS]
+        steps[6] = list(VANILLA_ORES)
+        steps[7] = ["minecraft:sculk_vein"]
+        steps[9] = [f"{NS}:sculk_realm/{n}" for n in VEGETAL]
+    return {
+        "attributes": {
+            "minecraft:visual/sky_color": "#000000",
+            "minecraft:visual/fog_color": "#000000",
+            "minecraft:visual/ambient_particles": [{"particle": {"type": "minecraft:sculk_soul"}, "probability": 0.0008}],
+        },
+        "carvers": ["minecraft:cave"] if with_features else [],
+        "downfall": 0.0,
+        "effects": {"water_color": "#1d3a44"},
+        "features": steps,
+        "has_precipitation": False,
+        "spawn_costs": {},
+        "spawners": {k: [] for k in ["ambient", "axolotls", "creature", "misc", "monster", "underground_water_creature", "water_ambient", "water_creature"]},
+        "temperature": 0.5,
+    }
+
+
+# --- tower structure -----------------------------------------------------------------------------
+
+# Minimal NBT writer: python values -> tagged binary. Ints are TAG_Int, lists of dicts TAG_List of compounds.
+def nbt_payload(value):
+    if isinstance(value, bool):
+        return 1, struct.pack(">b", int(value))
+    if isinstance(value, int):
+        return 3, struct.pack(">i", value)
+    if isinstance(value, str):
+        raw = value.encode("utf-8")
+        return 8, struct.pack(">H", len(raw)) + raw
+    if isinstance(value, dict):
+        out = b""
+        for key, v in value.items():
+            tag, payload = nbt_payload(v)
+            k = key.encode("utf-8")
+            out += struct.pack(">bH", tag, len(k)) + k + payload
+        return 10, out + b"\x00"
+    if isinstance(value, list):
+        if not value:
+            return 9, struct.pack(">bi", 0, 0)
+        parts = [nbt_payload(v) for v in value]
+        return 9, struct.pack(">bi", parts[0][0], len(parts)) + b"".join(p for _, p in parts)
+    raise TypeError(value)
+
+
+def write_nbt(rel, root):
+    path = os.path.join(DATA, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tag, payload = nbt_payload(root)
+    with gzip.open(path, "wb") as f:
+        f.write(struct.pack(">bH", tag, 0) + payload)
+
+
+TOWER_W = 9          # footprint 9x9, corners cut -> octagon
+TOWER_FLOORS = [0, 8, 16]
+TOWER_ROOF = 22
+TOWER_H = TOWER_ROOF + 2
+
+
+# True if (x, z) is inside the octagon footprint (corners cut by 2).
+def in_octagon(x, z):
+    a, b = min(x, TOWER_W - 1 - x), min(z, TOWER_W - 1 - z)
+    return a + b >= 2
+
+
+# True if (x, z) is on the octagon's outer ring.
+def on_wall(x, z):
+    if not in_octagon(x, z):
+        return False
+    return any(not in_octagon(x + dx, z + dz) or not (0 <= x + dx < TOWER_W and 0 <= z + dz < TOWER_W)
+               for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+
+# Builds the tower as {(x, y, z): (state, nbt or None)}. Ancient City palette: deepslate bricks/tiles,
+# polished deepslate trim, chiseled bands, soul lanterns. Ladder on the north wall to the top room with the chest.
+def build_tower(seed=7):
+    rnd = random.Random(seed)
+    blocks = {}
+    mid = TOWER_W // 2
+
+    def put(x, y, z, s, nbt=None):
+        blocks[(x, y, z)] = (s, nbt)
+
+    for y in range(TOWER_H):
+        for x in range(TOWER_W):
+            for z in range(TOWER_W):
+                if not in_octagon(x, z):
+                    continue
+                if y in TOWER_FLOORS or y == TOWER_ROOF:
+                    hole = (x, z) == (mid, 1) and y not in (0, TOWER_ROOF)  # ladder shaft
+                    if hole:
+                        put(x, y, z, state("air"))
+                    elif on_wall(x, z):
+                        put(x, y, z, state("polished_deepslate"))
+                    else:
+                        put(x, y, z, state("deepslate_tiles") if rnd.random() > 0.08 else state("sculk"))
+                elif y < TOWER_ROOF and on_wall(x, z):
+                    window = (x == mid or z == mid) and (y % 8) in (4, 5) and y > 1
+                    door = z == TOWER_W - 1 and x == mid and y in (1, 2)
+                    if window or door:
+                        put(x, y, z, state("air"))
+                    elif y % 8 == 7:
+                        put(x, y, z, state("chiseled_deepslate"))
+                    else:
+                        put(x, y, z, state("deepslate_bricks"))
+                elif y < TOWER_ROOF:
+                    put(x, y, z, state("air"))
+                elif y == TOWER_ROOF + 1 and on_wall(x, z) and (x + z) % 2 == 0:
+                    put(x, y, z, state("deepslate_brick_wall", east="none", north="none", south="none", west="none", up=True, waterlogged=False))
+
+    # Ladder up the north wall (on the inner face, facing south) from the ground to the top room.
+    for y in range(1, TOWER_FLOORS[-1] + 1):
+        put(mid, y, 1, state("ladder", facing="south", waterlogged=False))
+
+    # Soul lanterns hanging under each ceiling.
+    for ceiling in TOWER_FLOORS[1:] + [TOWER_ROOF]:
+        put(mid, ceiling - 1, mid, state("soul_lantern", hanging=True, waterlogged=False))
+
+    # Top room: the chest (always exactly one), candles, a little sculk.
+    top = TOWER_FLOORS[-1] + 1
+    put(mid, top, mid + 1, state("chest", facing="south", type="single", waterlogged=False),
+        {"id": "minecraft:chest", "LootTable": f"{NS}:chests/sculk_tower"})
+    put(mid - 2, top, mid + 1, state("gray_candle", candles=3, lit=False, waterlogged=False))
+    put(mid + 2, top, mid - 1, state("gray_candle", candles=2, lit=False, waterlogged=False))
+    put(mid - 2, top, mid - 1, state("sculk_sensor"))
+
+    # Middle floor: cobwebs and a skull, someone didn't make it.
+    m = TOWER_FLOORS[1] + 1
+    put(mid + 2, m, mid + 2, state("cobweb"))
+    put(mid - 2, m + 5, mid - 2, state("cobweb"))
+    put(mid + 1, m, mid - 2, state("skeleton_skull", rotation=3))
+
+    # Ground floor: stair step at the door.
+    put(mid, 0, TOWER_W - 1, state("polished_deepslate"))
+    return blocks
+
+
+def tower_nbt():
+    blocks = build_tower()
+    palette, index = [], {}
+    entries = []
+    for (x, y, z), (s, nbt) in sorted(blocks.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0])):
+        key = json.dumps(s, sort_keys=True)
+        if key not in index:
+            index[key] = len(palette)
+            palette.append(s)
+        e = {"pos": [x, y, z], "state": index[key]}
+        if nbt:
+            e["nbt"] = nbt
+        entries.append(e)
+    return {"DataVersion": DATA_VERSION, "size": [TOWER_W, TOWER_H, TOWER_W], "palette": palette, "blocks": entries, "entities": []}
+
+
+def tower_structure():
+    return {
+        "type": "minecraft:jigsaw",
+        "biomes": f"#{NS}:has_structure/sculk_tower",
+        "max_distance_from_center": 80,
+        "project_start_to_heightmap": "WORLD_SURFACE_WG",
+        "size": 1,
+        "spawn_overrides": {},
+        "start_height": {"absolute": -1},
+        "start_pool": f"{NS}:sculk_tower/start",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_thin",
+        "use_expansion_hack": False,
+    }
+
+
+def tower_pool():
+    return {
+        "fallback": "minecraft:empty",
+        "elements": [{
+            "weight": 1,
+            "element": {"element_type": "minecraft:single_pool_element", "location": f"{NS}:sculk_tower/tower",
+                        "processors": "minecraft:ancient_city_generic_degradation", "projection": "rigid"},
+        }],
+    }
+
+
+def tower_structure_set():
+    return {
+        "placement": {"type": "minecraft:random_spread", "salt": 191846203, "separation": TOWER_SEPARATION, "spacing": TOWER_SPACING},
+        "structures": [{"structure": f"{NS}:sculk_tower", "weight": 1}],
+    }
+
+
+# --- loot ----------------------------------------------------------------------------------------
+
+# Vanilla max level of every enchantment, read from the jar's data/minecraft/enchantment/*.json.
+def vanilla_enchant_max_levels(jar_path):
+    levels = {}
+    with zipfile.ZipFile(jar_path) as jar:
+        for name in jar.namelist():
+            m = re.fullmatch(r"data/minecraft/enchantment/([a-z_]+)\.json", name)
+            if m:
+                levels["minecraft:" + m.group(1)] = json.loads(jar.read(name))["max_level"]
+    return levels
+
+
+# Our raised caps from EnchantLevelCaps.java (Enchantments.FORTUNE, 5 -> minecraft:fortune: 5).
+def raised_caps(java_path):
+    text = open(java_path).read()
+    return {"minecraft:" + k.lower(): int(v) for k, v in re.findall(r"Enchantments\.([A-Z_]+),\s*(\d+)", text)}
+
+
+def count(lo, hi):
+    return {"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}
+
+
+def item(name, weight, lo, hi):
+    return {"type": "minecraft:item", "name": "minecraft:" + name, "weight": weight, "functions": [count(lo, hi)]}
+
+
+# Chest loot: guaranteed echo shards, 2-4 valuables, 10% netherite ingot, 1-2 max-level books
+# (our raised caps weigh double, so Sharpness VIII & co. show up more often than e.g. Mending).
+def tower_loot(max_levels, caps):
+    books = []
+    for ench, vanilla_max in sorted(max_levels.items()):
+        if ench in ENCHANT_SKIP:
+            continue
+        books.append({
+            "type": "minecraft:item", "name": "minecraft:book", "weight": 2 if ench in caps else 1,
+            "functions": [{"function": "minecraft:set_enchantments", "enchantments": {ench: caps.get(ench, vanilla_max)}}],
+        })
+    return {
+        "type": "minecraft:chest",
+        "pools": [
+            {"rolls": 1, "bonus_rolls": 0.0, "entries": [item("echo_shard", 1, 4, 12)]},
+            {"rolls": {"type": "minecraft:uniform", "min": 2, "max": 4}, "bonus_rolls": 0.0, "entries": [
+                item("diamond", 20, 2, 5), item("gold_ingot", 25, 4, 10), item("emerald", 25, 4, 12)]},
+            {"rolls": 1, "bonus_rolls": 0.0, "entries": [
+                {"type": "minecraft:item", "name": "minecraft:netherite_ingot", "weight": 1},
+                {"type": "minecraft:empty", "weight": 9}]},
+            {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 2}, "bonus_rolls": 0.0, "entries": books},
+        ],
+        "random_sequence": f"{NS}:chests/sculk_tower",
+    }
+
+
+# --- main ----------------------------------------------------------------------------------------
+
+def main():
+    write_json("dimension_type/sculk_realm.json", dimension_type())
+    write_json("dimension/sculk_realm.json", dimension())
+    write_json("worldgen/noise_settings/sculk_realm.json", noise_settings())
+    write_json("worldgen/density_function/sculk_realm/clearing_mask.json", clearing_mask())
+    for name, params in NOISES.items():
+        write_json(f"worldgen/noise/sculk_realm/{name}.json", params)
+    write_json("worldgen/biome/sculk_wastes.json", biome(True))
+    write_json("worldgen/biome/silent_clearing.json", biome(False))
+    for name, (configured, placed) in features().items():
+        write_json(f"worldgen/configured_feature/sculk_realm/{name}.json", configured)
+        write_json(f"worldgen/placed_feature/sculk_realm/{name}.json", {"feature": f"{NS}:sculk_realm/{name}", "placement": placed})
+
+    write_nbt("structure/sculk_tower/tower.nbt", tower_nbt())
+    write_json("worldgen/structure/sculk_tower.json", tower_structure())
+    write_json("worldgen/template_pool/sculk_tower/start.json", tower_pool())
+    write_json("worldgen/structure_set/sculk_tower.json", tower_structure_set())
+    write_json("tags/worldgen/biome/has_structure/sculk_tower.json", {"values": [WASTES]})
+
+    max_levels = vanilla_enchant_max_levels(MC_JAR)
+    caps = raised_caps(CAPS_JAVA)
+    write_json("loot_table/chests/sculk_tower.json", tower_loot(max_levels, caps))
+    print(f"ok: {len(max_levels) - len(ENCHANT_SKIP)} enchanted books in tower loot, raised caps: {caps}")
+
+
+if __name__ == "__main__":
+    main()

@@ -53,6 +53,7 @@
   "block.wardenheart.pocket_boss.progress.axe": "%s/%s trees remaining",
   "block.wardenheart.pocket_boss.progress.hoe": "%s/%s crops remaining",
   "block.wardenheart.pocket_boss.shrieker_triggered": "A hidden Shrieker answers - something has emerged!",
+  "block.wardenheart.pocket_boss.wave": "The dead climb out of the sculk - watch your back!",
   "commands.wardenheart.killstray.no_pocket": "The pocket dimension hasn't been generated yet",
   "commands.wardenheart.killstray.success": "Killed %s stray Warden(s) in the pocket dimension",
   "block.wardenheart.warden_skull": "Warden Skull"

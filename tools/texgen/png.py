@@ -96,8 +96,10 @@ def read_png(path):
                 a = trns[v[0]] if trns and v[0] < len(trns) else 255
                 put(img, x, y, (*plte[v[0]], a))
             elif color == 0:
+                # tRNS on a gray image = one gray value that means "transparent" (e.g. iron_ingot.png).
+                transparent = trns is not None and v[0] == struct.unpack(">H", trns[:2])[0]
                 g = v[0] * 255 // ((1 << depth) - 1)
-                put(img, x, y, (g, g, g, 255))
+                put(img, x, y, (g, g, g, 0 if transparent else 255))
             elif color == 4:
                 put(img, x, y, (v[0], v[0], v[0], v[1]))
             elif color == 2:
