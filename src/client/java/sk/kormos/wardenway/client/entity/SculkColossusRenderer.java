@@ -20,9 +20,18 @@ import sk.kormos.wardenway.entity.SculkColossus;
 public class SculkColossusRenderer extends MobRenderer<SculkColossus, SculkColossusRenderState, SculkColossusModel> {
 	private static final float MODEL_SCALE = 1.5F;
 	private static final Identifier TEXTURE = WardenHeart.id("textures/entity/sculk_colossus.png");
-	private static final RenderType GLOW_STEADY = RenderTypes.eyes(WardenHeart.id("textures/entity/sculk_colossus_glow_steady.png"));
-	private static final RenderType GLOW_FAST = RenderTypes.eyes(WardenHeart.id("textures/entity/sculk_colossus_glow_fast.png"));
-	private static final RenderType GLOW_SLOW = RenderTypes.eyes(WardenHeart.id("textures/entity/sculk_colossus_glow_slow.png"));
+	private static final RenderType GLOW_CORE = RenderTypes.eyes(WardenHeart.id("textures/entity/sculk_colossus_glow_core.png"));
+	private static final int SPECK_GROUPS = 8;
+	private static final RenderType[] SPECKS = new RenderType[SPECK_GROUPS];
+	// the colours a speck goes through, slowly and smoothly - sculk cyan, deep teal, bright aqua ... (Warden gear's palette)
+	private static final int[] PALETTE = { 0x29DFEB, 0x14B4C8, 0x0A788C, 0x3CF0FA, 0x78FAFF, 0x1EA0B4, 0x0F6478, 0x50E6F0 };
+	private static final float TICKS_PER_COLOUR = 30.0F; // a whole round of 8 colours = 12 s
+
+	static {
+		for (int i = 0; i < SPECK_GROUPS; i++) {
+			SPECKS[i] = RenderTypes.eyes(WardenHeart.id("textures/entity/sculk_colossus_glow_speck" + i + ".png"));
+		}
+	}
 
 	public SculkColossusRenderer(final EntityRendererProvider.Context context) {
 		super(context, new SculkColossusModel(context.bakeLayer(SculkColossusModel.LAYER)), 3.0F);
@@ -51,8 +60,7 @@ public class SculkColossusRenderer extends MobRenderer<SculkColossus, SculkColos
 		poseStack.scale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
 	}
 
-	// Eyes, heart and sculk specks glow in the dark - and blink like sculk (v1.5.1 Lonzi): some always lit, some blinking fast,
-	// some slowly (the glow texture split in three by gen_v15_art.py).
+	// Eyes, heart and cracks glow steadily; the specks over the body slowly change colour, each group at its own time (v1.5.2 Lonzi).
 	private static final class GlowLayer extends EyesLayer<SculkColossusRenderState, SculkColossusModel> {
 		private GlowLayer(final RenderLayerParent<SculkColossusRenderState, SculkColossusModel> renderer) {
 			super(renderer);
@@ -60,24 +68,34 @@ public class SculkColossusRenderer extends MobRenderer<SculkColossus, SculkColos
 
 		@Override
 		public RenderType renderType() {
-			return GLOW_STEADY;
+			return GLOW_CORE;
 		}
 
 		@Override
 		public void submit(final PoseStack poseStack, final SubmitNodeCollector collector, final int lightCoords, final SculkColossusRenderState state,
 				final float yRot, final float xRot) {
-			submitGlow(poseStack, collector, lightCoords, state, GLOW_STEADY);
-			if (Mth.sin(state.ageInTicks * 0.9F) > -0.2F) {
-				submitGlow(poseStack, collector, lightCoords, state, GLOW_FAST);
-			}
-			if (Mth.sin(state.ageInTicks * 0.12F + 1.0F) > 0.0F) {
-				submitGlow(poseStack, collector, lightCoords, state, GLOW_SLOW);
+			submitGlow(poseStack, collector, lightCoords, state, GLOW_CORE, -1);
+			for (int i = 0; i < SPECK_GROUPS; i++) {
+				// each group starts at another point of the round, and goes a little faster or slower than the others
+				float t = state.ageInTicks * (0.85F + 0.04F * i) / TICKS_PER_COLOUR + i * 2.7F;
+				submitGlow(poseStack, collector, lightCoords, state, SPECKS[i], colourAt(t));
 			}
 		}
 
+		private static int colourAt(final float t) {
+			int from = Mth.floor(t);
+			float k = t - from;
+			int a = PALETTE[Math.floorMod(from, PALETTE.length)];
+			int b = PALETTE[Math.floorMod(from + 1, PALETTE.length)];
+			int r = (int) Mth.lerp(k, (a >> 16) & 0xFF, (b >> 16) & 0xFF);
+			int g = (int) Mth.lerp(k, (a >> 8) & 0xFF, (b >> 8) & 0xFF);
+			int bl = (int) Mth.lerp(k, a & 0xFF, b & 0xFF);
+			return 0xFF000000 | r << 16 | g << 8 | bl;
+		}
+
 		private void submitGlow(final PoseStack poseStack, final SubmitNodeCollector collector, final int lightCoords, final SculkColossusRenderState state,
-				final RenderType type) {
-			collector.order(1).submitModel(this.getParentModel(), state, poseStack, type, lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+				final RenderType type, final int tint) {
+			collector.order(1).submitModel(this.getParentModel(), state, poseStack, type, lightCoords, OverlayTexture.NO_OVERLAY, tint, null, state.outlineColor, null);
 		}
 	}
 }

@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
@@ -118,13 +117,17 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 		cache.changed();
 	}
 
-	// Fully melted: the item falls out of the side the heat came from, the ice is gone (air, not water - no flooded tunnels).
+	// Fully melted: the item drops where the cache was, the ice is gone (air, not water - no flooded tunnels).
 	private static void melted(final ServerLevel level, final BlockPos pos, final FrozenCacheBlockEntity cache, final Vec3 side) {
 		ItemStack out = cache.item;
 		cache.item = ItemStack.EMPTY;
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 		if (!out.isEmpty()) {
-			Containers.dropItemStack(level, side.x, side.y - 0.25, side.z, out);
+			// where the cache was (now air) - not out of the heat's side, it fell into the campfire and burned (v1.5.2)
+			Vec3 at = Vec3.atCenterOf(pos);
+			net.minecraft.world.entity.item.ItemEntity drop = new net.minecraft.world.entity.item.ItemEntity(level, at.x, at.y - 0.3, at.z, out, 0.0, 0.05, 0.0);
+			drop.setDefaultPickUpDelay();
+			level.addFreshEntity(drop);
 		}
 		level.sendParticles(ParticleTypes.SPLASH, side.x, side.y, side.z, 20, 0.3, 0.3, 0.3, 0.1);
 		level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.0F, 0.7F);

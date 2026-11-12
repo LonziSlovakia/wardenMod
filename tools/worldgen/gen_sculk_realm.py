@@ -491,7 +491,8 @@ def tower_structure_set():
 # pelvis, bleached white carpet around - and a chest inside the skull. 10x rarer than the towers: spacing 63 = 20 * sqrt(10).
 REMAINS_SPACING = 63
 REMAINS_SEPARATION = 24
-REMAINS_L, REMAINS_W, REMAINS_H = 23, 13, 9
+REMAINS_L, REMAINS_W, REMAINS_H = 23, 15, 12
+REMAINS_CHEST_CHANCE = 0.4  # v1.5.2 Lonzi: not always a chest - now and then, like a shipwreck's (processor_list/colossus_remains)
 
 
 def build_remains(seed=11):
@@ -527,9 +528,17 @@ def build_remains(seed=11):
     for z in range(mid - 2, mid + 3, 2):
         put(0, 1, z, state("quartz_block"))                  # teeth along the jaw
     put(0, 2, mid, state("quartz_pillar", axis="x"))
-    for z in (mid - 2, mid + 2):                             # horns
-        put(1, 5, z, state("end_rod", facing="up"))
-        put(2, 6, z, state("end_rod", facing="up"))
+    # v1.5.2 Lonzi: the Colossus' own horns (gen_colossus.py): out of the side of the head, then bending up and outward,
+    # the tip leaning back in - the right one broken off, as on the living Colossus
+    horn = [(3, 3, "z"), (4, 3, "z"), (5, 4, "y"), (5, 5, "y"), (6, 6, "y"), (6, 7, "y"), (6, 8, "y"), (5, 9, "y"), (5, 10, "y")]
+    for side in (-1, 1):
+        length = len(horn) if side < 0 else 6                # the right horn is a stump
+        for dz, y, axis in horn[:length]:
+            for x in (1, 2):
+                if dz <= 4 or x == 1:                         # thick at the root, one block thin further up
+                    put(x, y, mid + side * dz, bone(axis))
+        if side < 0:
+            put(1, 11, mid + side * 5, state("end_rod", facing="up"))
     put(2, 1, mid, state("chest", facing="west"), {"id": "minecraft:chest", "LootTable": f"{NS}:chests/colossus_remains"})
     for side in (-1, 1):                                     # the arms, thrown out beside the ribs
         z = mid + side * 5
@@ -583,7 +592,15 @@ def remains_structure():
 def remains_pool():
     return {"fallback": "minecraft:empty", "elements": [{"weight": 1, "element": {
         "element_type": "minecraft:single_pool_element", "location": f"{NS}:colossus_remains/remains",
-        "processors": "minecraft:empty", "projection": "rigid"}}]}
+        "processors": f"{NS}:colossus_remains", "projection": "rigid"}}]}
+
+
+# The chest in the skull is there only REMAINS_CHEST_CHANCE of the time.
+def remains_processors():
+    return {"processors": [{"processor_type": "minecraft:rule", "rules": [{
+        "input_predicate": {"predicate_type": "minecraft:random_block_match", "block": "minecraft:chest", "probability": 1.0 - REMAINS_CHEST_CHANCE},
+        "location_predicate": {"predicate_type": "minecraft:always_true"},
+        "output_state": {"Name": "minecraft:air"}}]}]}
 
 
 def remains_structure_set():
@@ -728,6 +745,7 @@ def write_remains():
     write_nbt("structure/colossus_remains/remains.nbt", remains_nbt())
     write_json("worldgen/structure/colossus_remains.json", remains_structure())
     write_json("worldgen/template_pool/colossus_remains/start.json", remains_pool())
+    write_json("worldgen/processor_list/colossus_remains.json", remains_processors())
     write_json("worldgen/structure_set/colossus_remains.json", remains_structure_set())
     write_json("tags/worldgen/biome/has_structure/colossus_remains.json", {"values": [WASTES]})
     write_json("loot_table/chests/colossus_remains.json", remains_loot())

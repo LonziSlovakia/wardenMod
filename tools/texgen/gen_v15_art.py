@@ -79,48 +79,83 @@ def pearl_item():
     return out
 
 
-# Tide Bracelet (item id tide_ring), v1.5.1 Lonzi: a pearly band - white and grey with a very faint green - and the charm as a
-# coloured stone set on top of it (no stone = no charm).
-PEARLY = ((236, 240, 232), (206, 214, 204), (170, 180, 168), (130, 140, 128))  # light .. dark, a touch of green
+# Tide Bracelet (item id tide_ring). v1.5.2 Lonzi: seen a little from above (so it looks 3D), centred in the slot, pearly white
+# with a very faint green and a dark outline so it doesn't melt into the grey slot; the charm a stone set on its front.
+PEARLY = ((244, 248, 240), (214, 222, 210), (176, 188, 172), (128, 140, 124))  # light .. dark, a touch of green
+OUTLINE = (58, 66, 58)
 
 
 def tide_ring_item():
     out = new_image(16, 16)
-    cx, cy = 8.0, 8.5
+    cx, cy, rx, ry, thick = 7.5, 8.0, 6.3, 3.9, 1.9
+    band = set()
     for y in range(16):
         for x in range(16):
-            d = ((x - cx) ** 2 + ((y - cy) * 1.15) ** 2) ** 0.5
-            if 3.4 <= d <= 5.8:
-                shade = 0 if (x + y) % 5 == 0 else 1 if y < cy else 2
-                if d > 5.2 or d < 3.9:
-                    shade = 3
-                put(out, x, y, (*PEARLY[shade], 255))
+            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+            d_in = ((x - cx) / (rx - thick)) ** 2 + ((y - cy) / (ry - thick * 0.75)) ** 2
+            if d <= 1.0 and d_in > 1.0:
+                band.add((x, y))
+    for x, y in band:
+        front = y >= cy                      # the near half of the band is lit, the far half in shadow
+        edge = any((x + dx, y + dy) not in band for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        shade = (0 if (x + y) % 6 == 0 else 1) if front else 2
+        if edge and not front:
+            shade = 3
+        put(out, x, y, (*PEARLY[shade], 255))
+    for x, y in band:                        # dark outline outside the band
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (x + dx, y + dy)
+            if n not in band and 0 <= n[0] < 16 and 0 <= n[1] < 16 and get(out, *n)[3] == 0:
+                put(out, n[0], n[1], (*OUTLINE, 255))
     return out
 
 
-def charmed(ring, color):
+# The stone on the front of the band, its shape from the material (Lonzi: not just a colour - an emerald cut is a long octagon,
+# a diamond rounder): copper a long octagon, iron a square cushion, gold an upright oval, diamond a round brilliant.
+GEM_SHAPES = {
+    "copper": [".####.", "######", "######", ".####."],
+    "iron": ["####", "####", "####", "####"],
+    "gold": [".##.", "####", "####", "####", ".##."],
+    "diamond": [".###.", "#####", "#####", ".###."],
+}
+
+
+def charmed(ring, color, charm):
     out = new_image(16, 16)
     out["px"] = list(ring["px"])
-    dark = tuple(int(c * 0.55) for c in color)
-    light = tuple(min(255, int(c * 1.25) + 30) for c in color)
-    for x, y, c in ((7, 2, dark), (8, 2, dark), (6, 3, dark), (7, 3, light), (8, 3, color), (9, 3, dark),
-                    (6, 4, dark), (7, 4, color), (8, 4, color), (9, 4, dark), (7, 5, dark), (8, 5, dark)):
-        put(out, x, y, (*c, 255))
+    shape = GEM_SHAPES[charm]
+    h, w = len(shape), len(shape[0])
+    x0, y0 = 8 - w // 2, 13 - h // 2 - (1 if h > 4 else 0)
+    dark = tuple(int(c * 0.5) for c in color)
+    light = tuple(min(255, int(c * 1.2) + 40) for c in color)
+    cells = {(x0 + i, y0 + j) for j, row in enumerate(shape) for i, ch in enumerate(row) if ch == "#"}
+    for x, y in cells:
+        edge = any((x + dx, y + dy) not in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        put(out, x, y, (*(dark if edge else color), 255))
+    hx, hy = min(cells)                                        # a highlight near the top left
+    put(out, hx + 1, hy + (1 if (hx + 1, hy) not in cells else 0), (*light, 255))
+    for x, y in cells:                                         # the outline around the stone too
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            n = (x + dx, y + dy)
+            if n not in cells and 0 <= n[0] < 16 and 0 <= n[1] < 16 and get(out, *n)[:3] in [p for p in PEARLY] + [(0, 0, 0)] and get(out, *n)[3] in (0, 255):
+                if get(out, *n)[3] == 0:
+                    put(out, n[0], n[1], (*OUTLINE, 255))
     return out
 
 
-# The band on the wrist (BraceletLayer, a 4x2x4 box at UV 0,0 of a 16x8 texture), with the stone on each side.
+# The band on the wrist (BraceletLayer: a 4x1x4 box at UV 0,0, the stone's box at UV 0,6 of a 16x8 texture).
 def bracelet_entity(color):
     out = new_image(16, 8)
-    for y in range(8):
+    for y in range(5):
         for x in range(16):
-            put(out, x, y, (*PEARLY[1 if (x + y) % 3 else 0], 255))
+            put(out, x, y, (*PEARLY[0 if (x + y) % 4 == 0 else 1], 255))
     for x in range(16):
-        put(out, x, 5, (*PEARLY[2], 255))
+        put(out, x, 4, (*PEARLY[2], 255))
     if color:
-        for side in (0, 4, 8, 12):
-            for x, y in ((side + 1, 4), (side + 2, 4), (side + 1, 5), (side + 2, 5)):
-                put(out, x, y, (*color, 255))
+        light = tuple(min(255, int(c * 1.2) + 40) for c in color)
+        for y in (6, 7):
+            for x in range(16):
+                put(out, x, y, (*(light if (x + y) % 3 == 0 else color), 255))
     return out
 
 
@@ -132,8 +167,9 @@ def deep_ice(packed):
         for x in range(packed["w"]):
             r, g, b, a = get(packed, x, y)
             h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-            l = min(1.0, max(0.0, 0.5 + (l - 0.5) * 1.3 - 0.07))
-            nr, ng, nb = colorsys.hls_to_rgb(h, l, min(1.0, sat * 1.18))
+            l = min(1.0, max(0.0, 0.5 + (l - 0.5) * 1.3 - 0.09))
+            h = h + (0.62 - h) * 0.25  # v1.5.2 Lonzi: a little bluer, so it can be told apart from Packed Ice
+            nr, ng, nb = colorsys.hls_to_rgb(h, l, min(1.0, sat * 1.4))
             put(out, x, y, (int(nr * 255), int(ng * 255), int(nb * 255), a))
     return out
 
@@ -236,21 +272,36 @@ def ring_silhouette():
     return out
 
 
-# v1.5.1 Lonzi: the Colossus' glowing specks blink like sculk - its glow texture (from gen_colossus.py) split into three:
-# some always lit, some blinking fast, some slowly (SculkColossusRenderer). Grouped by little 3x3 patches, so whole specks blink.
-# Run again after gen_colossus.py.
+# v1.5.2 Lonzi: the Colossus' glowing specks change colour slowly and smoothly, each group at its own time (like the animated
+# Warden gear): its glow texture (from gen_colossus.py) split into the "core" - eyes, heart, cracks: every glow pixel with more
+# than 2 glowing neighbours - which stays as it is, and the single specks in 8 groups, made white so SculkColossusRenderer can
+# tint each group with its colour of the moment. Run again after gen_colossus.py.
+SPECK_GROUPS = 8
+
+
 def split_colossus_glow():
     glow = read_png(os.path.join(TEX, "entity/sculk_colossus_glow.png"))
-    parts = {name: new_image(glow["w"], glow["h"]) for name in ("steady", "fast", "slow")}
+    core = new_image(glow["w"], glow["h"])
+    specks = [new_image(glow["w"], glow["h"]) for _ in range(SPECK_GROUPS)]
+    lit = lambda x, y: 0 <= x < glow["w"] and 0 <= y < glow["h"] and get(glow, x, y)[3] > 0
     for y in range(glow["h"]):
         for x in range(glow["w"]):
             c = get(glow, x, y)
             if c[3] == 0:
                 continue
-            roll = random.Random((x // 3) * 7919 + (y // 3) * 104729).random()
-            put(parts["steady" if roll < 0.45 else "fast" if roll < 0.7 else "slow"], x, y, c)
-    for name, img in parts.items():
-        write_png(img, os.path.join(TEX, f"entity/sculk_colossus_glow_{name}.png"))
+            neighbours = sum(lit(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+            if neighbours > 2:
+                put(core, x, y, c)
+            else:
+                v = min(255, int(max(c[:3]) * 1.1))
+                put(specks[random.Random(x * 7919 + y * 104729).randrange(SPECK_GROUPS)], x, y, (v, v, v, c[3]))
+    write_png(core, os.path.join(TEX, "entity/sculk_colossus_glow_core.png"))
+    for i, img in enumerate(specks):
+        write_png(img, os.path.join(TEX, f"entity/sculk_colossus_glow_speck{i}.png"))
+    for old in ("steady", "fast", "slow"):
+        path = os.path.join(TEX, f"entity/sculk_colossus_glow_{old}.png")
+        if os.path.exists(path):
+            os.remove(path)
 
 
 def main():
@@ -273,8 +324,8 @@ def main():
     write_item_json("tide_ring")
     ring = tide_ring_item()
     write_png(bracelet_entity(None), os.path.join(TEX, "entity/bracelet.png"))
-    for charm, color in (("copper", (196, 110, 70)), ("iron", (150, 160, 170)), ("gold", (250, 204, 40)), ("diamond", (70, 226, 216))):
-        write_png(charmed(ring, color), os.path.join(TEX, f"item/tide_ring_{charm}.png"))
+    for charm, color in (("copper", (204, 112, 64)), ("iron", (160, 170, 182)), ("gold", (252, 204, 36)), ("diamond", (64, 230, 220))):
+        write_png(charmed(ring, color, charm), os.path.join(TEX, f"item/tide_ring_{charm}.png"))
         write_png(bracelet_entity(color), os.path.join(TEX, f"entity/bracelet_{charm}.png"))
     skin, glow = frost_hound(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png")))
     write_png(skin, os.path.join(TEX, "entity/frost_hound.png"))

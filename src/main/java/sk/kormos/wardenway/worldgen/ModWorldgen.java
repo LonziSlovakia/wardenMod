@@ -14,7 +14,7 @@ import sk.kormos.wardenway.WardenHeart;
 /**
  * v1.5 worldgen in vanilla biomes (the json files are in data/wardenheart/worldgen):
  *   - Pearl Clams on the floor of the oceans that aren't warm (no coral), at least 20 blocks under the surface - so out at sea,
- *     only now and then closer to the shore where it drops deep - and rare: one try in 12 chunks (v1.5.1 Lonzi),
+ *     only now and then closer to the shore where it drops deep - and really rare: one try in 240 chunks, about one per sea (v1.5.2 Lonzi: 20x rarer than 12),
  *   - Frozen Caches in the top of icebergs (frozen oceans), ice spikes and frozen peaks.
  */
 public final class ModWorldgen {

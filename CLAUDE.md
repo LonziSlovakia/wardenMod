@@ -217,6 +217,28 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.3 (2026-11-13) – Lonziho pripomienky po teste v1.5.2
+- **Náramok na ruke**: kreslil sa, ale v **creative** server o zmene v slotoch 46/47 nevedel (vanilla prijíma creative sloty iba 1–45) →
+  `CreativeAccessorySlotMixin` ich prijme (len čo do slotu patrí). Model: tenká obruč 1 px na zápästí (y 9), kamienok vyčnieva z vonkajšej
+  strany, tvar podľa šperku (`BraceletLayer.GEMS`). Ikony: natočená obruč (3D dojem), vycentrovaná, tmavý obrys (nesplýva so slotom),
+  kameň s tvarom: meď dlhý osemhran, železo štvorec, zlato vysoký ovál, diamant okrúhly. Nabitý náramok = EPIC (fialové meno).
+  Kovadlina so shiftom vyrobí toľko, koľko dovolia stohy/levely/miesto (`AnvilTideRingMixin.quickMoveStack`).
+- Stohy: Pearl 16, Frozen Echo Shard 16, Echo Pearl 16, **Warden Heart 1**. Tide Bracelet 1.
+- **Cloud Boots** chodia po prašnom snehu ako kožené (`CloudBootsSnowMixin`, vanilla má kožené napevno) + tag `freeze_immune_wearables`.
+- **Pearl Clam** 20× vzácnejšia: `rarity_filter` 240 (asi jedna na more).
+- **Deep Ice** o kúsok modrejší (odtieň 25 % k modrej, sýtosť ×1.4).
+- **Frozen Cache loot**: smaragdy 12, lapis 6, vybavenie 16, koža 6 (ostatné bez zmeny, súčet 100). Roztopený item padá **na miesto skrýše**
+  (zo strany ohňa padal do ohniska a zhorel – nájdené testom).
+- **Colossus**: rev striedavo Nausea 5 s + Hunger 10 s / Darkness 10 s; úder rukami iba damage; zásah behom Slowness 6 s;
+  posily každých 50 s; HP 1000 (bolo 1250), lúč 11 (bolo 16,5) – Lonzi napísal „wardenom … silu shrieku o tretinu a hp o 20 %“, beriem to
+  ako Colossa (jeho lúču hovoril shriek). Shriek: hlasnejší, vyšší rev (warden 1.25 + ravager + ender dragon) a stĺpec sonic boomu nad ním
+  drží 5 s (`boomShowTicks`). Pri charge beží nad vlastnou jamou vo výške štartu (padal do nej a zasekával sa o okraje).
+  **Žiara**: jadro (oči, srdce, praskliny = glow pixel s > 2 žiariacimi susedmi) stále; bodky v 8 skupinách, každá plynulo prechádza
+  8 odtieňmi (`SculkColossusRenderer.PALETTE`, 30 tickov na farbu, každá skupina iný posun a rýchlosť) – nie naraz, nie blikanie.
+- **Warden Skull** v paleta Warden brnenia (bola navy) – `gen_warden_skull.py`.
+- **Colossus Remains**: parohy ako na živom Colossovi (z boku hlavy von, hore, pravý zlomený), truhlica iba v 40 % (processor_list).
+- Sentinel hum (beacon) je preč od v1.5.1 – potvrdené.
+
 ## v1.5.2 (2026-11-12 noc)
 - Oprava pádu v creative inventári (záložka inventára): v creative je slot zabalený a `getContainerSlot()` vracia index menu (46/47),
   nie 0/1 → `CreativeInventoryMixin` priraďuje totem/náramok podľa poradia. Test v `v151` otvorí creative inventár a skontroluje pozície.

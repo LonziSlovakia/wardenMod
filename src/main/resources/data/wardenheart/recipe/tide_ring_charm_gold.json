@@ -9,7 +9,8 @@
   "result": {
     "id": "wardenheart:tide_ring",
     "components": {
-      "wardenheart:ring_charm": "gold"
+      "wardenheart:ring_charm": "gold",
+      "minecraft:rarity": "epic"
     }
   }
 }

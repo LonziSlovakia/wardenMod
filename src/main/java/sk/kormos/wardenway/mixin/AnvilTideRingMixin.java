@@ -57,6 +57,37 @@ public abstract class AnvilTideRingMixin extends ItemCombinerMenu {
 		}
 	}
 
+	// v1.5.2 Lonzi: shift-click on the bracelet makes as many as the stacks (and your levels, and room in the inventory) allow -
+	// vanilla's anvil makes only one per click. Each bracelet goes into a slot of its own (they don't stack).
+	@Override
+	public ItemStack quickMoveStack(final Player player, final int slotIndex) {
+		int result = this.getResultSlot();
+		if (slotIndex != result || !this.slots.get(result).getItem().is(ModItems.TIDE_RING)) {
+			return super.quickMoveStack(player, slotIndex);
+		}
+		ItemStack first = ItemStack.EMPTY;
+		for (int made = 0; made < 64; made++) {
+			net.minecraft.world.inventory.Slot slot = this.slots.get(result);
+			if (!slot.hasItem() || !slot.getItem().is(ModItems.TIDE_RING) || !slot.mayPickup(player)) {
+				break;
+			}
+			ItemStack bracelet = slot.getItem().copy();
+			if (!this.moveItemStackTo(bracelet, result + 1, this.slots.size(), true)) {
+				break;
+			}
+			slot.set(ItemStack.EMPTY);
+			slot.onTake(player, bracelet.isEmpty() ? new ItemStack(ModItems.TIDE_RING) : bracelet);
+			if (first.isEmpty()) {
+				first = new ItemStack(ModItems.TIDE_RING);
+			}
+			this.createResult();
+		}
+		return ItemStack.EMPTY;
+	}
+
+	@Shadow
+	public abstract void createResult();
+
 	@Inject(method = "onTake", at = @At("HEAD"))
 	private void wardenheart$rememberKelp(final Player player, final ItemStack carried, final CallbackInfo ci) {
 		ItemStack left = this.inputSlots.getItem(0);

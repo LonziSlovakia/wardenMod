@@ -47,7 +47,7 @@ public class ModItems {
 
 	// EPIC = light purple name, same rarity tier as vanilla's Mace - the "legendary" look.
 	public static final Item WARDEN_HEART =
-			register(ModItemIds.WARDEN_HEART, Item::new, new Item.Properties().rarity(Rarity.EPIC));
+			register(ModItemIds.WARDEN_HEART, Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)); // v1.5.2 Lonzi: one at a time
 
 	// Truly unbreakable per design decision - the UNBREAKABLE component overrides the
 	// ToolMaterial's own durability number entirely, so it never takes damage.
@@ -378,14 +378,14 @@ public class ModItems {
 
 	// What a thawed Ice Wisp leaves behind: smelts into an Echo Shard, or makes Cloud Boots.
 	public static final Item FROZEN_ECHO_SHARD =
-			register(ModItemIds.FROZEN_ECHO_SHARD, Item::new, new Item.Properties().rarity(Rarity.UNCOMMON)
+			register(ModItemIds.FROZEN_ECHO_SHARD, Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
 					.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 
 	// Double jump (CloudJump), and piglins take them for gold.
 	// v1.5: from a Pearl Clam on the ocean floor; 4 Dried Kelp around it make a Tide Ring (worn in the ring slot, see Accessories).
 	// v1.5.1 Lonzi: the shimmer of enchantment on Pearl, Echo Pearl, Frozen Echo Shard and Resonant Igniter (not on the Builder's Wand -
 	// on a tool it would look like an enchantment it doesn't have).
-	public static final Item PEARL = register(ModItemIds.PEARL, Item::new, new Item.Properties().rarity(Rarity.UNCOMMON)
+	public static final Item PEARL = register(ModItemIds.PEARL, Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
 			.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 	public static final Item TIDE_RING = register(ModItemIds.TIDE_RING, Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item PEARL_CLAM =

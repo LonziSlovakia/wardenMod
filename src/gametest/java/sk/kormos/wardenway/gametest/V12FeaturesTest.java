@@ -123,13 +123,14 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("v14", () -> v14(context, world));
 			part("v15", () -> v15(context, world));
 			part("v151", () -> v151(context, world));
+			part("bracelet", () -> bracelet(context, world));
 			part("wishWitch", () -> wishWitch(context, world));
 			part("bookPages", () -> bookPages(context));
 		}
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "wishWitch", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "wishWitch", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -1043,7 +1044,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "clear @a");
 	}
 
-	// The boss: 1250 HP, walks at a survival player, uses all four actions, and each one does what it should.
+	// The boss: 1000 HP (1250 until v1.5.2), walks at a survival player, uses all four actions, and each one does what it should.
 	// The Colossus walks to a player who stands still: it should head straight at them, not spin around on the way.
 	private static void colossusWalk(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=!player]");
@@ -1113,12 +1114,12 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		double[] health = world.getServer().computeOnServer(server -> {
 			SculkColossus colossus = anyColossus(server);
-			colossus.hurtServer(server.overworld(), server.overworld().damageSources().magic(), 125.0F);
+			colossus.hurtServer(server.overworld(), server.overworld().damageSources().magic(), 100.0F);
 			double left = colossus.getHealth();
 			colossus.setHealth(colossus.getMaxHealth());
 			return new double[] { colossus.getMaxHealth(), left };
 		});
-		check(health[0] == 1024.0 && Math.abs(health[1] - 921.6) < 0.1, "Colossus lasts as if it had 1250 HP: 125 damage takes a tenth (" + health[0] + " -> " + health[1] + ")");
+		check(health[0] == 1024.0 && Math.abs(health[1] - 921.6) < 0.1, "Colossus lasts as if it had 1000 HP: 100 damage takes a tenth (" + health[0] + " -> " + health[1] + ")");
 
 		cmd(world, "gamemode survival @a"); // only now it has a target - the roar comes first and the loop below must see it
 		java.util.Set<Integer> seen = new java.util.TreeSet<>();
@@ -1260,6 +1261,43 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				+ " ore blocks, sides touching air " + ore[2] + ", not 1-3 under the top " + ore[3]);
 	}
 
+	// The Tide Bracelet on the wrist: the client learns who wears it (BraceletSync), screenshots in third and first person.
+	private static void bracelet(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "time set noon");
+		cmd(world, "tp @a 1700.5 -60 1700.5 0 0");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+		world.getServer().runOnServer(server -> {
+			ItemStack ring = new ItemStack(ModItems.TIDE_RING);
+			ring.set(sk.kormos.wardenway.item.ModDataComponents.RING_CHARM, "diamond");
+			sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, ring);
+		});
+		context.waitTicks(10);
+		String worn = context.computeOnClient(mc -> String.valueOf(sk.kormos.wardenway.client.entity.BraceletLayer.worn(mc.player.getId())));
+		context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+		context.waitTicks(10);
+		context.takeScreenshot("bracelet_third_person");
+		context.runOnClient(mc -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+		context.runOnClient(mc -> {
+			if (mc.gui.hud.isHidden()) {
+				mc.gui.hud.toggle(); // the hand is drawn only with the HUD on
+			}
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("bracelet_first_person");
+		context.runOnClient(mc -> {
+			if (!mc.gui.hud.isHidden()) {
+				mc.gui.hud.toggle();
+			}
+		});
+		world.getServer().runOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).clearContent());
+		cmd(world, "time set midnight");
+		check("diamond".equals(worn), "the client knows the player wears a bracelet with a diamond (" + worn + ")");
+	}
+
 	// v1.5.1: the anvil the other way round, the clam shutting slowly, the Frozen Cache choosing its item at once, and the
 	// Colossus' new tricks: darkness, the earthquake, the shriek that silences bows, its reinforcements dying with it.
 	private static void v151(final ClientGameTestContext context, final TestSingleplayerContext world) {
@@ -1280,9 +1318,20 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			menu.createResult();
 			ItemStack made = menu.getSlot(2).getItem().copy();
 			menu.getSlot(2).onTake(player, made);
-			return made.is(ModItems.TIDE_RING) && menu.getSlot(0).getItem().getCount() == 2 && menu.getSlot(1).getItem().getCount() == 1;
+			boolean one = made.is(ModItems.TIDE_RING) && menu.getSlot(0).getItem().getCount() == 2 && menu.getSlot(1).getItem().getCount() == 1;
+			// shift-click: as many as the stacks allow (here 3 more), each into its own slot
+			player.getInventory().clearContent();
+			player.giveExperienceLevels(20);
+			net.minecraft.world.inventory.AnvilMenu bulk = new net.minecraft.world.inventory.AnvilMenu(97, player.getInventory());
+			bulk.getSlot(0).set(new ItemStack(Items.DRIED_KELP_BLOCK, 3));
+			bulk.getSlot(1).set(new ItemStack(ModItems.PEARL, 5));
+			bulk.createResult();
+			bulk.quickMoveStack(player, 2);
+			int made3 = player.getInventory().countItem(ModItems.TIDE_RING);
+			player.getInventory().clearContent();
+			return one && made3 == 3 && bulk.getSlot(0).getItem().isEmpty() && bulk.getSlot(1).getItem().getCount() == 2;
 		});
-		check(anvil, "Tide Bracelet on the anvil the other way round too (Pearl left, kelp block right), one of each used");
+		check(anvil, "Tide Bracelet on the anvil the other way round too (Pearl left, kelp block right), one of each used; shift-click made all 3 the stacks allow");
 
 		// Creative inventory tab: the totem and bracelet slots to the right of the armor (it crashed in 1.5.1 before the fix).
 		cmd(world, "gamemode creative @a");
@@ -1365,12 +1414,12 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			try {
 				java.lang.reflect.Method roar = SculkColossus.class.getDeclaredMethod("roarTick", ServerLevel.class, int.class);
 				roar.setAccessible(true);
-				roar.invoke(colossus, level, 6);
-				darkness = player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
-				java.lang.reflect.Method slam = SculkColossus.class.getDeclaredMethod("slamTick", ServerLevel.class, int.class);
-				slam.setAccessible(true);
-				slam.invoke(colossus, level, SculkColossus.SLAM_HIT_TICK);
-				quake = player.hasEffect(net.minecraft.world.effect.MobEffects.HUNGER) && player.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA);
+				roar.invoke(colossus, level, 6); // the first roar: Nausea + Hunger
+				quake = player.hasEffect(net.minecraft.world.effect.MobEffects.HUNGER) && player.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA)
+						&& !player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+				roar.invoke(colossus, level, 6); // the next one: Darkness 10 s
+				var dark = player.getEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+				darkness = dark != null && dark.getDuration() > 150;
 				colossus.setHealth(colossus.getMaxHealth() * 0.39F);
 				java.lang.reflect.Method choose = SculkColossus.class.getDeclaredMethod("chooseAction", net.minecraft.world.entity.player.Player.class);
 				choose.setAccessible(true);
@@ -1396,7 +1445,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			return new boolean[] { darkness, quake, shriek, bowBlocked, adds > 0 && addsAlive == 0, unlocked };
 		});
-		check(boss[0] && boss[1] && boss[2] && boss[3] && boss[4] && boss[5], "Colossus: roar darkness=" + boss[0] + ", quake hunger+nausea=" + boss[1]
+		check(boss[0] && boss[1] && boss[2] && boss[3] && boss[4] && boss[5], "Colossus: 2nd roar darkness 10 s=" + boss[0] + ", 1st roar hunger+nausea=" + boss[1]
 				+ ", shriek at 40 %=" + boss[2] + ", bows blocked after it=" + boss[3] + ", reinforcements die with it=" + boss[4] + ", bows free again=" + boss[5]);
 		cmd(world, "kill @e[type=!player]");
 		cmd(world, "effect clear @a");
@@ -1846,7 +1895,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "execute in wardenheart:sculk_realm run tp @a " + (look[3] - 11) + " " + (look[2] + 9) + " " + (look[4] + 11) + " -135 28");
 		context.waitTicks(60);
 		context.takeScreenshot("v151_colossus_remains");
-		check(look[0] >= 100 && look[1] == 1, "Colossus remains generated: " + look[0] + " bone blocks, " + look[1] + " chest");
+		check(look[0] >= 100 && look[1] <= 1, "Colossus remains generated: " + look[0] + " bone blocks, " + look[1] + " chest (40 % of them have one)");
 	}
 
 	// v1.3: Echo Pearl, Satiation, Ice Wisp, Cloud Boots, the Mason's activity icon, the Colossus' charge.

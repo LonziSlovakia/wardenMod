@@ -32,7 +32,9 @@
 		"RingSwimMixin",
 		"SlotAccessor",
 		"PiglinGoldRingMixin",
-		"AnvilTideRingMixin"
+		"AnvilTideRingMixin",
+		"CreativeAccessorySlotMixin",
+		"CloudBootsSnowMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -74,13 +74,15 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	public static final int SHRIEK_TICKS = 60;
 	public static final int SHRIEK_BOOM_TICK = 30;
 	private static final float SHRIEK_AT_HEALTH = 0.4F;
-	// v1.5.1 Lonzi: the roar darkens (5 s), the slam's earthquake makes hungry (10 s) and dizzy (4 s), a charge slows (3 s)
-	private static final int ROAR_DARKNESS_TICKS = 100;
-	private static final int QUAKE_HUNGER_TICKS = 200;
-	private static final int QUAKE_NAUSEA_TICKS = 80;
-	private static final int CHARGE_SLOW_TICKS = 60;
+	// v1.5.2 Lonzi: the roar (the one that shakes the screen) takes turns - Nausea 5 s + Hunger 10 s, then Darkness 10 s;
+	// the slam does only damage; a charge that hits slows for 6 s
+	private static final int ROAR_NAUSEA_TICKS = 100;
+	private static final int ROAR_HUNGER_TICKS = 200;
+	private static final int ROAR_DARKNESS_TICKS = 200;
+	private static final int CHARGE_SLOW_TICKS = 120;
+	private static final int SHRIEK_BOOM_SHOW_TICKS = 100; // the sonic boom stays over it 5 s, so it can't be missed
 	// v1.5.1 Lonzi: every 90 s of fighting a few monsters join in; they die with the Colossus (only these, tagged ADD_TAG)
-	private static final int REINFORCE_TICKS = 20 * 90;
+	private static final int REINFORCE_TICKS = 20 * 50; // v1.5.2 Lonzi: every 50 s (was 90)
 	public static final String ADD_TAG = "wardenheart_colossus_add";
 	private static final int CHARGE_MAX_RUN_TICKS = 45;
 	private static final double CHARGE_SPEED = 0.9;       // blocks per tick, ~4x its walking pace
@@ -91,7 +93,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 
 	// Lonzi wants a quarter more than the old Warden boss (1000) = 1250, but the game caps health at 1024.
 	// So: 1024 HP, and every hit is scaled down so that it takes 1250 damage to kill it.
-	public static final double EFFECTIVE_HEALTH = 1250.0;
+	public static final double EFFECTIVE_HEALTH = 1000.0; // v1.5.2 Lonzi: 20 % less (was 1250)
 	public static final double MAX_HEALTH = 1024.0;
 	private static final double TARGET_RANGE = 48.0;
 	private static final double SLAM_RANGE = 9.5; // from its middle; it is 4 wide and has long arms (v1.4, was 7)
@@ -103,7 +105,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private static final double PULL_HOP = 0.42;
 	private static final double BEAM_RANGE = 44.0;
 	private static final double BEAM_WIDTH = 2.0;
-	private static final float BEAM_DAMAGE = 16.5F; // a Warden's sonic boom does 10; Lonzi: a quarter less than the first 22
+	private static final float BEAM_DAMAGE = 11.0F; // v1.5.2 Lonzi: a third less (was 16.5) // a Warden's sonic boom does 10; Lonzi: a quarter less than the first 22
 	private static final double SHAKE_RANGE = 40.0;
 	private static final int SLAM_COOLDOWN = 60;
 	private static final int PULL_COOLDOWN = 280;
@@ -134,6 +136,8 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, WardenHeart.id("colossus_cannot_dig"));
 	private int lastAction = IDLE;
 	private boolean shrieked;
+	private int roars;
+	private int boomShowTicks;
 	private int reinforceTimer;
 	private int chargeFloorY;
 	private float lockedYaw; // where it faced when the action started - it doesn't turn during the wind-up
@@ -242,6 +246,12 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			this.getLookControl().setLookAt(target, HEAD_TURN_SPEED, HEAD_PITCH_SPEED);
 		}
 
+		if (this.boomShowTicks > 0 && this.boomShowTicks-- % 4 == 0) {
+			// the shriek's sonic boom hangs in the air over it for 5 s - the same rings a Warden's sonic boom makes
+			for (int i = 0; i < 14; i++) {
+				level.sendParticles(ParticleTypes.SONIC_BOOM, this.getX(), this.getY() + HEART_HEIGHT + 4.0 + i * 1.6, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+			}
+		}
 		if (target != null && ++this.reinforceTimer >= REINFORCE_TICKS) {
 			this.reinforceTimer = 0;
 			spawnReinforcements(level, target);
@@ -327,7 +337,11 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private int roarTick(final ServerLevel level, final int tick) {
 		if (tick == 6) {
 			playLoud(level, SoundEvents.WARDEN_ROAR, 0.55F);
-			affectPlayersNear(level, new MobEffectInstance(MobEffects.DARKNESS, ROAR_DARKNESS_TICKS));
+			if (this.roars++ % 2 == 0) {
+				affectPlayersNear(level, new MobEffectInstance(MobEffects.NAUSEA, ROAR_NAUSEA_TICKS), new MobEffectInstance(MobEffects.HUNGER, ROAR_HUNGER_TICKS));
+			} else {
+				affectPlayersNear(level, new MobEffectInstance(MobEffects.DARKNESS, ROAR_DARKNESS_TICKS));
+			}
 		}
 		if (tick >= 6 && tick <= 30 && tick % 6 == 0) {
 			shakeScreens(level);
@@ -347,7 +361,6 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 				}
 			}
 			playLoud(level, SoundEvents.WARDEN_ATTACK_IMPACT, 0.5F);
-			affectPlayersNear(level, new MobEffectInstance(MobEffects.HUNGER, QUAKE_HUNGER_TICKS), new MobEffectInstance(MobEffects.NAUSEA, QUAKE_NAUSEA_TICKS));
 			level.sendParticles(ParticleTypes.EXPLOSION, front.x, this.getY() + 0.5, front.z, 6, 2.0, 0.2, 2.0, 0.0);
 			spawnRing(level, front, 5.0, 0.0);
 			shakeScreens(level);
@@ -399,7 +412,12 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			return Integer.MAX_VALUE;
 		}
 
-		this.setDeltaMovement(facing.x * CHARGE_SPEED, this.getDeltaMovement().y, facing.z * CHARGE_SPEED);
+		// v1.5.2: it runs over its own trench at the height it started from (it used to drop in and catch on the edges)
+		boolean ground = !level.getBlockState(BlockPos.containing(this.getX(), this.chargeFloorY - 2, this.getZ())).isAir();
+		if (ground && this.getY() < this.chargeFloorY) {
+			this.setPos(this.getX(), this.chargeFloorY, this.getZ());
+		}
+		this.setDeltaMovement(facing.x * CHARGE_SPEED, ground ? 0.0 : this.getDeltaMovement().y, facing.z * CHARGE_SPEED);
 		plowFurrow(level);
 		if (tick % 4 == 0) {
 			playLoud(level, SoundEvents.WARDEN_STEP, 0.6F);
@@ -475,17 +493,19 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 
 	// v1.5.1: head back, arms up, a long shriek - then a sonic boom shoots straight up and silences every bow around (ColossusShriek).
 	private int shriekTick(final ServerLevel level, final int tick) {
-		if (tick == 0) {
-			playLoud(level, SoundEvents.WARDEN_ROAR, 0.35F);
+		// v1.5.2 Lonzi: scarier - a dinosaur's scream: the Warden's roar pitched up, layered with a Ravager and the Ender Dragon
+		if (tick == 0 || tick == 12) {
+			playLoud(level, SoundEvents.WARDEN_ROAR, 1.25F);
+			playLoud(level, SoundEvents.RAVAGER_ROAR, 1.5F);
+			playLoud(level, SoundEvents.ENDER_DRAGON_GROWL, 1.35F);
 		}
 		if (tick % 8 == 0 && tick < SHRIEK_BOOM_TICK) {
 			shakeScreens(level);
 		}
 		if (tick == SHRIEK_BOOM_TICK) {
 			playLoud(level, SoundEvents.WARDEN_SONIC_BOOM, 0.5F);
-			for (int i = 0; i < 14; i++) {
-				level.sendParticles(ParticleTypes.SONIC_BOOM, this.getX(), this.getY() + HEART_HEIGHT + 4.0 + i * 1.6, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
-			}
+			playLoud(level, SoundEvents.ENDER_DRAGON_GROWL, 0.8F);
+			this.boomShowTicks = SHRIEK_BOOM_SHOW_TICKS;
 			shakeScreens(level);
 			for (ServerPlayer player : level.players()) {
 				if (player.distanceToSqr(this) <= TARGET_RANGE * TARGET_RANGE && !player.isSpectator()) {

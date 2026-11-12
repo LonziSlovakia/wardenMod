@@ -6,7 +6,7 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wardenheart:colossus_remains/remains",
-        "processors": "minecraft:empty",
+        "processors": "wardenheart:colossus_remains",
         "projection": "rigid"
       }
     }

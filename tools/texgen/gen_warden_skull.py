@@ -10,8 +10,9 @@ ASSETS = os.path.join(ROOT, "src/main/resources/assets/wardenheart")
 TEXTURE = "wardenheart:block/warden_skull"
 
 PALETTE = {
-    "K": (4, 12, 20), "N": (11, 31, 51), "M": (18, 48, 74),        # socket black, navy dark, navy
-    "T": (20, 92, 112), "U": (27, 138, 154), "C": (46, 230, 230),  # teal, light teal, cyan glow
+    # v1.5.2 Lonzi: the same colours as the Warden armor (was navy blue): its darks, teals and its muted glow
+    "K": (6, 16, 20), "N": (11, 25, 32), "M": (18, 34, 38),        # socket black, dark, darker teal
+    "T": (18, 53, 56), "U": (17, 70, 70), "C": (44, 169, 150),     # teal, light teal, the armor's glow
     "B": (230, 232, 220), "b": (185, 194, 187), "x": (127, 149, 146),  # bone white, bone, bone shadow
 }
 

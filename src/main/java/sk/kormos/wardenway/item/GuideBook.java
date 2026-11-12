@@ -56,7 +56,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 14;
+	private static final int BOOK_VERSION = 15;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -333,8 +333,8 @@ public class GuideBook {
 			text("It fights in three phases, each demanding a different tool to break its shield: Pickaxe first, then Axe, then Hoe.\n\nEach phase also calls the dead: 2 zombies, then 2 skeletons, then 2 zombies, 2 skeletons and a spider."),
 			text("Keep moving. Its arms hit hard, its pounding heart drags you in, and when it leans back, step aside - the beam is worse than any Warden's."),
 			text("Hidden Shriekers watch the arena too - disturb one and something else might answer.\n\nWin, and the boss drops a real haul: Warden Hearts, sculk, its own skull, 1-4 Warden Upgrade Templates, a mountain of XP and Hero of the Village."),
-			text("Badly hurt, it throws its head back and shrieks at the sky - and bows, crossbows and tridents fall silent until it dies. Its roar darkens the world, its slams shake you, and other monsters keep coming to its aid."),
-			text("**Colossus Remains**\nVery rarely the bones of a long-dead Colossus lie in the wastes. Something was left in its skull."),
+			text("Badly hurt, it throws its head back and shrieks at the sky - and bows, crossbows and tridents fall silent until it dies. Its roar sickens or blinds you, its charge slows you, and other monsters keep coming to its aid."),
+			text("**Colossus Remains**\nVery rarely the bones of a long-dead Colossus lie in the wastes. Sometimes something was left in its skull."),
 			text("Then the sky above the portal lights up with fireworks.\n\nLost the fight, or want to go again? Build a 3x3 Reinforced Deepslate frame anywhere in the Realm and place a single Sculk block in the center - the boss returns."),
 
 			// --- Closing ---

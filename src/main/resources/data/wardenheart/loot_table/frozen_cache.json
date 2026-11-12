@@ -43,7 +43,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:emerald",
-          "weight": 18,
+          "weight": 12,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -58,7 +58,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:lapis_lazuli",
-          "weight": 10,
+          "weight": 6,
           "functions": [
             {
               "function": "minecraft:set_count",
@@ -118,12 +118,12 @@
         {
           "type": "minecraft:loot_table",
           "value": "wardenheart:frozen_cache/gear",
-          "weight": 8
+          "weight": 16
         },
         {
           "type": "minecraft:loot_table",
           "value": "wardenheart:frozen_cache/leather",
-          "weight": 4
+          "weight": 6
         },
         {
           "type": "minecraft:item",

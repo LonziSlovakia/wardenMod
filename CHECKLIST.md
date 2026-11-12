@@ -104,3 +104,17 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Každých 90 s prídu moby a po smrti Colossa zomrú (wispy a psy ostanú).
 - [ ] Žiariace body na Colossovi blikajú (niektoré stále, niektoré rýchlo, niektoré pomaly).
 - [ ] **Colossus Remains**: v Realme `/locate structure wardenheart:colossus_remains`, kostra s truhlicou v lebke.
+
+## v1.5.3
+- [ ] Náramok: nasadenie a zloženie (aj v creative) sa hneď prejaví na ruke.
+- [ ] Na ruke je tenká obruč a kamienok s tvarom podľa šperku. Ikona je natočená, v strede slotu a dobre viditeľná.
+- [ ] Nabitý náramok má fialové meno.
+- [ ] Shift-klik na kovadline vyrobí viac náramkov naraz.
+- [ ] Cloud Boots chodia po prašnom snehu.
+- [ ] Warden Heart sa nestackuje. Pearl a Frozen Echo Shard sa stackujú po 16.
+- [ ] Colossus: rev raz dá nevoľnosť a hlad, druhýkrát tmu na 10 s. Charge spomalí na 6 s. Úder rukami dá iba damage.
+- [ ] Shriek: hlasný a strašidelný rev, sonic boom nad ním drží 5 s.
+- [ ] Bodky na Colossovi menia farbu pomaly a každá inak, oči a srdce svietia stále.
+- [ ] Pri charge sa už nezasekáva a beží nad jamou.
+- [ ] Warden Skull má farby ako Warden brnenie.
+- [ ] Remains: parohy ako Colossus, truhlica iba niekedy.

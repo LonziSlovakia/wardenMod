@@ -3,7 +3,7 @@
   "placement": [
     {
       "type": "minecraft:rarity_filter",
-      "chance": 12
+      "chance": 240
     },
     {
       "type": "minecraft:in_square"
@@ -32,7 +32,7 @@
               "Name": "wardenheart:pearl_clam",
               "Properties": {
                 "has_pearl": "true",
-          "lid": "4",
+                "lid": "4",
                 "waterlogged": "true"
               }
             }
