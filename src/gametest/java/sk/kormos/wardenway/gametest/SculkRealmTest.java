@@ -37,7 +37,7 @@ public class SculkRealmTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(final ClientGameTestContext context) {
-		if (!TestFilter.on("SculkRealmTest", "rosite")) {
+		if (!TestFilter.on("SculkRealmTest", "rosite", "colossusRemains")) {
 			return; // not picked with -Ptests=...
 		}
 		// Consistent test settings turn "Generate Structures" off - the towers need it on (normal worlds have it on).
@@ -60,6 +60,7 @@ public class SculkRealmTest implements FabricClientGameTest {
 			shot(context, world, "realm_4_terrain_b", "tp @a -400 100 120 -60 15");
 			towerShots(context, world);
 			V12FeaturesTest.rositeVein(world);
+			V12FeaturesTest.colossusRemains(context, world);
 			bossShots(context, world);
 			clawReach(context, world);
 			bookShots(context, world);

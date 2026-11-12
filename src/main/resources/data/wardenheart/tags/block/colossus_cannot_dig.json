@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:obsidian",
+    "minecraft:crying_obsidian",
+    "minecraft:bedrock",
+    "minecraft:reinforced_deepslate",
+    "minecraft:end_portal_frame",
+    "minecraft:end_portal",
+    "minecraft:nether_portal",
+    "minecraft:end_gateway",
+    "minecraft:respawn_anchor",
+    "minecraft:lodestone",
+    "minecraft:soul_lantern",
+    "minecraft:barrier",
+    "wardenheart:ancient_portal"
+  ]
+}

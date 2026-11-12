@@ -122,13 +122,14 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("v13", () -> v13(context, world));
 			part("v14", () -> v14(context, world));
 			part("v15", () -> v15(context, world));
+			part("v151", () -> v151(context, world));
 			part("wishWitch", () -> wishWitch(context, world));
 			part("bookPages", () -> bookPages(context));
 		}
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "wishWitch", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "wishWitch", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -1259,6 +1260,110 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				+ " ore blocks, sides touching air " + ore[2] + ", not 1-3 under the top " + ore[3]);
 	}
 
+	// v1.5.1: the anvil the other way round, the clam shutting slowly, the Frozen Cache choosing its item at once, and the
+	// Colossus' new tricks: darkness, the earthquake, the shriek that silences bows, its reinforcements dying with it.
+	private static void v151(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "effect clear @a");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "tp @a 1600.5 -60 1600.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+
+		boolean anvil = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.giveExperienceLevels(10);
+			net.minecraft.world.inventory.AnvilMenu menu = new net.minecraft.world.inventory.AnvilMenu(98, player.getInventory());
+			menu.getSlot(0).set(new ItemStack(ModItems.PEARL, 3));
+			menu.getSlot(1).set(new ItemStack(Items.DRIED_KELP_BLOCK, 2));
+			menu.createResult();
+			ItemStack made = menu.getSlot(2).getItem().copy();
+			menu.getSlot(2).onTake(player, made);
+			return made.is(ModItems.TIDE_RING) && menu.getSlot(0).getItem().getCount() == 2 && menu.getSlot(1).getItem().getCount() == 1;
+		});
+		check(anvil, "Tide Bracelet on the anvil the other way round too (Pearl left, kelp block right), one of each used");
+
+		// Pearl Clam: the Pearl goes at once, then the lid sinks 4 -> 0 over ~20 ticks.
+		BlockPos clamPos = new BlockPos(1604, Y, 1600);
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			level.setBlock(clamPos, ModBlocks.PEARL_CLAM.defaultBlockState().setValue(sk.kormos.wardenway.block.PearlClamBlock.HAS_PEARL, true)
+					.setValue(sk.kormos.wardenway.block.PearlClamBlock.LID, 4), 3);
+			level.getBlockState(clamPos).useWithoutItem(level, player(server), new BlockHitResult(Vec3.atCenterOf(clamPos), Direction.UP, clamPos, false));
+		});
+		int[] lids = new int[6];
+		for (int i = 0; i < 6; i++) {
+			lids[i] = world.getServer().computeOnServer(server -> {
+				BlockState state = server.overworld().getBlockState(clamPos);
+				return state.getValue(sk.kormos.wardenway.block.PearlClamBlock.HAS_PEARL) ? 9 : state.getValue(sk.kormos.wardenway.block.PearlClamBlock.LID);
+			});
+			context.waitTicks(5);
+		}
+		check(lids[0] == 4 && lids[5] == 0 && lids[2] > 0 && lids[2] < 4, "Pearl Clam shuts slowly after the Pearl is taken: lid " + java.util.Arrays.toString(lids));
+
+		// Frozen Cache: its item is chosen on its first tick, so it can be seen through the ice.
+		BlockPos cachePos = new BlockPos(1608, Y, 1600);
+		cmd(world, "setblock 1608 -60 1600 wardenheart:frozen_cache");
+		context.waitTicks(3);
+		boolean rolled = world.getServer().computeOnServer(server ->
+				!((sk.kormos.wardenway.block.FrozenCacheBlockEntity) server.overworld().getBlockEntity(cachePos)).getItem().isEmpty());
+		check(rolled, "Frozen Cache picked its item at once (shows through the ice)");
+		cmd(world, "setblock 1608 -60 1600 minecraft:air");
+
+		// Colossus: roar = Darkness, the slam's quake = Hunger + Nausea, at 40 % the shriek locks bows until it dies; its reinforcements die with it.
+		cmd(world, "effect give @a minecraft:resistance infinite 255 true");
+		boolean[] boss = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			ServerPlayer player = player(server);
+			SculkColossus colossus = ModEntities.SCULK_COLOSSUS.create(level, null, new BlockPos(1600, Y, 1612), EntitySpawnReason.EVENT, false, false);
+			level.addFreshEntity(colossus);
+			boolean darkness;
+			boolean quake;
+			boolean shriek;
+			boolean bowBlocked;
+			int adds;
+			try {
+				java.lang.reflect.Method roar = SculkColossus.class.getDeclaredMethod("roarTick", ServerLevel.class, int.class);
+				roar.setAccessible(true);
+				roar.invoke(colossus, level, 6);
+				darkness = player.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+				java.lang.reflect.Method slam = SculkColossus.class.getDeclaredMethod("slamTick", ServerLevel.class, int.class);
+				slam.setAccessible(true);
+				slam.invoke(colossus, level, SculkColossus.SLAM_HIT_TICK);
+				quake = player.hasEffect(net.minecraft.world.effect.MobEffects.HUNGER) && player.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA);
+				colossus.setHealth(colossus.getMaxHealth() * 0.39F);
+				java.lang.reflect.Method choose = SculkColossus.class.getDeclaredMethod("chooseAction", net.minecraft.world.entity.player.Player.class);
+				choose.setAccessible(true);
+				choose.invoke(colossus, player);
+				shriek = colossus.getAction() == SculkColossus.SHRIEK;
+				java.lang.reflect.Method shriekTick = SculkColossus.class.getDeclaredMethod("shriekTick", ServerLevel.class, int.class);
+				shriekTick.setAccessible(true);
+				shriekTick.invoke(colossus, level, SculkColossus.SHRIEK_BOOM_TICK);
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
+				player.getInventory().add(new ItemStack(Items.ARROW, 8));
+				bowBlocked = player.gameMode.useItem(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.FAIL
+						&& sk.kormos.wardenway.entity.ColossusShriek.isLocked(player);
+				java.lang.reflect.Method reinforce = SculkColossus.class.getDeclaredMethod("spawnReinforcements", ServerLevel.class, net.minecraft.world.entity.player.Player.class);
+				reinforce.setAccessible(true);
+				reinforce.invoke(colossus, level, player);
+				adds = level.getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.Mob.class), m -> m.entityTags().contains(SculkColossus.ADD_TAG)).size();
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+			colossus.kill(level);
+			int addsAlive = level.getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.Mob.class), m -> m.entityTags().contains(SculkColossus.ADD_TAG) && m.isAlive()).size();
+			boolean unlocked = !sk.kormos.wardenway.entity.ColossusShriek.isLocked(player);
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			return new boolean[] { darkness, quake, shriek, bowBlocked, adds > 0 && addsAlive == 0, unlocked };
+		});
+		check(boss[0] && boss[1] && boss[2] && boss[3] && boss[4] && boss[5], "Colossus: roar darkness=" + boss[0] + ", quake hunger+nausea=" + boss[1]
+				+ ", shriek at 40 %=" + boss[2] + ", bows blocked after it=" + boss[3] + ", reinforcements die with it=" + boss[4] + ", bows free again=" + boss[5]);
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "effect clear @a");
+		cmd(world, "clear @a");
+	}
+
 	// v1.5: crowded Sentinels, the Colossus' furrow, the Frost Hound, the Pearl Clam and Tide Ring, the accessory slots
 	// (totem, ring), the Frozen Cache and its Deep Ice in an iceberg.
 	private static void v15(final ClientGameTestContext context, final TestSingleplayerContext world) {
@@ -1296,9 +1401,9 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(Math.abs(crowd[0] - 1.4142F) < 0.01F && crowd[1] == 1.0F, "Sentinels: 4 together work at 1/" + crowd[0] + " each (want 1/1.41), one alone at 1/" + crowd[1]);
 		cmd(world, "kill @e[type=wardenheart:echo_sentinel]");
 
-		// Colossus' furrow: sculk under it turns to cobbled deepslate, a sculk vein is crushed; a shrieker of the challenges
-		// keeps the sculk it stands on, and anything else (the portal's frame) is never touched.
-		boolean[] furrow = world.getServer().computeOnServer(server -> {
+		// Colossus' furrow (v1.5.1): a trench 1 deep where it runs, the dug blocks thrown to the sides; obsidian and what holds up
+		// the portal's frame (reinforced deepslate) stay.
+		int[] furrow = world.getServer().computeOnServer(server -> {
 			ServerLevel level = server.overworld();
 			BlockPos base = new BlockPos(1430, Y - 1, 1400);
 			for (int x = -3; x <= 3; x++) {
@@ -1306,28 +1411,33 @@ public class V12FeaturesTest implements FabricClientGameTest {
 					level.setBlock(base.offset(x, 0, z), Blocks.SCULK.defaultBlockState(), 3);
 				}
 			}
-			level.setBlock(base.offset(1, 1, 1), Blocks.SCULK_SHRIEKER.defaultBlockState(), 3);
-			level.setBlock(base.offset(-1, 1, 1), Blocks.SCULK_VEIN.defaultBlockState(), 3);
+			level.setBlock(base.offset(-1, 0, -1), Blocks.OBSIDIAN.defaultBlockState(), 3);
 			level.setBlock(base.offset(1, 1, -1), Blocks.REINFORCED_DEEPSLATE.defaultBlockState(), 3);
 			SculkColossus colossus = ModEntities.SCULK_COLOSSUS.create(level, null, base.above(), EntitySpawnReason.EVENT, false, false);
 			colossus.setPos(1430.5, Y, 1400.5);
 			level.addFreshEntity(colossus);
 			try {
+				java.lang.reflect.Field floor = SculkColossus.class.getDeclaredField("chargeFloorY");
+				floor.setAccessible(true);
+				floor.setInt(colossus, Y);
 				java.lang.reflect.Method plow = SculkColossus.class.getDeclaredMethod("plowFurrow", ServerLevel.class);
 				plow.setAccessible(true);
 				plow.invoke(colossus, level);
 			} catch (ReflectiveOperationException e) {
 				throw new RuntimeException(e);
 			}
-			boolean plowed = level.getBlockState(base).is(Blocks.COBBLED_DEEPSLATE);
-			boolean veinGone = !level.getBlockState(base.offset(-1, 1, 1)).is(Blocks.SCULK_VEIN);
-			boolean shriekerKept = level.getBlockState(base.offset(1, 1, 1)).is(Blocks.SCULK_SHRIEKER) && level.getBlockState(base.offset(1, 0, 1)).is(Blocks.SCULK);
-			boolean frameKept = level.getBlockState(base.offset(1, 1, -1)).is(Blocks.REINFORCED_DEEPSLATE);
+			int piles = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(base.offset(-6, 1, -6), base.offset(6, 2, 6))) {
+				piles += level.getBlockState(pos).is(Blocks.SCULK) ? 1 : 0;
+			}
+			int dug = level.getBlockState(base).isAir() ? 1 : 0;
+			int obsidian = level.getBlockState(base.offset(-1, 0, -1)).is(Blocks.OBSIDIAN) ? 1 : 0;
+			int frame = level.getBlockState(base.offset(1, 0, -1)).is(Blocks.SCULK) && level.getBlockState(base.offset(1, 1, -1)).is(Blocks.REINFORCED_DEEPSLATE) ? 1 : 0;
 			colossus.discard();
-			return new boolean[] { plowed, veinGone, shriekerKept, frameKept };
+			return new int[] { dug, piles, obsidian, frame };
 		});
-		check(furrow[0] && furrow[1] && furrow[2] && furrow[3], "Colossus' furrow: sculk -> cobbled deepslate=" + furrow[0] + ", vein crushed=" + furrow[1]
-				+ ", challenge shrieker and its sculk kept=" + furrow[2] + ", portal frame kept=" + furrow[3]);
+		check(furrow[0] == 1 && furrow[1] >= 1 && furrow[2] == 1 && furrow[3] == 1, "Colossus' furrow: trench dug=" + furrow[0] + ", piles beside it " + furrow[1]
+				+ ", obsidian kept=" + furrow[2] + ", the frame and what it stands on kept=" + furrow[3]);
 
 		// Frost Hound: a tamed wolf + a Frozen Echo Shard on the ground; its bite slows and frosts.
 		world.getServer().runOnServer(server -> {
@@ -1660,6 +1770,44 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(slamStart >= 0 && slamDistance > 7.5 && hitTick >= 0 && hitTick - slamStart <= SculkColossus.SLAM_HIT_TICK + 1,
 				"Colossus slam reaches " + slamDistance + " blocks (was < 7) and lands " + (hitTick - slamStart) + " ticks after it starts");
 		cmd(world, "clear @a");
+	}
+
+	// v1.5.1: the Colossus' remains are a (rare) structure of the Realm: /locate finds one and it has its chest. Called from
+	// SculkRealmTest (its world generates structures); a screenshot to see it.
+	static void colossusRemains(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		BlockPos found = world.getServer().computeOnServer(server -> {
+			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
+			var holder = realm.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE)
+					.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, WardenHeart.id("colossus_remains")));
+			var near = realm.getChunkSource().getGenerator().findNearestMapStructure(realm, net.minecraft.core.HolderSet.direct(holder), BlockPos.ZERO, 100, false);
+			return near == null ? null : near.getFirst();
+		});
+		check(found != null, "Colossus remains: /locate finds one (" + found + ")");
+		cmd(world, "execute in wardenheart:sculk_realm run tp @a " + (found.getX() + 2) + " 120 " + (found.getZ() + 2));
+		context.waitTicks(60);
+		int[] look = world.getServer().computeOnServer(server -> {
+			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
+			int bones = 0;
+			int chests = 0;
+			int surface = realm.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, found.getX(), found.getZ()); // locate gives y 0
+			int bx = 0;
+			int bz = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(found.getX() - 40, surface - 15, found.getZ() - 40, found.getX() + 40, surface + 15, found.getZ() + 40)) {
+				BlockState state = realm.getBlockState(pos);
+				if (state.is(Blocks.BONE_BLOCK)) {
+					bones++;
+					bx += pos.getX();
+					bz += pos.getZ();
+				}
+				chests += state.is(Blocks.CHEST) ? 1 : 0;
+			}
+			return new int[] { bones, chests, surface, bones == 0 ? found.getX() : bx / bones, bones == 0 ? found.getZ() : bz / bones };
+		});
+		// camera 16 blocks south-west of the skeleton's middle, 9 up, looking at it
+		cmd(world, "execute in wardenheart:sculk_realm run tp @a " + (look[3] - 11) + " " + (look[2] + 9) + " " + (look[4] + 11) + " -135 28");
+		context.waitTicks(60);
+		context.takeScreenshot("v151_colossus_remains");
+		check(look[0] >= 100 && look[1] == 1, "Colossus remains generated: " + look[0] + " bone blocks, " + look[1] + " chest");
 	}
 
 	// v1.3: Echo Pearl, Satiation, Ice Wisp, Cloud Boots, the Mason's activity icon, the Colossus' charge.

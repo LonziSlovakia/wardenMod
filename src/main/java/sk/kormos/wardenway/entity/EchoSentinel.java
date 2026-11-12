@@ -167,7 +167,7 @@ public class EchoSentinel extends Mob {
 		level.sendParticles(ParticleTypes.SCULK_SOUL, at.x, at.y, at.z, 8, target.getBbWidth() / 2.0, target.getBbHeight() / 3.0, target.getBbWidth() / 2.0, 0.02);
 		level.sendParticles(ParticleTypes.SCULK_CHARGE_POP, this.getX(), this.getY() + 1.6, this.getZ(), 6, 0.3, 0.2, 0.3, 0.01);
 		level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.NEUTRAL, 2.0F, 0.5F);
-		level.playSound(null, this.getX(), this.getY() + 1.5, this.getZ(), SoundEvents.BEACON_AMBIENT, SoundSource.NEUTRAL, 1.6F, 0.6F); // the hum of the strike
+		// v1.5.1 Lonzi: no beacon hum any more (it sounded like a constant noise) - only the strike and the eyes opening/closing
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.NEUTRAL, 0.25F, 0.5F);
 	}
 

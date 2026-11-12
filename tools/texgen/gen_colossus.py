@@ -376,6 +376,7 @@ public class SculkColossusModel extends EntityModel<SculkColossusRenderState> {
 			case SculkColossus.BEAM -> heartSize = beam(t);
 			case SculkColossus.CHARGE -> charge(t);
 			case SculkColossus.DAZED -> dazed(t, age);
+			case SculkColossus.SHRIEK -> shriek(t);
 			default -> {
 			}
 		}
@@ -401,6 +402,19 @@ public class SculkColossusModel extends EntityModel<SculkColossusRenderState> {
 		this.hips.yRot = stride * 0.1F * speed;
 		this.leftArm.xRot -= stride * 0.45F * speed;
 		this.rightArm.xRot += stride * 0.45F * speed;
+	}
+
+	// v1.5.1: the long shriek at 40 % health - face to the sky, jaw open, both arms thrown up over the head.
+	private void shriek(final float t) {
+		float k = ramp(t, 0.0F, 14.0F) * (1.0F - ramp(t, 46.0F, SculkColossus.SHRIEK_TICKS));
+		this.head.xRot -= 1.0F * k;
+		this.jaw.xRot += 1.0F * k;
+		this.torso.xRot -= 0.3F * k;
+		this.leftArm.xRot -= 2.7F * k;
+		this.rightArm.xRot -= 2.7F * k;
+		this.leftArm.zRot -= 0.25F * k;
+		this.rightArm.zRot += 0.25F * k;
+		this.head.zRot = Mth.sin(t * 3.0F) * 0.05F * k;
 	}
 
 	// Head thrown back, jaw wide open, arms spread, the head trembling.

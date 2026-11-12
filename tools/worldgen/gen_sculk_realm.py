@@ -486,6 +486,131 @@ def tower_structure_set():
     }
 
 
+# --- colossus remains (v1.5.1 Lonzi) ------------------------------------------------------------------
+# A long-dead Colossus lying in the wastes: spine, ribs (some broken), skull with quartz teeth and end-rod horns, arm bones,
+# pelvis, bleached white carpet around - and a chest inside the skull. 10x rarer than the towers: spacing 63 = 20 * sqrt(10).
+REMAINS_SPACING = 63
+REMAINS_SEPARATION = 24
+REMAINS_L, REMAINS_W, REMAINS_H = 23, 13, 9
+
+
+def build_remains(seed=11):
+    rnd = random.Random(seed)
+    blocks = {}
+    mid = REMAINS_W // 2
+
+    def put(x, y, z, s, nbt=None):
+        if 0 <= x < REMAINS_L and 0 <= y < REMAINS_H and 0 <= z < REMAINS_W:
+            blocks[(x, y, z)] = (s, nbt)
+
+    bone = lambda axis: state("bone_block", axis=axis)
+    for x in range(4, 20):                                   # spine, half sunk into the ground
+        put(x, 0, mid, bone("x"))
+        if x % 3 == 0 and x < 17:
+            put(x, 1, mid, state("end_rod", facing="up"))    # spikes along the back
+    for i, x in enumerate((7, 9, 11, 13, 15, 17)):          # ribs: out, up and back in over the spine
+        for side in (-1, 1):
+            if rnd.random() < 0.18:
+                continue                                     # this one is gone
+            broken = rnd.random() < 0.35
+            path = [(1, 1), (2, 1), (3, 2), (4, 3), (4, 4), (4, 5), (3, 6), (2, 7)]
+            for n, (dz, y) in enumerate(path[:5 if broken else len(path)]):
+                axis = "z" if y <= 1 or n >= 6 else "y"
+                put(x, y, mid + side * dz, bone(axis))
+    for x in range(0, 4):                                    # skull: a hollow box with eye holes
+        for y in range(0, 5):
+            for z in range(mid - 2, mid + 3):
+                shell = x in (0, 3) or y in (0, 4) or z in (mid - 2, mid + 2)
+                eye = x == 0 and y == 3 and z in (mid - 1, mid + 1)
+                if shell and not eye:
+                    put(x, y, z, state("bone_block", axis="y"))
+    for z in range(mid - 2, mid + 3, 2):
+        put(0, 1, z, state("quartz_block"))                  # teeth along the jaw
+    put(0, 2, mid, state("quartz_pillar", axis="x"))
+    for z in (mid - 2, mid + 2):                             # horns
+        put(1, 5, z, state("end_rod", facing="up"))
+        put(2, 6, z, state("end_rod", facing="up"))
+    put(2, 1, mid, state("chest", facing="west"), {"id": "minecraft:chest", "LootTable": f"{NS}:chests/colossus_remains"})
+    for side in (-1, 1):                                     # the arms, thrown out beside the ribs
+        z = mid + side * 5
+        for x in range(6, 13):
+            put(x, 0, z + side * (1 if x > 9 else 0), bone("x"))
+        put(13, 0, z + side, state("bone_block", axis="y"))
+    for x in range(19, 22):                                  # pelvis
+        for z in range(mid - 2, mid + 3):
+            if abs(z - mid) != 1 or x == 20:
+                put(x, 0, z, bone("z"))
+    put(20, 1, mid - 2, state("quartz_block"))
+    put(20, 1, mid + 2, state("quartz_block"))
+    for _ in range(40):                                      # bleached patches on the ground
+        x, z = rnd.randrange(REMAINS_L), rnd.randrange(REMAINS_W)
+        if (x, 0, z) not in blocks and (x, 1, z) not in blocks:
+            put(x, 1, z, state("white_carpet"))
+    return blocks
+
+
+def remains_nbt():
+    blocks = build_remains()
+    palette, index, entries = [], {}, []
+    for (x, y, z), (s, nbt) in sorted(blocks.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][0])):
+        key = json.dumps(s, sort_keys=True)
+        if key not in index:
+            index[key] = len(palette)
+            palette.append(s)
+        e = {"pos": [x, y, z], "state": index[key]}
+        if nbt:
+            e["nbt"] = nbt
+        entries.append(e)
+    return {"DataVersion": DATA_VERSION, "size": [REMAINS_L, REMAINS_H, REMAINS_W], "palette": palette, "blocks": entries, "entities": []}
+
+
+def remains_structure():
+    return {
+        "type": "minecraft:jigsaw",
+        "biomes": f"#{NS}:has_structure/colossus_remains",
+        "max_distance_from_center": 80,
+        "project_start_to_heightmap": "WORLD_SURFACE_WG",
+        "size": 1,
+        "spawn_overrides": {},
+        "start_height": {"absolute": -1},  # the spine and the pelvis lie half sunk in the sculk
+        "start_pool": f"{NS}:colossus_remains/start",
+        "step": "surface_structures",
+        "terrain_adaptation": "beard_thin",
+        "use_expansion_hack": False,
+    }
+
+
+def remains_pool():
+    return {"fallback": "minecraft:empty", "elements": [{"weight": 1, "element": {
+        "element_type": "minecraft:single_pool_element", "location": f"{NS}:colossus_remains/remains",
+        "processors": "minecraft:empty", "projection": "rigid"}}]}
+
+
+def remains_structure_set():
+    return {
+        "placement": {"type": "minecraft:random_spread", "salt": 552019877, "separation": REMAINS_SEPARATION, "spacing": REMAINS_SPACING},
+        "structures": [{"structure": f"{NS}:colossus_remains", "weight": 1}],
+    }
+
+
+# Echo shards and bones mostly, sometimes sculk or an enchanted book, rarely a Warden Heart.
+def remains_loot():
+    def item(name, weight, lo=1, hi=1, extra=None):
+        e = {"type": "minecraft:item", "name": name, "weight": weight}
+        f = [] if lo == hi == 1 else [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}]
+        if extra:
+            f.append(extra)
+        if f:
+            e["functions"] = f
+        return e
+    return {"type": "minecraft:chest", "pools": [
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": [
+            item("minecraft:echo_shard", 25, 2, 5), item("minecraft:bone", 25, 4, 12), item("minecraft:bone_block", 10, 1, 3),
+            item("minecraft:experience_bottle", 12, 2, 5), item("minecraft:sculk", 12, 4, 10), item("minecraft:sculk_catalyst", 6),
+            item("minecraft:book", 8, 1, 1, {"function": "minecraft:enchant_randomly"})]},
+        {"rolls": 1, "entries": [{"type": "minecraft:empty", "weight": 95}, item(f"{NS}:warden_heart", 5)]}]}
+
+
 # --- rosite vein structure ----------------------------------------------------------------------
 
 # Rosite: always exactly ONE pink ore block (Lonzi), 1-3 blocks under the top block - the template's y 0..2 is
@@ -599,6 +724,15 @@ def tower_loot(max_levels, caps):
 
 # --- main ----------------------------------------------------------------------------------------
 
+def write_remains():
+    write_nbt("structure/colossus_remains/remains.nbt", remains_nbt())
+    write_json("worldgen/structure/colossus_remains.json", remains_structure())
+    write_json("worldgen/template_pool/colossus_remains/start.json", remains_pool())
+    write_json("worldgen/structure_set/colossus_remains.json", remains_structure_set())
+    write_json("tags/worldgen/biome/has_structure/colossus_remains.json", {"values": [WASTES]})
+    write_json("loot_table/chests/colossus_remains.json", remains_loot())
+
+
 def main():
     write_json("dimension_type/sculk_realm.json", dimension_type())
     write_json("dimension/sculk_realm.json", dimension())
@@ -617,6 +751,7 @@ def main():
     write_json("worldgen/template_pool/sculk_tower/start.json", tower_pool())
     write_json("worldgen/structure_set/sculk_tower.json", tower_structure_set())
     write_json("tags/worldgen/biome/has_structure/sculk_tower.json", {"values": [WASTES]})
+    write_remains()
     for name, (cells, _) in ROSITE_VEINS.items():
         write_nbt(f"structure/rosite_vein/{name}.nbt", rosite_vein_nbt(cells))
     write_json("worldgen/structure/rosite_vein.json", rosite_structure())

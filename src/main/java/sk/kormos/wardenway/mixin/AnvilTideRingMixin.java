@@ -21,8 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sk.kormos.wardenway.item.ModItems;
 
 /**
- * v1.5 Lonzi: the Tide Ring is made on the anvil - a Dried Kelp Block (left) and a Pearl (right), 3 levels.
- * Vanilla's anvil empties the whole left slot when you take the result; for a stack of kelp blocks only one is used.
+ * v1.5 Lonzi: the Tide Bracelet (item id tide_ring) is made on the anvil - a Dried Kelp Block and a Pearl, either way round, 3 levels.
+ * Vanilla's anvil empties the whole left slot when you take the result; here only one of that stack is used.
  */
 @Mixin(AnvilMenu.class)
 public abstract class AnvilTideRingMixin extends ItemCombinerMenu {
@@ -46,7 +46,9 @@ public abstract class AnvilTideRingMixin extends ItemCombinerMenu {
 
 	@Inject(method = "createResult", at = @At("HEAD"), cancellable = true)
 	private void wardenheart$tideRing(final CallbackInfo ci) {
-		if (this.inputSlots.getItem(0).is(Items.DRIED_KELP_BLOCK) && this.inputSlots.getItem(1).is(ModItems.PEARL)) {
+		ItemStack left = this.inputSlots.getItem(0);
+		ItemStack right = this.inputSlots.getItem(1);
+		if (left.is(Items.DRIED_KELP_BLOCK) && right.is(ModItems.PEARL) || left.is(ModItems.PEARL) && right.is(Items.DRIED_KELP_BLOCK)) {
 			this.resultSlots.setItem(0, new ItemStack(ModItems.TIDE_RING));
 			this.cost.set(RING_LEVEL_COST);
 			this.repairItemCountCost = 1;
@@ -58,7 +60,8 @@ public abstract class AnvilTideRingMixin extends ItemCombinerMenu {
 	@Inject(method = "onTake", at = @At("HEAD"))
 	private void wardenheart$rememberKelp(final Player player, final ItemStack carried, final CallbackInfo ci) {
 		ItemStack left = this.inputSlots.getItem(0);
-		this.wardenheart$kelpLeft = carried.is(ModItems.TIDE_RING) && left.is(Items.DRIED_KELP_BLOCK) ? left.copyWithCount(left.getCount() - 1) : ItemStack.EMPTY;
+		boolean ours = carried.is(ModItems.TIDE_RING) && (left.is(Items.DRIED_KELP_BLOCK) || left.is(ModItems.PEARL));
+		this.wardenheart$kelpLeft = ours ? left.copyWithCount(left.getCount() - 1) : ItemStack.EMPTY;
 	}
 
 	@Inject(method = "onTake", at = @At("TAIL"))

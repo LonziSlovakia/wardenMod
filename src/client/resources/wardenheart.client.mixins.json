@@ -10,7 +10,8 @@
 		"HudFoodMixin",
 		"ContainerScreenAccessor",
 		"InventoryScreenMixin",
-		"CreativeInventoryMixin"
+		"CreativeInventoryMixin",
+		"AvatarRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

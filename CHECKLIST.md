@@ -1,4 +1,4 @@
-# Kontrolný zoznam – ručný test v hre (v1.3 2. dávka, v1.4, v1.5)
+# Kontrolný zoznam – ručný test v hre (v1.3 2. dávka, v1.4, v1.5, v1.5.1)
 
 Automatické testy všetko nižšie prešli, ale v hre to nikto neskúšal. Zaškrtni `[x]`, čo funguje, a čo nie, napíš.
 Vlastný svet, cheaty zapnuté. Kniha: `/wardenbook`, tajná kniha: `/wardenprobook`.
@@ -80,3 +80,27 @@ Sculk Sensor polož na Sculk Catalyst.
 ## Kniha
 - [ ] `/wardenbook`: nové strany, nadpisy pri Leggings, Boots a nástrojoch, recepty Echo Pearl, Spore Honey a Cloud Boots, nič nepretečie.
 - [ ] `/wardenprobook`: Frozen Cache loot, vzorec Sentinelov, Cloud Boots.
+
+## v1.5.1 (nové po tvojom teste)
+- [ ] Lastúra je osemhranná, po vzatí perly sa pomaly zaklapne a pustí pár bubliniek.
+- [ ] Lastúry sú iba hlboko (20+ blokov vody) a vzácne.
+- [ ] Nápoveda pri lastúre je nad hotbarom (ako pri koni).
+- [ ] Tooltipy s popismi zmizli.
+- [ ] Lesk na Pearl, Echo Pearl, Frozen Echo Shard a Resonant Igniter.
+- [ ] Kovadlina funguje aj s perlou vľavo.
+- [ ] **Tide Bracelet**: perleťová obruč, kamienok má farbu podľa šperku.
+- [ ] Náramok je vidieť na zápästí z 3. osoby (F5) aj na vlastnej ruke z 1. osoby.
+- [ ] Na LAN náramok vidí aj kamarát.
+- [ ] Sloty totem a náramok sú aj v creative inventári.
+- [ ] Deep Ice je iba jemne tmavší než Packed Ice.
+- [ ] Frozen Cache je priehľadná a vo vnútri sa točí item.
+- [ ] Sentinel pri útoku nebzučí.
+- [ ] Colossus:
+  - rev dáva Darkness,
+  - úder o zem dáva hlad a nevoľnosť,
+  - zásah behom spomalí,
+  - za behom ostane jama a kôpky po bokoch, portál a výzvy ostanú celé.
+- [ ] Colossus pod 40 % HP: hlava a ruky hore, sonic boom nahor, hláška v chate, luk nejde. Po jeho smrti hláška a luk ide znova.
+- [ ] Každých 90 s prídu moby a po smrti Colossa zomrú (wispy a psy ostanú).
+- [ ] Žiariace body na Colossovi blikajú (niektoré stále, niektoré rýchlo, niektoré pomaly).
+- [ ] **Colossus Remains**: v Realme `/locate structure wardenheart:colossus_remains`, kostra s truhlicou v lebke.

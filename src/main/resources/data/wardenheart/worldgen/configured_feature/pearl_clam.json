@@ -7,6 +7,7 @@
         "Name": "wardenheart:pearl_clam",
         "Properties": {
           "has_pearl": "true",
+          "lid": "4",
           "waterlogged": "true"
         }
       }

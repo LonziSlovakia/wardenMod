@@ -40,8 +40,8 @@ import sk.kormos.wardenway.WardenHeart;
  * What a Frozen Cache holds and how far it has melted. Once a second it adds up the heat around it: every heat source
  * within HEAT_RANGE blocks counts 3 / 2 / 1 at a distance of 1 / 2 / 3 (a player holding a torch or lantern too), at most
  * MAX_HEAT a second. MELT_POINTS = 90 melts it: a torch right next to it ~30 s, at 3 blocks ~90 s. With no heat but the
- * open sky in daytime it melts by 1 point every SUN_SECONDS (~15 min). The loot is rolled when it starts to melt (so the
- * map points at the shipwreck nearest to it), unless an item was frozen in by hand.
+ * open sky in daytime it melts by 1 point every SUN_SECONDS (~15 min). The loot is rolled on its first tick in a loaded world
+ * (v1.5.1: so it can be seen through the ice; the map points at the shipwreck nearest to it), unless an item was frozen in by hand.
  */
 public class FrozenCacheBlockEntity extends BlockEntity {
 	public static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, WardenHeart.id("frozen_cache"));
@@ -51,6 +51,7 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 	private static final int SUN_SECONDS = 10;
 	private ItemStack item = ItemStack.EMPTY;
 	private int melt;
+	private boolean rolled; // the loot was rolled (on its first tick in a loaded world), or an item was put in
 	private @Nullable Direction face;
 
 	public FrozenCacheBlockEntity(final BlockPos pos, final BlockState state) {
@@ -71,11 +72,23 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 
 	public void setItem(final ItemStack item) {
 		this.item = item;
+		this.rolled = true;
 		changed();
 	}
 
 	public static void serverTick(final Level level, final BlockPos pos, final BlockState state, final FrozenCacheBlockEntity cache) {
-		if (level.getGameTime() % 20 != 0 || !(level instanceof ServerLevel server)) {
+		if (!(level instanceof ServerLevel server)) {
+			return;
+		}
+		// v1.5.1 Lonzi: the item is chosen as soon as the cache is in a loaded world, so you can see it through the ice
+		if (!cache.rolled) {
+			cache.rolled = true;
+			if (cache.item.isEmpty()) {
+				cache.item = rollLoot(server, pos);
+			}
+			cache.changed();
+		}
+		if (level.getGameTime() % 20 != 0) {
 			return;
 		}
 		Heat heat = heatAround(server, pos);
@@ -89,9 +102,6 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 		}
 		if (cache.melt == 0) {
 			cache.face = heat.side;
-			if (cache.item.isEmpty()) {
-				cache.item = rollLoot(server, pos);
-			}
 		}
 		cache.melt = Math.min(MELT_POINTS, cache.melt + gained);
 		Vec3 side = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(cache.face.getUnitVec3i()).scale(0.55));
@@ -200,6 +210,7 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 			output.store("Item", ItemStack.CODEC, this.item);
 		}
 		output.putInt("Melt", this.melt);
+		output.putBoolean("Rolled", this.rolled);
 		output.storeNullable("Face", Direction.LEGACY_ID_CODEC, this.face);
 	}
 
@@ -208,6 +219,7 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 		super.loadAdditional(input);
 		this.item = input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.melt = input.getIntOr("Melt", 0);
+		this.rolled = input.getBooleanOr("Rolled", false);
 		this.face = input.read("Face", Direction.LEGACY_ID_CODEC).orElse(null);
 	}
 
@@ -227,6 +239,7 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 	protected void applyImplicitComponents(final DataComponentGetter components) {
 		super.applyImplicitComponents(components);
 		this.item = components.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne();
+		this.rolled = !this.item.isEmpty();
 	}
 
 	@Override

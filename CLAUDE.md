@@ -3,6 +3,7 @@
 ## Pravidlá
 - **Verzie a commity (Lonzi 2026-11-12, nahrádza staré „necommituj bez commitni“):** po každej dávke zmien (keď testy prešli) hneď
   **commit** a zvýš poslednú číslicu verzie v `gradle.properties` (1.5.0 → 1.5.1 → 1.5.2 …, v správe commitu `v1.5.1: …`).
+  Veľmi drobná zmena (1 vec) = commit bez zvýšenia verzie; zvyšuj, keď sú v dávke aspoň 2–3 zmeny (Lonzi).
   Novú hlavnú verziu (1.6.0 …) iba keď to Lonzi výslovne povie – vtedy aj `gradlew build` a balík `build/distributions/WardenHeart-v1.6/`
   (jar + fabric-api + INSTALL.txt). Pri patch verziách balík nerob (stačí `runClient` na test). Push iba keď Lonzi povie.
 - Dizajn a poradie funkcií: `DESIGN.md` (zdroj pravdy). Pri návrhoch kriticky, s číslami z vanilly – nie „glazing“, nie zbytočný hater.
@@ -216,12 +217,46 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## Verzia v1.5.1 (2026-11-12 noc) – Lonziho pripomienky po teste v1.5
+Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkRealmTest`. V hre ručne NEOVERENÉ.
+- **Pearl Clam**: iba ≥ 20 blokov pod hladinou (`surface_relative_threshold_filter` −20 → ďalej od brehu), `rarity_filter` 12 (bolo 3).
+  Osemhranný tvar (kríž dvoch boxov + jeden medzi nimi = skosené rohy). Po vzatí perly perla zmizne hneď a veko klesá `LID` 4→0
+  (po 5 tickov, scheduled tick, bublinky, na konci tichý shulker close). Uhol veka ľubovoľný (26.2 povoľuje akýkoľvek uhol rotácie).
+- **Lesk** (`ENCHANTMENT_GLINT_OVERRIDE`): Pearl, Echo Pearl, Frozen Echo Shard, Resonant Igniter. Builder's Wand NIE (vyzeral by ako enchant).
+- **Tooltipy preč** (Lonzi: vanilla itemy popisy nemajú) – ostal iba riadok so šperkom náramku (ako vanilla trim). Nápoveda pri pohľade
+  iba na lastúru s perlou, vo výške hlášky pri koni (nad hotbarom); pri Frozen Cache nič („nech to hráčovi dôjde“).
+- **Tide Bracelet** (zobrazovaný názov; item id ostáva `tide_ring`, aby sa nestratili existujúce): kovadlina oboma smermi (perla/kelp
+  vľavo či vpravo, z ľavého stohu iba 1). Perleťová obruč (biela/sivá + jemne zelená), šperk = farebný kamienok. **Na ruke hráča**:
+  `client/entity/BraceletLayer` (3. osoba, hlavná ruka, slim aj wide) + `AvatarRendererMixin` (1. osoba). Kto čo nosí: `accessory/BraceletSync`
+  (S2C payload pri zmene a pri START_TRACKING) – aj vlastný hráč berie stav odtiaľ.
+- **Creative**: sloty totem/náramok viditeľné v záložke inventára na x 142, y 11/29 (zrkadlovo k off-handu), s rámčekom.
+- **Deep Ice**: jemný krok za Packed Ice (rovnaký odtieň, sýtosť ×1.18, kontrast ×1.3, −0.07 jas) – rad ice → packed → deep.
+- **Frozen Cache**: priehľadný ľad ako škrupina Ice Wispa (alfa 190 → 125 so štádiami, praskliny), vo vnútri sa pomaly otáča item
+  (`FrozenCacheRenderer`); item sa vylosuje hneď pri prvom ticku v načítanom svete (`Rolled`), nie až pri topení.
+- **Sentinel**: bez `BEACON_AMBIENT` humu pri útoku (Lonzi: znel ako konštantný zvuk) – ostal zvuk útoku + otvorenie/zatvorenie očí.
+- **Colossus**:
+  - rev = Darkness 5 s; úder o zem (zemetrasenie) = Hunger 10 s + Nausea 4 s hráčom do 40 blokov; zásah pri charge = Slowness II 3 s.
+  - **brázda** (`plowFurrow`): jama 1 blok hlboko vo výške začiatku behu (`chargeFloorY`, nekope ďalej dole), vykopané bloky ~1/3 hodí
+    na kôpky po bokoch. Nekope: tag `wardenheart:colossus_cannot_dig` (obsidian, bedrock, reinforced deepslate, portály, lodestone, soul lantern…),
+    tvrdosť ≥ 30 alebo nerozbitné, block entity, bloky výziev (`PocketDimensionBoss` remainingPhaseBlocks / hoe / shriekery) ani to, na čom stoja.
+  - **SHRIEK** (akcia 7, raz za boj pri ≤ 40 % HP, uložené „Shrieked“): hlava a ruky hore, sonic boom stĺpec nahor, hráči do 48 blokov nemôžu
+    použiť luk/kušu/trojzubec (`entity/ColossusShriek`, UseItemCallback + klient sync), kým Colossus nezomrie, hráč neodíde z dimenzie
+    alebo neuplynie 10 min. Hlášky v chate.
+  - **posily** každých 90 s boja okolo hráča (8–16 blokov): 22 % 2–3 Stray, 22 % 3–4 Spider, 14 % 1–2 Breeze, 16 % 1–2 Pillager,
+    12 % Vex, 12 % Enderman, 2 % Ravager („scavenger“ = Ravager, môj výklad). Tag `wardenheart_colossus_add`; pri smrti Colossa zomrú iba tie.
+  - **blikanie**: glow textúra rozdelená na steady/fast/slow (`gen_v15_art.split_colossus_glow`, po `gen_colossus.py` spusti znova).
+- **Colossus Remains** (štruktúra Realmu, `gen_sculk_realm.write_remains`): kostra 23×13 z bone blokov (rebrá, chrbtica s end rodmi,
+  lebka s quartz zubami a rohmi, ruky, panva), biely koberec, truhlica v lebke (`chests/colossus_remains`: echo shardy, kosti, XP,
+  sculk, kniha, 5 % Warden Heart). Spacing 63 / separation 24 = ~10× vzácnejšie než veže.
+- Kniha BOOK_VERSION 14 (náramok, shriek a posily, Remains).
+
 ### Nápady na neskôr (NEROBENÉ, Lonzi vyberie)
 - Z 2026-11-12 (Lonzi: „nápady sú skvelé, uvidím ktoré realizujeme“):
   **Frost Hound** (vlk + Frozen Echo Shard, uhryznutie spomalí, cesta za ním primŕza); **Glacier Heart** (veľmi zriedka v blue ice ľadovcov,
   Ice Wisp z neho spraví ďalšie Cloud Boots); **Mason sklenár** (piesok + uhlie z truhly → sklo); **Echo Pearl ako kompas** (ukáže portál);
   **Colossus pri behu (charge)** rozbíja sculk v ceste a nechá za sebou brázdu.
-- Sculk Realm (návrhy 2026-11-12, Lonzi rozhoduje; môj odporúčaný mix = 1 + 2 + 3):
+- **Malý dungeon v Sculk Realme** – Lonzi sa chce zamyslieť (2026-11-12), zatiaľ nič.
+- Sculk Realm (návrhy 2026-11-12, Lonzi rozhoduje; môj odporúčaný mix = 1 + 2 + 3; bod 4 = Colossus Remains je hotový v1.5.1):
   1. **Veže s poschodiami**: 2–3 poschodia, na každom **trial spawner** (je dátový – vlastné moby, počet podľa hráčov, 30 min cooldown,
      pustí kľúč). Loot vo veži ostáva v klasických truhliciach (už vyvážené: 3 % Warden Heart…).
   2. **Echo Key + vaulty**: trial spawner veže pustí „Echo Key“; vault (vanilla blok, loot aj kľúč sú dáta) dá každému hráčovi vlastný loot

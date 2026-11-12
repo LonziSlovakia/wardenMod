@@ -79,38 +79,63 @@ def pearl_item():
     return out
 
 
-# The ring with its charm: a thread of String down from the band and a small bead of the material at its end.
-def charmed(ring, color):
-    out = new_image(16, 16)
-    out["px"] = list(ring["px"])
-    for y in (14, 15):
-        put(out, 8, y, (230, 230, 230, 255))
-    dark = tuple(int(c * 0.6) for c in color)
-    for x, y, c in ((10, 13, color), (11, 13, color), (10, 14, dark), (11, 14, color), (12, 14, dark), (11, 15, dark), (9, 14, (230, 230, 230))):
-        put(out, x, y, (*c, 255))
-    return out
+# Tide Bracelet (item id tide_ring), v1.5.1 Lonzi: a pearly band - white and grey with a very faint green - and the charm as a
+# coloured stone set on top of it (no stone = no charm).
+PEARLY = ((236, 240, 232), (206, 214, 204), (170, 180, 168), (130, 140, 128))  # light .. dark, a touch of green
 
 
-# Item: a band of dried kelp (dark green-brown) with the pearl set on top.
 def tide_ring_item():
     out = new_image(16, 16)
-    cx, cy = 8.0, 9.5
+    cx, cy = 8.0, 8.5
     for y in range(16):
         for x in range(16):
             d = ((x - cx) ** 2 + ((y - cy) * 1.15) ** 2) ** 0.5
-            if 3.2 <= d <= 5.6:
-                dark = d > 4.8 or d < 3.7
-                put(out, x, y, (48, 62, 30, 255) if dark else (84, 104, 46, 255))
-    for x, y, c in ((7, 2, (150, 130, 150)), (8, 2, (150, 130, 150)), (6, 3, (150, 130, 150)), (9, 3, (150, 130, 150)),
-                    (7, 3, (255, 255, 255)), (8, 3, (236, 226, 236)), (6, 4, (150, 130, 150)), (9, 4, (150, 130, 150)),
-                    (7, 4, (236, 226, 236)), (8, 4, (214, 196, 214)), (7, 5, (150, 130, 150)), (8, 5, (150, 130, 150))):
+            if 3.4 <= d <= 5.8:
+                shade = 0 if (x + y) % 5 == 0 else 1 if y < cy else 2
+                if d > 5.2 or d < 3.9:
+                    shade = 3
+                put(out, x, y, (*PEARLY[shade], 255))
+    return out
+
+
+def charmed(ring, color):
+    out = new_image(16, 16)
+    out["px"] = list(ring["px"])
+    dark = tuple(int(c * 0.55) for c in color)
+    light = tuple(min(255, int(c * 1.25) + 30) for c in color)
+    for x, y, c in ((7, 2, dark), (8, 2, dark), (6, 3, dark), (7, 3, light), (8, 3, color), (9, 3, dark),
+                    (6, 4, dark), (7, 4, color), (8, 4, color), (9, 4, dark), (7, 5, dark), (8, 5, dark)):
         put(out, x, y, (*c, 255))
     return out
 
 
-# Deep Ice: Packed Ice, darker and bluer - "a different, darker frozen ice" (Lonzi).
+# The band on the wrist (BraceletLayer, a 4x2x4 box at UV 0,0 of a 16x8 texture), with the stone on each side.
+def bracelet_entity(color):
+    out = new_image(16, 8)
+    for y in range(8):
+        for x in range(16):
+            put(out, x, y, (*PEARLY[1 if (x + y) % 3 else 0], 255))
+    for x in range(16):
+        put(out, x, 5, (*PEARLY[2], 255))
+    if color:
+        for side in (0, 4, 8, 12):
+            for x, y in ((side + 1, 4), (side + 2, 4), (side + 1, 5), (side + 2, 5)):
+                put(out, x, y, (*color, 255))
+    return out
+
+
+# Deep Ice: the next step after Ice and Packed Ice (Lonzi v1.5.1): Packed Ice's own hues, only a little more saturated and a little
+# darker, and its pattern a bit stronger (more contrast), as if thicker.
 def deep_ice(packed):
-    return recolor(packed, 214, sat_mul=0.75, light_mul=0.42, light_add=0.0)
+    out = new_image(packed["w"], packed["h"])
+    for y in range(packed["h"]):
+        for x in range(packed["w"]):
+            r, g, b, a = get(packed, x, y)
+            h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            l = min(1.0, max(0.0, 0.5 + (l - 0.5) * 1.3 - 0.07))
+            nr, ng, nb = colorsys.hls_to_rgb(h, l, min(1.0, sat * 1.18))
+            put(out, x, y, (int(nr * 255), int(ng * 255), int(nb * 255), a))
+    return out
 
 
 # Frozen Cache: Deep Ice with something pale and blurry frozen in the middle.
@@ -125,7 +150,28 @@ def frozen_cache(deep):
     return out
 
 
-# Melting stages 1-3 of the Frozen Cache: paler and wetter each time, bright drops running down.
+# A Frozen Cache face: Ice made a little bluer, see-through (alpha), with crooked white cracks.
+def clear_cache(ice, alpha, cracks, seed):
+    rnd = random.Random(31 + seed)
+    out = new_image(16, 16)
+    for y in range(16):
+        for x in range(16):
+            r, g, b, _ = get(ice, x, y)
+            put(out, x, y, (max(0, r - 14), max(0, g - 6), min(255, b + 6), alpha))
+    for x in range(16):  # a slightly denser rim, so the block still reads as a block
+        for y in (0, 15):
+            put(out, x, y, (150, 190, 235, min(255, alpha + 40)))
+            put(out, y, x, (150, 190, 235, min(255, alpha + 40)))
+    for _ in range(cracks):
+        x, y = rnd.randrange(1, 15), rnd.randrange(1, 15)
+        for _ in range(rnd.randint(3, 6)):
+            put(out, x, y, (240, 250, 255, min(255, alpha + 60)))
+            x = max(1, min(14, x + rnd.choice((-1, 0, 1))))
+            y = max(1, min(14, y + rnd.choice((-1, 1))))
+    return out
+
+
+# Melting stages 1-3 of the Frozen Cache (until v1.5.1, opaque): paler and wetter each time, bright drops running down.
 def melting(cache, stage):
     rnd = random.Random(stage * 7)
     out = new_image(16, 16)
@@ -190,6 +236,23 @@ def ring_silhouette():
     return out
 
 
+# v1.5.1 Lonzi: the Colossus' glowing specks blink like sculk - its glow texture (from gen_colossus.py) split into three:
+# some always lit, some blinking fast, some slowly (SculkColossusRenderer). Grouped by little 3x3 patches, so whole specks blink.
+# Run again after gen_colossus.py.
+def split_colossus_glow():
+    glow = read_png(os.path.join(TEX, "entity/sculk_colossus_glow.png"))
+    parts = {name: new_image(glow["w"], glow["h"]) for name in ("steady", "fast", "slow")}
+    for y in range(glow["h"]):
+        for x in range(glow["w"]):
+            c = get(glow, x, y)
+            if c[3] == 0:
+                continue
+            roll = random.Random((x // 3) * 7919 + (y // 3) * 104729).random()
+            put(parts["steady" if roll < 0.45 else "fast" if roll < 0.7 else "slow"], x, y, c)
+    for name, img in parts.items():
+        write_png(img, os.path.join(TEX, f"entity/sculk_colossus_glow_{name}.png"))
+
+
 def main():
     jar = zipfile.ZipFile(MC_JAR)
     vanilla = lambda path: first_frame(read_png(jar.read(f"assets/minecraft/textures/{path}.png")))
@@ -199,22 +262,26 @@ def main():
     write_png(pearl_block(), os.path.join(TEX, "block/pearl.png"))
     deep = deep_ice(vanilla("block/packed_ice"))
     write_png(deep, os.path.join(TEX, "block/deep_ice.png"))
-    cache = frozen_cache(deep)
-    write_png(cache, os.path.join(TEX, "block/frozen_cache.png"))
-    for stage in (1, 2, 3):
-        write_png(melting(cache, stage), os.path.join(TEX, f"block/frozen_cache_melt{stage}.png"))
+    # v1.5.1 Lonzi: like the Ice Wisp's shell - see-through ice with the item inside; cracks and thinner ice as it melts
+    ice = vanilla("block/ice")
+    for stage, (alpha, cracks) in enumerate(((190, 0), (170, 4), (150, 9), (125, 16))):
+        name = "frozen_cache" if stage == 0 else f"frozen_cache_melt{stage}"
+        write_png(clear_cache(ice, alpha, cracks, stage), os.path.join(TEX, f"block/{name}.png"))
     write_png(pearl_item(), os.path.join(TEX, "item/pearl.png"))
     write_png(tide_ring_item(), os.path.join(TEX, "item/tide_ring.png"))
     write_item_json("pearl")
     write_item_json("tide_ring")
     ring = tide_ring_item()
-    for charm, color in (("copper", (196, 110, 70)), ("iron", (216, 216, 216)), ("gold", (250, 214, 60)), ("diamond", (90, 236, 226))):
+    write_png(bracelet_entity(None), os.path.join(TEX, "entity/bracelet.png"))
+    for charm, color in (("copper", (196, 110, 70)), ("iron", (150, 160, 170)), ("gold", (250, 204, 40)), ("diamond", (70, 226, 216))):
         write_png(charmed(ring, color), os.path.join(TEX, f"item/tide_ring_{charm}.png"))
+        write_png(bracelet_entity(color), os.path.join(TEX, f"entity/bracelet_{charm}.png"))
     skin, glow = frost_hound(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png")))
     write_png(skin, os.path.join(TEX, "entity/frost_hound.png"))
     write_png(glow, os.path.join(TEX, "entity/frost_hound_glow.png"))
     write_png(silhouette(vanilla("item/totem_of_undying")), os.path.join(TEX, "gui/sprites/container/slot/totem.png"))
     write_png(ring_silhouette(), os.path.join(TEX, "gui/sprites/container/slot/ring.png"))
+    split_colossus_glow()
 
 
 if __name__ == "__main__":

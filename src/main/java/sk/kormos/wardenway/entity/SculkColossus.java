@@ -5,6 +5,9 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 import sk.kormos.wardenway.WardenHeart;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -56,6 +59,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	public static final int CHARGE = 5;
 	public static final int DAZED = 6;
 	public static final int BEAM = 4;
+	public static final int SHRIEK = 7; // v1.5.1: once, at 40 % health - see ColossusShriek
 	// How long each action lasts and when it "lands" - the model's animations use the same numbers.
 	// Lonzi: first 1.3x longer wind-ups (17 / 29 / 78), then 30 % shorter again - the aim lock stays.
 	public static final int ROAR_TICKS = 44;
@@ -67,6 +71,17 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	public static final int BEAM_FIRE_TICK = 55;
 	public static final int CHARGE_WINDUP_TICKS = 14;
 	public static final int DAZED_TICKS = 20;
+	public static final int SHRIEK_TICKS = 60;
+	public static final int SHRIEK_BOOM_TICK = 30;
+	private static final float SHRIEK_AT_HEALTH = 0.4F;
+	// v1.5.1 Lonzi: the roar darkens (5 s), the slam's earthquake makes hungry (10 s) and dizzy (4 s), a charge slows (3 s)
+	private static final int ROAR_DARKNESS_TICKS = 100;
+	private static final int QUAKE_HUNGER_TICKS = 200;
+	private static final int QUAKE_NAUSEA_TICKS = 80;
+	private static final int CHARGE_SLOW_TICKS = 60;
+	// v1.5.1 Lonzi: every 90 s of fighting a few monsters join in; they die with the Colossus (only these, tagged ADD_TAG)
+	private static final int REINFORCE_TICKS = 20 * 90;
+	public static final String ADD_TAG = "wardenheart_colossus_add";
 	private static final int CHARGE_MAX_RUN_TICKS = 45;
 	private static final double CHARGE_SPEED = 0.9;       // blocks per tick, ~4x its walking pace
 	private static final double CHARGE_MIN_DISTANCE = 9.0;
@@ -115,9 +130,12 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private @Nullable Vec3 chargeTarget;
 	private final java.util.Set<java.util.UUID> chargeHit = new java.util.HashSet<>();
 	private @Nullable Vec3 beamAim;
-	private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> CRUSHES =
-			net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, WardenHeart.id("colossus_crushes"));
+	private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> CANNOT_DIG =
+			net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, WardenHeart.id("colossus_cannot_dig"));
 	private int lastAction = IDLE;
+	private boolean shrieked;
+	private int reinforceTimer;
+	private int chargeFloorY;
 	private float lockedYaw; // where it faced when the action started - it doesn't turn during the wind-up
 
 	public SculkColossus(final EntityType<? extends SculkColossus> type, final Level level) {
@@ -184,6 +202,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 		this.lockedYaw = Mth.wrapDegrees((float) (Mth.atan2(toTarget.z, toTarget.x) * Mth.RAD_TO_DEG) - 90.0F); // -180..180, like vanilla yaw
 		this.beamAim = target.getEyePosition();
 		this.chargeTarget = target.position();
+		this.chargeFloorY = this.blockPosition().getY();
 		this.chargeHit.clear();
 		if (isAimLocked()) {
 			holdLockedFacing(); // right away, not a tick later
@@ -223,6 +242,10 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			this.getLookControl().setLookAt(target, HEAD_TURN_SPEED, HEAD_PITCH_SPEED);
 		}
 
+		if (target != null && ++this.reinforceTimer >= REINFORCE_TICKS) {
+			this.reinforceTimer = 0;
+			spawnReinforcements(level, target);
+		}
 		if (getAction() != IDLE) {
 			continueAction(level, target);
 		} else if (target != null) {
@@ -260,7 +283,10 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 
 	private void chooseAction(final Player target) {
 		double distance = this.distanceTo(target);
-		if (this.roarCooldown == 0) {
+		if (!this.shrieked && this.getHealth() <= this.getMaxHealth() * SHRIEK_AT_HEALTH) {
+			startAction(SHRIEK, target);
+			this.shrieked = true;
+		} else if (this.roarCooldown == 0) {
 			startAction(ROAR, target);
 			this.roarCooldown = ROAR_COOLDOWN;
 		} else if (distance < SLAM_RANGE && this.slamCooldown == 0) {
@@ -288,6 +314,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			case PULL -> pullTick(level, tick);
 			case CHARGE -> chargeTick(level, tick);
 			case DAZED -> dazedTick(level, tick);
+			case SHRIEK -> shriekTick(level, tick);
 			default -> beamTick(level, tick, target);
 		};
 		if (tick >= duration) {
@@ -300,6 +327,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private int roarTick(final ServerLevel level, final int tick) {
 		if (tick == 6) {
 			playLoud(level, SoundEvents.WARDEN_ROAR, 0.55F);
+			affectPlayersNear(level, new MobEffectInstance(MobEffects.DARKNESS, ROAR_DARKNESS_TICKS));
 		}
 		if (tick >= 6 && tick <= 30 && tick % 6 == 0) {
 			shakeScreens(level);
@@ -319,6 +347,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 				}
 			}
 			playLoud(level, SoundEvents.WARDEN_ATTACK_IMPACT, 0.5F);
+			affectPlayersNear(level, new MobEffectInstance(MobEffects.HUNGER, QUAKE_HUNGER_TICKS), new MobEffectInstance(MobEffects.NAUSEA, QUAKE_NAUSEA_TICKS));
 			level.sendParticles(ParticleTypes.EXPLOSION, front.x, this.getY() + 0.5, front.z, 6, 2.0, 0.2, 2.0, 0.0);
 			spawnRing(level, front, 5.0, 0.0);
 			shakeScreens(level);
@@ -381,37 +410,174 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 				Vec3 away = victim.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
 				victim.setDeltaMovement(away.x * 1.6 + facing.x * 0.8, 0.7, away.z * 1.6 + facing.z * 0.8);
 				victim.hurtMarked = true;
+				if (victim instanceof Player) {
+					victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, CHARGE_SLOW_TICKS, 1), this);
+				}
 			}
 		}
 		return Integer.MAX_VALUE;
 	}
 
-	// v1.5 Lonzi: the charge leaves a furrow. Only what is in #wardenheart:colossus_crushes (sculk, sculk vein) is touched -
-	// the portal and the blocks of the boss' challenges never are: sculk veins in its way are crushed, the sculk under its feet
-	// turns to cobbled deepslate, unless something stands on it (the challenge shriekers stand on sculk).
+	// v1.5.1 Lonzi: the charge digs a trench one block deep along its path (at the height it started from, so it never digs on
+	// down), and throws what it dug up onto both sides of it. Never touched: hard or unbreakable blocks (#colossus_cannot_dig:
+	// obsidian, bedrock, reinforced deepslate, portals...), anything with a block entity, and the boss' challenge blocks -
+	// neither them nor what they stand on.
 	private void plowFurrow(final ServerLevel level) {
 		AABB box = this.getBoundingBox();
-		int feet = Mth.floor(box.minY + 0.01);
+		int ground = this.chargeFloorY - 1;
+		Vec3 facing = Vec3.directionFromRotation(0.0F, this.lockedYaw);
+		Vec3 side = new Vec3(-facing.z, 0.0, facing.x);
+		double reach = this.getBbWidth() / 2.0 + 1.5;
 		for (int x = Mth.floor(box.minX); x <= Mth.floor(box.maxX - 0.01); x++) {
 			for (int z = Mth.floor(box.minZ); z <= Mth.floor(box.maxZ - 0.01); z++) {
-				for (int y = feet; y <= feet + 2; y++) {
-					BlockPos pos = new BlockPos(x, y, z);
-					BlockState state = level.getBlockState(pos);
-					if (state.is(Blocks.SCULK_VEIN) && state.is(CRUSHES)) {
-						level.destroyBlock(pos, false, this);
-					}
+				BlockPos pos = new BlockPos(x, ground, z);
+				BlockState state = level.getBlockState(pos);
+				if (!canDig(level, pos, state)) {
+					continue;
 				}
-				BlockPos ground = new BlockPos(x, feet - 1, z);
-				BlockState above = level.getBlockState(ground.above());
-				if (level.getBlockState(ground).is(Blocks.SCULK) && level.getBlockState(ground).is(CRUSHES) && (above.isAir() || above.is(Blocks.SCULK_VEIN))) {
-					level.setBlock(ground, Blocks.COBBLED_DEEPSLATE.defaultBlockState(), 3);
-					if (this.random.nextInt(4) == 0) {
-						level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, Blocks.SCULK.defaultBlockState()),
-								x + 0.5, feet + 0.1, z + 0.5, 4, 0.3, 0.05, 0.3, 0.05);
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+				level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, state), x + 0.5, ground + 1.0, z + 0.5, 3, 0.3, 0.1, 0.3, 0.05);
+				if (this.random.nextInt(3) == 0) {
+					double sign = this.random.nextBoolean() ? 1.0 : -1.0;
+					BlockPos pile = BlockPos.containing(this.getX() + side.x * reach * sign + this.random.nextGaussian() * 0.6, ground + 1,
+							this.getZ() + side.z * reach * sign + this.random.nextGaussian() * 0.6);
+					for (int up = 0; up < 3 && !level.getBlockState(pile).canBeReplaced(); up++) {
+						pile = pile.above();
+					}
+					if (level.getBlockState(pile).canBeReplaced() && level.getBlockState(pile.below()).isFaceSturdy(level, pile.below(), net.minecraft.core.Direction.UP)) {
+						level.setBlock(pile, state.getBlock().defaultBlockState(), 3);
 					}
 				}
 			}
 		}
+	}
+
+	private static boolean canDig(final ServerLevel level, final BlockPos pos, final BlockState state) {
+		if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity() || state.is(CANNOT_DIG)) {
+			return false;
+		}
+		float hardness = state.getDestroySpeed(level, pos);
+		if (hardness < 0.0F || hardness >= 30.0F) {
+			return false;
+		}
+		BlockState above = level.getBlockState(pos.above());
+		if (above.is(CANNOT_DIG) || above.hasBlockEntity()) {
+			return false; // the portal's frame and its lanterns stay standing
+		}
+		return !isChallenge(pos) && !isChallenge(pos.above());
+	}
+
+	private static boolean isChallenge(final BlockPos pos) {
+		return sk.kormos.wardenway.block.PocketDimensionBoss.getRemainingPhaseBlocks().contains(pos)
+				|| sk.kormos.wardenway.block.PocketDimensionBoss.isHoeProtected(pos)
+				|| sk.kormos.wardenway.block.PocketDimensionBoss.getShriekerPositions().contains(pos);
+	}
+
+	// v1.5.1: head back, arms up, a long shriek - then a sonic boom shoots straight up and silences every bow around (ColossusShriek).
+	private int shriekTick(final ServerLevel level, final int tick) {
+		if (tick == 0) {
+			playLoud(level, SoundEvents.WARDEN_ROAR, 0.35F);
+		}
+		if (tick % 8 == 0 && tick < SHRIEK_BOOM_TICK) {
+			shakeScreens(level);
+		}
+		if (tick == SHRIEK_BOOM_TICK) {
+			playLoud(level, SoundEvents.WARDEN_SONIC_BOOM, 0.5F);
+			for (int i = 0; i < 14; i++) {
+				level.sendParticles(ParticleTypes.SONIC_BOOM, this.getX(), this.getY() + HEART_HEIGHT + 4.0 + i * 1.6, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+			}
+			shakeScreens(level);
+			for (ServerPlayer player : level.players()) {
+				if (player.distanceToSqr(this) <= TARGET_RANGE * TARGET_RANGE && !player.isSpectator()) {
+					ColossusShriek.lock(player, this.getUUID());
+				}
+			}
+		}
+		return SHRIEK_TICKS;
+	}
+
+	private void affectPlayersNear(final ServerLevel level, final MobEffectInstance... effects) {
+		for (ServerPlayer player : level.players()) {
+			if (player.distanceToSqr(this) <= SHAKE_RANGE * SHAKE_RANGE && !player.isCreative() && !player.isSpectator()) {
+				for (MobEffectInstance effect : effects) {
+					player.addEffect(new MobEffectInstance(effect), this);
+				}
+			}
+		}
+	}
+
+	// A group of monsters around the player: 22 % 2-3 Strays, 22 % 3-4 Spiders, 14 % 1-2 Breezes, 16 % 1-2 Pillagers,
+	// 12 % a Vex, 12 % an Enderman, 2 % a Ravager.
+	private void spawnReinforcements(final ServerLevel level, final Player target) {
+		int roll = this.random.nextInt(100);
+		net.minecraft.world.entity.EntityType<? extends Mob> type;
+		int count;
+		if (roll < 22) {
+			type = net.minecraft.world.entity.EntityTypes.STRAY;
+			count = 2 + this.random.nextInt(2);
+		} else if (roll < 44) {
+			type = net.minecraft.world.entity.EntityTypes.SPIDER;
+			count = 3 + this.random.nextInt(2);
+		} else if (roll < 58) {
+			type = net.minecraft.world.entity.EntityTypes.BREEZE;
+			count = 1 + this.random.nextInt(2);
+		} else if (roll < 74) {
+			type = net.minecraft.world.entity.EntityTypes.PILLAGER;
+			count = 1 + this.random.nextInt(2);
+		} else if (roll < 86) {
+			type = net.minecraft.world.entity.EntityTypes.VEX;
+			count = 1;
+		} else if (roll < 98) {
+			type = net.minecraft.world.entity.EntityTypes.ENDERMAN;
+			count = 1;
+		} else {
+			type = net.minecraft.world.entity.EntityTypes.RAVAGER;
+			count = 1;
+		}
+		for (int i = 0; i < count; i++) {
+			double angle = this.random.nextDouble() * Math.PI * 2.0;
+			double distance = 8.0 + this.random.nextDouble() * 8.0;
+			int x = Mth.floor(target.getX() + Math.cos(angle) * distance);
+			int z = Mth.floor(target.getZ() + Math.sin(angle) * distance);
+			int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+			Mob mob = type.create(level, EntitySpawnReason.REINFORCEMENT);
+			if (mob == null) {
+				continue;
+			}
+			BlockPos at = new BlockPos(x, y, z);
+			mob.snapTo(x + 0.5, y, z + 0.5, this.random.nextFloat() * 360.0F, 0.0F);
+			mob.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.REINFORCEMENT, null);
+			mob.addTag(ADD_TAG);
+			mob.setPersistenceRequired();
+			mob.setTarget(target);
+			level.addFreshEntityWithPassengers(mob);
+			level.sendParticles(ParticleTypes.SCULK_SOUL, x + 0.5, y + 0.5, z + 0.5, 12, 0.4, 0.6, 0.4, 0.03);
+		}
+		level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.SCULK_SHRIEKER_SHRIEK, SoundSource.HOSTILE, 1.0F, 0.6F);
+	}
+
+	// v1.5.1: with the Colossus its reinforcements die, and every bow it silenced works again.
+	@Override
+	public void die(final DamageSource source) {
+		super.die(source);
+		if (this.level() instanceof ServerLevel level) {
+			for (Mob add : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(Mob.class), mob -> mob.entityTags().contains(ADD_TAG) && mob.isAlive())) {
+				add.kill(level);
+			}
+			ColossusShriek.release(level.getServer(), this.getUUID());
+		}
+	}
+
+	@Override
+	protected void addAdditionalSaveData(final net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("Shrieked", this.shrieked);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(final net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		this.shrieked = input.getBooleanOr("Shrieked", false);
 	}
 
 	// A second of standing still, head reeling, after the charge.

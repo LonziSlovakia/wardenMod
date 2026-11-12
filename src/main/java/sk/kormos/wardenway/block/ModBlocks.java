@@ -92,6 +92,7 @@ public class ModBlocks {
 			new FrozenCacheBlock(BlockBehaviour.Properties.of()
 					.setId(ModBlockIds.FROZEN_CACHE)
 					.strength(0.8F)
+					.noOcclusion() // see-through ice, the item inside shows (FrozenCacheRenderer)
 					.friction(0.98F)
 					.sound(SoundType.GLASS)
 					.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));

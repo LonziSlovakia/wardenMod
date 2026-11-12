@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
 import sk.kormos.wardenway.block.FrozenCacheBlockEntity;
 
 /**
- * v1.5: while a Frozen Cache melts, its item slowly comes out of the side the heat is on - the way Suspicious Sand shows
+ * v1.5: the item of a Frozen Cache shows through the ice, slowly turning (v1.5.1); while it melts it slowly comes out of the side the heat is on - the way Suspicious Sand shows
  * its item while you brush it (vanilla BrushableBlockRenderer, which this follows).
  */
 public class FrozenCacheRenderer implements BlockEntityRenderer<FrozenCacheBlockEntity, FrozenCacheRenderState> {
@@ -39,19 +39,31 @@ public class FrozenCacheRenderer implements BlockEntityRenderer<FrozenCacheBlock
 		BlockEntityRenderer.super.extractRenderState(cache, state, partialTicks, cameraPosition, breakProgress);
 		state.face = cache.getFace();
 		state.progress = (float) cache.getMelt() / FrozenCacheBlockEntity.MELT_POINTS;
-		if (cache.getLevel() != null && state.face != null) {
-			state.lightCoords = LightCoordsUtil.getLightCoords(BrightnessGetter.DEFAULT, cache.getLevel(), cache.getBlockState(), cache.getBlockPos().relative(state.face));
+		if (cache.getLevel() != null) {
+			state.spin = (cache.getLevel().getGameTime() + partialTicks) * 1.2F % 360.0F;
+			state.lightCoords = LightCoordsUtil.getLightCoords(BrightnessGetter.DEFAULT, cache.getLevel(), cache.getBlockState(),
+					cache.getBlockPos().relative(state.face != null ? state.face : net.minecraft.core.Direction.UP));
 		}
 		this.itemModelResolver.updateForTopItem(state.itemState, cache.getItem(), ItemDisplayContext.FIXED, cache.getLevel(), null, 0);
 	}
 
 	@Override
 	public void submit(final FrozenCacheRenderState state, final PoseStack poseStack, final SubmitNodeCollector submitNodeCollector, final CameraRenderState camera) {
-		if (state.progress <= 0.0F || state.face == null || state.itemState.isEmpty()) {
+		if (state.itemState.isEmpty()) {
 			return;
 		}
-		// from just under the face (hidden) to half out of it
-		float out = 0.2F + state.progress * 0.45F;
+		if (state.progress <= 0.0F || state.face == null) {
+			// frozen: in the middle of the see-through ice, turning slowly
+			poseStack.pushPose();
+			poseStack.translate(0.5F, 0.42F, 0.5F);
+			poseStack.mulPose(Axis.YP.rotationDegrees(state.spin));
+			poseStack.scale(0.55F, 0.55F, 0.55F);
+			state.itemState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
+			poseStack.popPose();
+			return;
+		}
+		// melting: from the middle out through the side the heat is on, half out at the end
+		float out = state.progress * 0.65F;
 		poseStack.pushPose();
 		poseStack.translate(0.5F + state.face.getStepX() * out, 0.5F + state.face.getStepY() * out, 0.5F + state.face.getStepZ() * out);
 		boolean eastWest = state.face == Direction.EAST || state.face == Direction.WEST;

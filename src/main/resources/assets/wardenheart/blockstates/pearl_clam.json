@@ -1,6 +1,6 @@
 {
   "variants": {
-    "has_pearl=true": [
+    "has_pearl=true,lid=0": [
       {
         "model": "wardenheart:block/pearl_clam_open",
         "y": 0
@@ -18,21 +18,165 @@
         "y": 270
       }
     ],
-    "has_pearl=false": [
+    "has_pearl=true,lid=1": [
       {
-        "model": "wardenheart:block/pearl_clam_closed",
+        "model": "wardenheart:block/pearl_clam_open",
         "y": 0
       },
       {
-        "model": "wardenheart:block/pearl_clam_closed",
+        "model": "wardenheart:block/pearl_clam_open",
         "y": 90
       },
       {
-        "model": "wardenheart:block/pearl_clam_closed",
+        "model": "wardenheart:block/pearl_clam_open",
         "y": 180
       },
       {
-        "model": "wardenheart:block/pearl_clam_closed",
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 270
+      }
+    ],
+    "has_pearl=true,lid=2": [
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 270
+      }
+    ],
+    "has_pearl=true,lid=3": [
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 270
+      }
+    ],
+    "has_pearl=true,lid=4": [
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 270
+      }
+    ],
+    "has_pearl=false,lid=0": [
+      {
+        "model": "wardenheart:block/pearl_clam_lid0",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid0",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid0",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid0",
+        "y": 270
+      }
+    ],
+    "has_pearl=false,lid=1": [
+      {
+        "model": "wardenheart:block/pearl_clam_lid1",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid1",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid1",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid1",
+        "y": 270
+      }
+    ],
+    "has_pearl=false,lid=2": [
+      {
+        "model": "wardenheart:block/pearl_clam_lid2",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid2",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid2",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid2",
+        "y": 270
+      }
+    ],
+    "has_pearl=false,lid=3": [
+      {
+        "model": "wardenheart:block/pearl_clam_lid3",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid3",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid3",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid3",
+        "y": 270
+      }
+    ],
+    "has_pearl=false,lid=4": [
+      {
+        "model": "wardenheart:block/pearl_clam_lid4",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid4",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid4",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_lid4",
         "y": 270
       }
     ]

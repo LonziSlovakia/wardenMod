@@ -331,7 +331,7 @@ public class ModItems {
 	// too (italic gray, same convention as vanilla's own lore text), not just implied by the
 	// durability bar.
 	public static final Item RESONANT_IGNITER =
-			register(ModItemIds.RESONANT_IGNITER, ResonantIgniterItem::new, new Item.Properties()
+			register(ModItemIds.RESONANT_IGNITER, ResonantIgniterItem::new, new Item.Properties().component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
 					.durability(3)
 					.rarity(Rarity.EPIC)
 					.fireResistant()
@@ -364,7 +364,8 @@ public class ModItems {
 
 	// v1.3
 	public static final Item ECHO_PEARL =
-			register(ModItemIds.ECHO_PEARL, EchoPearlItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+			register(ModItemIds.ECHO_PEARL, EchoPearlItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
+					.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 
 	// Honey Bottle + Spore Blossom; brewed into a Thick Potion it makes the Potion of Satiation (ModEffects).
 	// v1.4 Lonzi: drinkable - 3 s of Nausea, 1 hunger shank (2 food) and 2 hearts at once; the bottle stays, like Honey
@@ -377,11 +378,15 @@ public class ModItems {
 
 	// What a thawed Ice Wisp leaves behind: smelts into an Echo Shard, or makes Cloud Boots.
 	public static final Item FROZEN_ECHO_SHARD =
-			register(ModItemIds.FROZEN_ECHO_SHARD, Item::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+			register(ModItemIds.FROZEN_ECHO_SHARD, Item::new, new Item.Properties().rarity(Rarity.UNCOMMON)
+					.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 
 	// Double jump (CloudJump), and piglins take them for gold.
 	// v1.5: from a Pearl Clam on the ocean floor; 4 Dried Kelp around it make a Tide Ring (worn in the ring slot, see Accessories).
-	public static final Item PEARL = register(ModItemIds.PEARL, Item::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+	// v1.5.1 Lonzi: the shimmer of enchantment on Pearl, Echo Pearl, Frozen Echo Shard and Resonant Igniter (not on the Builder's Wand -
+	// on a tool it would look like an enchantment it doesn't have).
+	public static final Item PEARL = register(ModItemIds.PEARL, Item::new, new Item.Properties().rarity(Rarity.UNCOMMON)
+			.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 	public static final Item TIDE_RING = register(ModItemIds.TIDE_RING, Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item PEARL_CLAM =
 			register(ModItemIds.PEARL_CLAM, properties -> new BlockItem(ModBlocks.PEARL_CLAM, properties), new Item.Properties());

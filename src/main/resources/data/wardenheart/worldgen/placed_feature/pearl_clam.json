@@ -3,7 +3,7 @@
   "placement": [
     {
       "type": "minecraft:rarity_filter",
-      "chance": 3
+      "chance": 12
     },
     {
       "type": "minecraft:in_square"
@@ -15,7 +15,7 @@
     {
       "type": "minecraft:surface_relative_threshold_filter",
       "heightmap": "WORLD_SURFACE_WG",
-      "max_inclusive": -8
+      "max_inclusive": -20
     },
     {
       "type": "minecraft:block_predicate_filter",
@@ -32,6 +32,7 @@
               "Name": "wardenheart:pearl_clam",
               "Properties": {
                 "has_pearl": "true",
+          "lid": "4",
                 "waterlogged": "true"
               }
             }
