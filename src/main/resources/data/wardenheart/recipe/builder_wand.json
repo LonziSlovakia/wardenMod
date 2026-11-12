@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "T": "minecraft:torchflower",
+    "P": "minecraft:pitcher_plant",
+    "S": "minecraft:torchflower_seeds",
+    "R": "minecraft:rabbit_foot",
+    "F": "wardenheart:staff"
+  },
+  "pattern": [
+    " TP",
+    "SRT",
+    "FS "
+  ],
+  "result": {
+    "id": "wardenheart:builder_wand"
+  }
+}

@@ -1,6 +1,10 @@
 {
   "values": [
     "minecraft:reinforced_deepslate",
-    "wardenheart:siphoning_table"
+    "wardenheart:siphoning_table",
+    "wardenheart:rosite_ore",
+    "wardenheart:pearl_clam",
+    "wardenheart:deep_ice",
+    "wardenheart:frozen_cache"
   ]
 }

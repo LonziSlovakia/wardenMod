@@ -1,0 +1,270 @@
+package sk.kormos.wardenway.item;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
+import net.minecraft.world.level.block.entity.PotDecorations;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Sherd shrines: a Decorated Pot with the SAME sherd on all 4 sides works as a mini beacon. The block
+ * right under each pot sets that pot's tier (Lonzi's table, see ShrineTier). Colored orbs (custom
+ * particle ModParticles.SHRINE_ORB, color per effect) rise around and above an active pot.
+ * No new block: pots are moved with vanilla rules (empty hand or Silk Touch keeps the pot whole).
+ *
+ * Polls around each player instead of ticking pots - vanilla pots have no ticker.
+ */
+public class SherdShrines {
+	private static final int BASE_RADIUS = 12;
+	private static final int WIDE_RADIUS = 24;
+	private static final int CHUNK_RADIUS = 2; // covers WIDE_RADIUS from anywhere inside the player's chunk
+	private static final int PARTICLE_TICKS = 10;
+	private static final int EFFECT_TICKS = 80;
+	// Longer than EFFECT_TICKS and above 200, otherwise Night Vision flickers (vanilla warning flash).
+	private static final int EFFECT_DURATION = 260;
+
+	private static final int ORBS_BASE = 4;
+	private static final int ORBS_PER_TIER = 2;
+	private static final double ORB_RING_MIN = 0.45;
+	private static final double ORB_RING_MAX = 1.5;
+	private static final int RING_DOT_DIVISOR = 1;
+	private static final int RING_SEARCH_UP = 3;
+	private static final int RING_SEARCH_DOWN = 6;
+
+	private enum Strength { WEAK, STRONG, FULL }
+
+	// The block under the pot. Each pot checks only its own block.
+	private enum ShrineTier {
+		PLAIN(BASE_RADIUS, Strength.WEAK),
+		METAL(WIDE_RADIUS, Strength.WEAK),
+		GOLD(BASE_RADIUS, Strength.STRONG),
+		GEM(WIDE_RADIUS, Strength.STRONG),
+		NETHERITE(WIDE_RADIUS, Strength.FULL);
+
+		private final int radius;
+		private final Strength strength;
+
+		ShrineTier(final int radius, final Strength strength) {
+			this.radius = radius;
+			this.strength = strength;
+		}
+
+		private static ShrineTier under(final BlockState base) {
+			if (base.is(Blocks.NETHERITE_BLOCK)) {
+				return NETHERITE;
+			} else if (base.is(Blocks.DIAMOND_BLOCK) || base.is(Blocks.EMERALD_BLOCK)) {
+				return GEM;
+			} else if (base.is(Blocks.GOLD_BLOCK)) {
+				return GOLD;
+			} else if (base.is(Blocks.IRON_BLOCK) || base.is(Blocks.COAL_BLOCK) || base.is(BlockTags.COPPER)) {
+				return METAL; // the tag = every oxidation stage, a shrine must not weaken as its copper ages
+			}
+			return PLAIN;
+		}
+	}
+
+	// strong / full = amplifier at those strengths (0 = level I). Both 0: an effect with only one level.
+	private record ShrineEffect(Holder<MobEffect> effect, int strong, int full, int color) {
+		private boolean isSingleLevel() {
+			return this.full == 0;
+		}
+
+		private int amplifier(final ShrineTier tier) {
+			return switch (tier.strength) {
+				case WEAK -> 0;
+				case STRONG -> this.strong;
+				case FULL -> this.full;
+			};
+		}
+
+		// One-level effects can't get stronger, so Gold shouldn't be a step down from Iron for them.
+		private int radius(final ShrineTier tier) {
+			return this.isSingleLevel() && tier != ShrineTier.PLAIN ? WIDE_RADIUS : tier.radius;
+		}
+	}
+
+	private static final ShrineEffect WATER_BREATHING = new ShrineEffect(MobEffects.WATER_BREATHING, 0, 0, 0x3FA9F5);
+	private static final ShrineEffect SPEED = new ShrineEffect(MobEffects.SPEED, 1, 2, 0x9CE8FF);
+	private static final ShrineEffect JUMP_BOOST = new ShrineEffect(MobEffects.JUMP_BOOST, 1, 2, 0x7CFF6B);
+	private static final ShrineEffect STRENGTH = new ShrineEffect(MobEffects.STRENGTH, 1, 2, 0xE8392F);
+	private static final ShrineEffect ABSORPTION = new ShrineEffect(MobEffects.ABSORPTION, 1, 3, 0xFFC83D);
+	private static final ShrineEffect FIRE_RESISTANCE = new ShrineEffect(MobEffects.FIRE_RESISTANCE, 0, 0, 0xFF8A1F);
+	private static final ShrineEffect NIGHT_VISION = new ShrineEffect(MobEffects.NIGHT_VISION, 0, 0, 0x7F6BFF);
+	private static final ShrineEffect DOLPHINS_GRACE = new ShrineEffect(MobEffects.DOLPHINS_GRACE, 0, 0, 0x2FE0C8);
+	private static final ShrineEffect HERO = new ShrineEffect(MobEffects.HERO_OF_THE_VILLAGE, 1, 4, 0x6BE36B);
+	private static final ShrineEffect SLOW_FALLING = new ShrineEffect(MobEffects.SLOW_FALLING, 0, 0, 0xF4F4E8);
+	private static final ShrineEffect REGENERATION = new ShrineEffect(MobEffects.REGENERATION, 1, 2, 0xFF7AB6);
+	private static final ShrineEffect HEALTH_BOOST = new ShrineEffect(MobEffects.HEALTH_BOOST, 1, 3, 0xFF3D7A);
+	private static final ShrineEffect HASTE = new ShrineEffect(MobEffects.HASTE, 1, 2, 0xFFE45C);
+	private static final ShrineEffect INVISIBILITY = new ShrineEffect(MobEffects.INVISIBILITY, 0, 0, 0xC9CFDA);
+	private static final ShrineEffect LUCK = new ShrineEffect(MobEffects.LUCK, 1, 2, 0x4FD66A);
+	private static final ShrineEffect SATURATION = new ShrineEffect(MobEffects.SATURATION, 0, 0, 0xE3A857);
+	private static final ShrineEffect RESISTANCE = new ShrineEffect(MobEffects.RESISTANCE, 1, 2, 0x8A93A6);
+
+	private static final Map<Item, ShrineEffect> SHRINE_EFFECTS = Map.ofEntries(
+			Map.entry(Items.ANGLER_POTTERY_SHERD, WATER_BREATHING),
+			Map.entry(Items.ARCHER_POTTERY_SHERD, SPEED),
+			Map.entry(Items.ARMS_UP_POTTERY_SHERD, JUMP_BOOST),
+			Map.entry(Items.BLADE_POTTERY_SHERD, STRENGTH),
+			Map.entry(Items.BREWER_POTTERY_SHERD, ABSORPTION),
+			Map.entry(Items.BURN_POTTERY_SHERD, FIRE_RESISTANCE),
+			Map.entry(Items.DANGER_POTTERY_SHERD, NIGHT_VISION),
+			Map.entry(Items.EXPLORER_POTTERY_SHERD, SPEED),
+			Map.entry(Items.FLOW_POTTERY_SHERD, DOLPHINS_GRACE),
+			Map.entry(Items.FRIEND_POTTERY_SHERD, HERO),
+			Map.entry(Items.GUSTER_POTTERY_SHERD, SLOW_FALLING),
+			Map.entry(Items.HEART_POTTERY_SHERD, REGENERATION),
+			Map.entry(Items.HEARTBREAK_POTTERY_SHERD, HEALTH_BOOST),
+			Map.entry(Items.HOWL_POTTERY_SHERD, STRENGTH),
+			Map.entry(Items.MINER_POTTERY_SHERD, HASTE),
+			Map.entry(Items.MOURNER_POTTERY_SHERD, INVISIBILITY),
+			Map.entry(Items.PLENTY_POTTERY_SHERD, LUCK),
+			Map.entry(Items.PRIZE_POTTERY_SHERD, LUCK),
+			Map.entry(Items.SCRAPE_POTTERY_SHERD, HASTE),
+			Map.entry(Items.SHEAF_POTTERY_SHERD, SATURATION),
+			Map.entry(Items.SHELTER_POTTERY_SHERD, RESISTANCE),
+			Map.entry(Items.SKULL_POTTERY_SHERD, STRENGTH),
+			Map.entry(Items.SNORT_POTTERY_SHERD, SPEED));
+
+	private SherdShrines() {
+	}
+
+	public static void register() {
+		ServerTickEvents.END_SERVER_TICK.register(SherdShrines::tick);
+	}
+
+	private static void tick(final MinecraftServer server) {
+		if (server.getTickCount() % PARTICLE_TICKS != 0) {
+			return;
+		}
+
+		boolean giveEffects = server.getTickCount() % EFFECT_TICKS == 0;
+		Set<GlobalPos> shown = new HashSet<>(); // two players at one pot must not double its particles
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (!player.isSpectator()) {
+				visitNearbyShrines(player, giveEffects, shown);
+			}
+		}
+	}
+
+	private static void visitNearbyShrines(final ServerPlayer player, final boolean giveEffects, final Set<GlobalPos> shown) {
+		ServerLevel level = player.level();
+		ChunkPos center = player.chunkPosition();
+		for (int dx = -CHUNK_RADIUS; dx <= CHUNK_RADIUS; dx++) {
+			for (int dz = -CHUNK_RADIUS; dz <= CHUNK_RADIUS; dz++) {
+				LevelChunk chunk = level.getChunkSource().getChunkNow(center.x() + dx, center.z() + dz);
+				if (chunk != null) {
+					visitChunkShrines(level, player, chunk, giveEffects, shown);
+				}
+			}
+		}
+	}
+
+	private static void visitChunkShrines(final ServerLevel level, final ServerPlayer player, final LevelChunk chunk,
+			final boolean giveEffects, final Set<GlobalPos> shown) {
+		for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+			if (blockEntity instanceof DecoratedPotBlockEntity pot) {
+				shrineEffect(pot.getDecorations()).ifPresent(effect -> visitShrine(level, player, pot.getBlockPos(), effect, giveEffects, shown));
+			}
+		}
+	}
+
+	private static void visitShrine(final ServerLevel level, final ServerPlayer player, final BlockPos pot, final ShrineEffect effect,
+			final boolean giveEffects, final Set<GlobalPos> shown) {
+		ShrineTier tier = ShrineTier.under(level.getBlockState(pot.below()));
+		if (shown.add(GlobalPos.of(level.dimension(), pot))) {
+			spawnOrbs(level, pot, effect, tier);
+			spawnReachLine(level, pot, effect, effect.radius(tier));
+		}
+		if (giveEffects && isInRange(player, pot, effect.radius(tier))) {
+			player.addEffect(new MobEffectInstance(effect.effect(), EFFECT_DURATION, effect.amplifier(tier), true, false, true));
+		}
+	}
+
+	private static boolean isInRange(final ServerPlayer player, final BlockPos pos, final int radius) {
+		Vec3 center = Vec3.atCenterOf(pos); // a cube around the pot, not a sphere (Lonzi)
+		return Math.abs(player.getX() - center.x) <= radius && Math.abs(player.getY() - center.y) <= radius
+				&& Math.abs(player.getZ() - center.z) <= radius;
+	}
+
+	// The effect of a pot with 4 identical sherds, empty for anything else (bricks, mixed sherds).
+	private static Optional<ShrineEffect> shrineEffect(final PotDecorations decorations) {
+		Optional<Item> sherd = decorations.front();
+		boolean allSame = sherd.isPresent() && sherd.equals(decorations.back())
+				&& sherd.equals(decorations.left()) && sherd.equals(decorations.right());
+		return allSame ? Optional.ofNullable(SHRINE_EFFECTS.get(sherd.get())) : Optional.empty();
+	}
+
+	// A faint dashed square on the ground where the effect ends, in the effect's color. Random points on
+	// its edge each round, so it shimmers instead of being a hard line.
+	private static void spawnReachLine(final ServerLevel level, final BlockPos pot, final ShrineEffect effect, final int radius) {
+		RandomSource random = level.getRandom();
+		ColorParticleOption dot = ColorParticleOption.create(ModParticles.SHRINE_ORB, effect.color());
+		int dots = radius * 4 / 3 / RING_DOT_DIVISOR;
+		for (int i = 0; i < dots; i++) {
+			double along = (random.nextDouble() * 2.0 - 1.0) * radius;
+			int side = random.nextInt(4);
+			double x = pot.getX() + 0.5 + (side == 0 ? -radius : side == 1 ? radius : along);
+			double z = pot.getZ() + 0.5 + (side == 2 ? -radius : side == 3 ? radius : along);
+			findGround(level, (int) Math.floor(x), pot.getY(), (int) Math.floor(z))
+					.ifPresent(y -> level.sendParticles(dot, x, y + 0.08, z, 0, 0.0, 0.0, 0.0, 1.0));
+		}
+	}
+
+	// The floor near the pot's height: a solid block with air above, so the line follows the room it is in.
+	private static Optional<Integer> findGround(final ServerLevel level, final int x, final int potY, final int z) {
+		if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+			return Optional.empty();
+		}
+
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, potY + RING_SEARCH_UP, z);
+		for (int y = potY + RING_SEARCH_UP; y >= potY - RING_SEARCH_DOWN; y--) {
+			pos.setY(y);
+			if (level.getBlockState(pos).isAir() && level.getBlockState(pos.below()).isSolid()) {
+				return Optional.of(y);
+			}
+		}
+		return Optional.empty();
+	}
+
+	// Orbs start in a ring around the pot and on top of it and drift upward; better tiers = more orbs.
+	private static void spawnOrbs(final ServerLevel level, final BlockPos pot, final ShrineEffect effect, final ShrineTier tier) {
+		RandomSource random = level.getRandom();
+		ColorParticleOption orb = ColorParticleOption.create(ModParticles.SHRINE_ORB, effect.color());
+		int count = ORBS_BASE + ORBS_PER_TIER * tier.ordinal();
+		for (int i = 0; i < count; i++) {
+			boolean onTop = i % 3 == 0;
+			double angle = random.nextDouble() * Math.PI * 2.0;
+			double distance = onTop ? random.nextDouble() * 0.3 : ORB_RING_MIN + random.nextDouble() * (ORB_RING_MAX - ORB_RING_MIN);
+			double x = pot.getX() + 0.5 + Math.cos(angle) * distance;
+			double y = pot.getY() + (onTop ? 1.1 : random.nextDouble() * 0.8);
+			double z = pot.getZ() + 0.5 + Math.sin(angle) * distance;
+			// Count 0 = the three "offsets" are this particle's exact velocity, not a random spread.
+			level.sendParticles(orb, x, y, z, 0, 0.0, 0.03 + random.nextDouble() * 0.025, 0.0, 1.0);
+		}
+	}
+}

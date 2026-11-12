@@ -2,19 +2,26 @@ package sk.kormos.wardenway.item;
 
 import java.util.List;
 
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Codec;
 
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.WrittenBookContent;
 
 import sk.kormos.wardenway.WardenHeart;
@@ -40,6 +47,7 @@ import sk.kormos.wardenway.WardenHeart;
  */
 public class GuideBook {
 	private static final String TITLE = "WardenHeart Guide";
+	private static final String PRO_TITLE = "WardenHeart Pro Guide";
 	private static final String AUTHOR = "Lonzi & Claude";
 
 	// v1.0 flag, still registered so old player data loads cleanly - no longer read.
@@ -47,8 +55,8 @@ public class GuideBook {
 			AttachmentRegistry.createPersistent(WardenHeart.id("received_guide_book"), Codec.BOOL);
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
-	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home.
-	private static final int BOOK_VERSION = 3;
+	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
+	private static final int BOOK_VERSION = 13;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -65,6 +73,23 @@ public class GuideBook {
 	private static final String SIPHONING_TABLE = "\uE007";
 	private static final String WARDEN_GEAR = "\uE008";
 	private static final String WARDEN_BOW = "\uE009";
+	private static final String WARDEN_HORN = "\uE00A";
+	private static final String TUFF_MASON = "\uE00B";
+	private static final String MASON_PLAN = "\uE00C";
+	private static final String SCULK_WISP = "\uE00D";
+	private static final String STAFF = "\uE00E";
+	private static final String BUILDER_WAND = "\uE00F";
+	private static final String SCULK_DIGESTER = "\uE010";
+	private static final String ECHO_PEARL = "\uE011";
+	private static final String SPORE_HONEY = "\uE012";
+	private static final String CLOUD_BOOTS = "\uE013";
+	private static final String PLATE_COVER = "\uE040";
+	private static final String PLATE_CHAPTER_1 = "\uE041";
+	private static final String PLATE_CHAPTER_2 = "\uE042";
+	private static final String PLATE_CHAPTER_3 = "\uE043";
+	private static final String PLATE_CHAPTER_4 = "\uE044";
+	private static final String PLATE_CHAPTER_5 = "\uE045";
+	private static final int HEADING_COLOR = 0x0B6E7A;
 	private static final int GRID_LINES = 7;    // 3x3 picture = 54 px = 6 text lines of 9 px, +1 gap
 	private static final int SMITHING_LINES = 3; // one row of slots = 18 px = 2 lines, +1 gap
 
@@ -72,6 +97,11 @@ public class GuideBook {
 	}
 
 	public static void register() {
+		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(
+				Commands.literal("wardenbook").executes(GuideBook::giveNewCopy)));
+		// requires(...) hides the command from everyone without the permission - it isn't even suggested to them.
+		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(
+				Commands.literal("wardenprobook").requires(GuideBook::isAdmin).executes(GuideBook::giveProCopy)));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ServerPlayer player = handler.player;
 			Integer received = player.getAttached(GUIDE_BOOK_VERSION);
@@ -84,50 +114,138 @@ public class GuideBook {
 		});
 	}
 
+	// Who may see /wardenprobook. Permission levels alone aren't enough: in singleplayer with cheats and on LAN
+	// with "allow commands" every player gets OWNER. So in an integrated world only the host counts,
+	// on a dedicated server ops of level 4 (and the console).
+	private static boolean isAdmin(final CommandSourceStack source) {
+		if (!Commands.hasPermission(Commands.LEVEL_OWNERS).test(source)) {
+			return false;
+		}
+		ServerPlayer player = source.getPlayer();
+		return player == null || !source.getServer().isSingleplayer() || source.getServer().isSingleplayerOwner(player.nameAndId());
+	}
+
+	// /wardenbook: open to everyone, a lost guide shouldn't need cheats.
+	private static int giveNewCopy(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		return give(context, createBookStack(), "commands.wardenheart.wardenbook");
+	}
+
+	private static int giveProCopy(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		return give(context, createProBookStack(), "commands.wardenheart.wardenprobook");
+	}
+
+	private static int give(final CommandContext<CommandSourceStack> context, final ItemStack book, final String message) throws CommandSyntaxException {
+		ServerPlayer player = context.getSource().getPlayerOrException();
+		if (!player.getInventory().add(book)) {
+			player.drop(book, false);
+		}
+		context.getSource().sendSuccess(() -> Component.translatable(message), false);
+		return 1;
+	}
+
 	public static ItemStack createBookStack() {
+		return createBook(TITLE, pages());
+	}
+
+	// The admin's book: everything the normal guide leaves out on purpose.
+	public static ItemStack createProBookStack() {
+		return createBook(PRO_TITLE, proPages());
+	}
+
+	private static ItemStack createBook(final String title, final List<Component> content) {
 		ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
-		List<Filterable<Component>> pages = pages().stream()
+		List<Filterable<Component>> pages = content.stream()
 				.map(Filterable::passThrough)
 				.toList();
-		stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(TITLE), AUTHOR, 0, pages, true));
+		stack.set(DataComponents.RARITY, Rarity.EPIC);
+		stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(title), AUTHOR, 0, pages, true));
 		return stack;
 	}
 
-	private static Component text(final String text) {
-		return Component.literal(text);
+	public static List<Component> proPages() {
+		return List.of(
+				text("**WardenHeart Pro Guide**\n\nThe secrets the normal guide only hints at.\n\nOnly the world's host (or a level 4 op on a server) can use /wardenprobook - nobody else even sees it."),
+				text("**Double Claw**\nDrop two Claws on the ground, less than 2 blocks apart. After a moment they fuse into a Double Claw.\n\n450 % reach in one hand - the other hand stays free. In no creative tab."),
+				text("**Two Claws**\nOne Claw gives 300 % reach. A Claw in each hand gives 600 %: 27 blocks to build and break, 18 to hit mobs."),
+				text("**Rosite**\nPink ore, 1-3 blocks under the surface of the Sculk Realm, very rare. A Sculk Wisp points at it like at any ore.\n\nIn the Realm: /locate structure wardenheart:rosite_vein"),
+				text("Only a Netherite or Warden Pickaxe mines it.\n\nPut Rosite and a sword, tool, spear or bow on an anvil (5 levels, once per item): +10 damage, attack speed halved, and the name turns blue.\n\nA bow's arrows hit a second time for 10."),
+				text("**Disc 5**\nMusic Disc 5 in a jukebox fills the disc slot with a blue bar. After two Minecraft days it pays out an Ender Pearl and Blaze Powder, then starts again.\n\nThe normal guide hints at it on one odd page."),
+				text("**Commands**\n/wardenbook - a new normal guide (anyone)\n/wardenprobook - this book\n/wardenheart killstray - removes stray Wardens"),
+				text("/summon wardenheart:ice_wisp\n\n/give wardenheart:double_claw, rosite, rosite_ore - none are in a creative tab."),
+				text("**Wishing Witch**\n/summon wardenheart:wish_witch\n\nIn half of all swamp huts. She asks for one random item; each player gets one wish ever, and each witch grants only one - then the stone on her hat goes out."),
+				text("**Ice Wisp**\nIn 1 of 5 igloos (40 % of igloo basements), frozen in a block of ice in the basement. Light 3 campfires within 4 blocks: it melts in 3 phases of 50 s, flies to you, laughs and leaves a Frozen Echo Shard (smelt = Echo Shard)."),
+				text("**Frozen Cache**\nIn creative, right-click one with any item: that item is frozen inside instead of the loot.\n\nLoot: 30 % shipwreck map, 20 % emeralds, 10 % diamonds, 10 % lapis, 20 % ice & snow, 5 % goat horn, 3 % Frozen Echo Shard, 2 % Warden Heart."),
+				text("**Sentinels**\nn of them within 25 blocks: each strikes n^0.25 times less often and weaker, a crowd hits like the square root of n.\n\n**Colossus' charge**\nLeaves a furrow - only sculk and sculk veins, never the portal or the challenges."),
+				text("Cloud Boots: second jump 1.02 (6 blocks), no fall damage until you land.\n\n**Colossus**\nRarely it charges: mouth open, straight at where you stood. Afterwards it is dazed for a second."),
+				text("Never Nether Star, Warden Skull or Warden Heart.\n\n**Villagers**\nCartographer (novice): Mason's Plan. Expert cleric: 15 % Netherite Scrap. Master mason: 5 % Tuff Mason. Master leatherworker: 50 % Sponge."));
 	}
 
-	// Title, the recipe picture (white color = the picture's own colors; book text is black and would
-	// tint it black), empty lines the picture covers, then a short legend.
+	// Plain text; **like this** makes a colored bold heading.
+	private static Component text(final String text) {
+		MutableComponent page = Component.empty();
+		String[] parts = text.split("\\*\\*");
+		for (int i = 0; i < parts.length; i++) {
+			page.append(i % 2 == 1 ? heading(parts[i]) : Component.literal(parts[i]));
+		}
+		return page;
+	}
+
+	private static Component heading(final String text) {
+		return Component.literal(text).withStyle(style -> style.withBold(true).withColor(HEADING_COLOR));
+	}
+
+	// White color = the picture's own colors; book text is black and would tint it black.
+	private static Component picture(final String glyph) {
+		return Component.literal(glyph).withStyle(style -> style.withFont(RECIPE_FONT).withColor(0xFFFFFF));
+	}
+
+	// A whole page that is one decorative picture (title page of a chapter).
+	private static Component plate(final String glyph) {
+		return picture(glyph);
+	}
+
+	// Title, the recipe picture, empty lines the picture covers, then a short legend.
 	private static Component recipe(final String title, final String glyph, final int pictureLines, final String legend) {
-		return Component.literal(title + "\n\n")
-				.append(Component.literal(glyph).withStyle(style -> style.withFont(RECIPE_FONT).withColor(0xFFFFFF)))
+		return Component.empty().append(heading(title)).append("\n\n")
+				.append(picture(glyph))
 				.append(Component.literal("\n".repeat(pictureLines) + legend));
 	}
 
 	private static List<Component> pages() {
 		return List.of(
 			// --- Cover ---
-			text("WardenHeart\n\nA guide to everything this world adds - written so you can read only as far as you like. Each chapter reveals more than the last; nothing here is required reading.\n\nCh.1 Special Items\nCh.2 What You'll Need\nCh.3 The Rare Stuff\nCh.4 Every Recipe\nCh.5 What It All Does"),
+			plate(PLATE_COVER),
+			text("A guide to everything this world adds - written so you can read only as far as you like. Each chapter reveals more than the last; nothing here is required reading.\n\nCh.1 Special Items\nCh.2 What You'll Need\nCh.3 The Rare Stuff\nCh.4 Every Recipe\nCh.5 What It All Does"),
 
 			// --- Chapter 1: names only ---
-			text("Chapter 1\nSpecial Items\n\nJust the names - what each one does comes later.\n\nWarden Heart\nWarden Upgrade Smithing Template\nWarden Pickaxe\nWarden Axe\nWarden Sword\nWarden Shovel"),
+			plate(PLATE_CHAPTER_1),
+			text("Just the names - what each one does comes later.\n\nWarden Heart\nWarden Upgrade Smithing Template\nWarden Pickaxe\nWarden Axe\nWarden Sword\nWarden Shovel"),
 			text("Warden Hoe\nWarden Bow\nWarden Spear\nWarden Helmet\nWarden Chestplate\nWarden Leggings\nWarden Boots\nEcho Shears\nClaw"),
-			text("Void Shard\nAncient Flint\nResonant Igniter\nWarden Skull\nSiphoning Table\n\nThat's all twenty. On to what you'll need to get them."),
+			text("Void Shard\nAncient Flint\nResonant Igniter\nWarden Skull\nSiphoning Table\nBuilder's Wand\nWarden Horn\nTuff Mason\nMason's Plan\nSculk Wisp\nStaff\nSculk Digester"),
+			text("Echo Pearl\nSpore Honey\nPotion of Satiation\nFrozen Echo Shard\nCloud Boots\nPearl\nTide Ring\nFrozen Cache\n\nThat's all of them."),
 
 			// --- Chapter 2: raw ingredients, no amounts/recipes ---
-			text("Chapter 2\nWhat You'll Need\n\nJust the ingredients - not amounts, not recipes. Keep an eye out for these while you explore and you'll be ready when the time comes.\n\nBone\nResin Clump\nEcho Shard\nNether Star"),
+			plate(PLATE_CHAPTER_2),
+			text("Just the ingredients - not amounts, not recipes. Keep an eye out for these while you explore and you'll be ready when the time comes.\n\nBone\nResin Clump\nEcho Shard\nNether Star"),
 			text("Reinforced Deepslate\nHeavy Core\nPhantom Membrane\nPrismarine Shard\nPrismarine Crystals\nPrismarine (the block)\nBreeze Rod\nIron Ingot"),
 			text("Bookshelf\nSponge\nNetherite tools & armor, plus a plain Bow\n\nAnd a few things you make along the way become ingredients themselves - Warden Heart, Void Shard, Ancient Flint, and the Template."),
+			text("Goat Horn\nTuff\nCopper Block\nCreaking Heart\nPaper\nGolden Carrot\nCopper Axe\nDiamond Hoe\nSulfur\nNetherite Pickaxe"),
+			text("Diamonds, an Emerald\nTorchflower & its Seeds\nPitcher Plant\nRabbit's Foot\nSculk\nCopper Nugget\nSculk Catalyst\nSculk Sensor"),
+			text("Ender Pearl\nHoney Bottle\nSpore Blossom\nThick Potion\nRedstone\nGold Ingot\nFeather\nLeather Boots\nCampfires\nDried Kelp Block\nString, Nuggets"),
 
 			// --- Chapter 3: non-craftable items, where they come from ---
-			text("Chapter 3\nThe Rare Stuff\n\nFour things in this mod can't be crafted from scratch. Here's where each one actually comes from."),
-			text("Void Shard\nEnd City. Check the ship's item frame - it replaced what used to sit there.\n\nWarden Heart\nWardens drop it - not guaranteed every kill, so don't count on exactly one per fight."),
+			plate(PLATE_CHAPTER_3),
+			text("Seven things in this mod can't be crafted from scratch. Here's where each one actually comes from."),
+			text("**Void Shard**\nEnd City. Check the ship's item frame - it replaced what used to sit there.\n\n**Warden Heart**\nWardens drop it - not guaranteed every kill, so don't count on exactly one per fight."),
 			text("Warden Upgrade Smithing Template\nA rare find in Ancient City chests. Once you have a single one, you can craft more copies of it yourself - see Chapter 4."),
-			text("Warden Skull\nA guaranteed trophy from a certain boss fight, reached through a portal you'll need to build deep inside an Ancient City. More on that in Chapter 5."),
+			text("**Warden Skull**\nA guaranteed trophy from a certain boss fight, reached through a portal you'll need to build deep inside an Ancient City. More on that in Chapter 5."),
+			text("**Frozen Echo Shard**\nSome igloos hide a basement, and in a few of those something sleeps frozen in a block of ice. Bring fire - Chapter 5 tells you how much."),
+			text("**Pearl**\nOn the floor of the deeper oceans - not the warm ones with coral - a small light glows in the dark: a clam, a little open. Right-click it and it gives you its Pearl. It grows a new one in about a day."),
+			text("**Frozen Cache**\nNow and then the top of an iceberg or an icy peak hides a patch of darker ice. Dig along it: in its middle something is frozen. Often a map to a shipwreck, sometimes much better."),
 
 			// --- Chapter 4: every recipe ---
-			text("Chapter 4\nEvery Recipe\n\nExact patterns and ingredients, item by item - drawn the way the crafting table shows them."),
+			plate(PLATE_CHAPTER_4),
+			text("Exact patterns and ingredients, item by item - drawn the way the crafting table shows them."),
 			recipe("Claw", CLAW, GRID_LINES, "Bones + Resin Clump"),
 			recipe("Echo Shears", ECHO_SHEARS, GRID_LINES, "2 Echo Shards, diagonal"),
 			recipe("Ancient Flint", ANCIENT_FLINT, GRID_LINES, "Void Shard + 4 Echo Shards, any order"),
@@ -136,39 +254,88 @@ public class GuideBook {
 			recipe("Elytra", ELYTRA, GRID_LINES, "Phantom Membranes, Bones, Heavy Core"),
 			recipe("Trident", TRIDENT, GRID_LINES, "Prismarine Shard & Crystals, Breeze Rods"),
 			recipe("Siphoning Table", SIPHONING_TABLE, GRID_LINES, "Prismarine, Iron Ingot, Bookshelf"),
-			recipe("Warden Gear (smithing)", WARDEN_GEAR, SMITHING_LINES,
+			recipe("Warden Gear", WARDEN_GEAR, SMITHING_LINES,
 					"Template + the matching Netherite piece + Warden Heart.\n\nWorks on: Pickaxe, Axe, Sword, Shovel, Hoe, Helmet, Chestplate, Leggings, Boots, Spear."),
 			recipe("Warden Bow (smithing)", WARDEN_BOW, SMITHING_LINES,
 					"The one exception - starts from a plain vanilla Bow, not a netherite one. Same Template + Warden Heart otherwise."),
+			recipe("Warden Horn", WARDEN_HORN, GRID_LINES, "Goat Horn, Warden Heart, Echo Shard"),
+			recipe("Tuff Mason", TUFF_MASON, GRID_LINES, "Tuff, Copper Block, Creaking Heart"),
+			recipe("Mason's Plan", MASON_PLAN, GRID_LINES, "Paper + Tuff"),
+			recipe("Sculk Wisp", SCULK_WISP, GRID_LINES, "Warden Heart + Echo Shard"),
+			recipe("Staff", STAFF, GRID_LINES, "Diamonds, Emerald, Stick"),
+			recipe("Builder's Wand", BUILDER_WAND, GRID_LINES, "Staff, Torchflowers & Seeds, Pitcher Plant, Rabbit's Foot"),
+			recipe("Sculk Digester", SCULK_DIGESTER, GRID_LINES, "Sculk + Copper Nugget"),
+			recipe("Echo Pearl", ECHO_PEARL, GRID_LINES, "Ender Pearl + Echo Shard"),
+			recipe("Spore Honey", SPORE_HONEY, GRID_LINES, "Honey Bottle + Spore Blossom"),
+			recipe("Cloud Boots", CLOUD_BOOTS, GRID_LINES, "Frozen Echo Shard, Gold Ingot, Feather, Leather Boots"),
+			text("**Tide Ring**\nAnvil: a Dried Kelp Block (left) + a Pearl (right), 3 levels.\n\n**Ring charms**\nCrafting table: the ring + String + a Copper, Iron or Gold Nugget or a Diamond. A new charm replaces the old one."),
+			text("**Potion of Satiation**\nBrewing Stand: Thick Potion + Spore Honey = 4 minutes.\nAdd Redstone = 20 minutes.\n\n**Echo Shard**\nFurnace: a Frozen Echo Shard melts into a plain Echo Shard."),
 
 			// --- Chapter 5: everything, fully spoiled ---
-			text("Chapter 5\nWhat It All Does\n\nEverything, spelled out. If you've read this far, there's nothing left to spoil."),
-			text("Warden Helmet\nWater Breathing and Night Vision, permanently, no potion needed."),
-			text("Warden Chestplate\nA good chance to reflect real damage back at anyone who hits you."),
-			text("Warden Leggings\nSprinting costs no hunger."),
-			text("Warden Boots\nComplete immunity to fall damage."),
-			text("Full Warden Armor Set\nWear all four pieces together and Sculk Sensors and Shriekers stop noticing you exist at all - and you become immune to the Darkness effect. Total stealth from the deep dark."),
-			text("Warden Sword\nA solid hit at full swing strength heals you for part of the damage you just dealt. Spam-clicking won't trigger it - has to be a real, fully-charged swing."),
-			text("Warden Pickaxe, Axe, Shovel, Hoe\nEach has multiple mining or farming modes you can cycle through - single block, an area, a whole vein, a whole tree, depending on the tool. The Pickaxe is also the only tool that can mine Reinforced Deepslate at all."),
-			text("Warden Bow\nAlways fires Spectral Arrows, and hits harder than a normal bow: +2 damage flat, plus up to another +2.5 hearts the further the arrow actually flew before hitting (capped at 100 blocks). Point-blank spam won't get that bonus - a real long shot will."),
-			text("Warden Bow, continued\nHas a second mode too, on a cooldown, that unleashes a Sonic Boom instead of firing an arrow at all - real damage and knockback in an area, no ammo required."),
-			text("Warden Spear\nA proper thrown weapon in its own right, tougher and harder-hitting than any netherite gear."),
-			text("Claw\nHeld in your hand, triples how far you can reach - both blocks and entities."),
-			text("Echo Shears\nOrdinary shears otherwise, but they can clear an entire connected patch of leaves in one go."),
-			text("Siphoning Table\nDisenchanting, without touching the Grindstone. Combine an enchanted item, a book, and a Sponge to pull ONE specific enchantment off into its own book."),
-			text("Anvils & Enchanting\nThe old 'Too Expensive!' cap is raised, and repair cost no longer doubles with every single use. Enchantments can now be merged past their old vanilla caps too - Fortune V and beyond are real, if you can find or make the books."),
-			text("Elytra & Trident\nNeither comes from where you'd expect anymore - see Chapter 4 for the new recipes, and Chapters 2-3 for what feeds into them."),
-			text("The Ancient Portal\nBuilt from Reinforced Deepslate, found naturally inside Ancient Cities. Light it with a Resonant Igniter (3 uses only) to open a passage to the Sculk Realm."),
-			text("The Sculk Realm\nAn endless world of its own: sculk ground, tuff and calcite hills, cobblestone pools, boulders, and here and there a lonely birch. No sun ever rises there - it is pitch dark."),
-			text("Can't see a thing?\nTorches work, if you brought a stack. Better: the Warden Helmet gives permanent Night Vision, and the full Warden set keeps every Sculk Sensor and Shrieker quiet. Bring it before you go."),
-			text("Sculk Towers\nFar out in the Realm stand lone towers of Ancient City bricks. Climb the ladder to the top room - each holds one chest: Echo Shards, diamonds, gold, emeralds, max-level enchanted books, and with luck a Netherite Ingot."),
-			text("Lost in the dark?\nNext to the return portal stands a Lodestone under a soul lantern. Use a compass on it - from then on, that compass points home to the portal from anywhere in the Realm."),
-			text("The return portal stands on a small deepslate pad lit by soul lanterns - the way home. Nothing of the fight ever spills onto it.\n\nThe clearing around it holds one boss: a Warden unlike any other - bigger, slower, and far tougher."),
+			plate(PLATE_CHAPTER_5),
+			text("Everything, spelled out. If you've read this far, there's nothing left to spoil."),
+			text("**Warden Helmet**\nWater Breathing and Night Vision, permanently, no potion needed."),
+			text("**Warden Chestplate**\nA good chance to reflect real damage back at anyone who hits you."),
+			text("**Warden Leggings**\nSprinting costs no hunger."),
+			text("**Warden Boots**\nComplete immunity to fall damage."),
+			text("**Full Warden Armor Set**\nWear all four pieces together and Sculk Sensors and Shriekers stop noticing you exist at all - and you become immune to the Darkness effect. Total stealth from the deep dark."),
+			text("**Warden Sword**\nA solid hit at full swing strength heals you for part of the damage you just dealt. Spam-clicking won't trigger it - has to be a real, fully-charged swing."),
+			text("**Warden Pickaxe, Axe, Shovel, Hoe**\nEach has multiple mining or farming modes you can cycle through - single block, an area, a whole vein, a whole tree, depending on the tool. The Pickaxe is also the only tool that can mine Reinforced Deepslate at all."),
+			text("**Warden Bow**\nAlways fires Spectral Arrows, and hits harder than a normal bow: +2 damage flat, plus up to another +2.5 hearts the further the arrow actually flew before hitting (capped at 100 blocks). Point-blank spam won't get that bonus - a real long shot will."),
+			text("**Warden Bow, continued**\nHas a second mode too, on a cooldown, that unleashes a Sonic Boom instead of firing an arrow at all - real damage and knockback in an area, no ammo required."),
+			text("**Warden Spear**\nA proper thrown weapon in its own right, tougher and harder-hitting than any netherite gear."),
+			text("**Claw**\nHeld in your hand, triples how far you can reach - both blocks and entities."),
+			text("**Echo Shears**\nOrdinary shears otherwise, but they can clear an entire connected patch of leaves in one go."),
+			text("**Siphoning Table**\nDisenchanting, without touching the Grindstone. Combine an enchanted item, a book, and a Sponge to pull ONE specific enchantment off into its own book."),
+			text("**Anvils & Enchanting**\nThe old 'Too Expensive!' cap is raised, and repairs don't get pricier every time. Enchantments merge past vanilla caps too - Fortune V and beyond are real, if you find or make the books."),
+			text("**Elytra & Trident**\nNeither comes from where you'd expect anymore - see Chapter 4 for the new recipes, and Chapters 2-3 for what feeds into them."),
+			text("**Sherd Shrines**\nA Decorated Pot with the same sherd on all four sides works like a small beacon: everyone within 12 blocks gets a weak effect.\n\nMove pots with an empty hand or Silk Touch - other tools shatter them."),
+			text("Angler: Water Breathing\nArcher, Explorer, Snort: Speed\nArms Up: Jump Boost\nBlade, Howl, Skull: Strength\nBrewer: Absorption\nBurn: Fire Resistance\nDanger: Night Vision\nFlow: Dolphin's Grace"),
+			text("Have you heard the beautiful song of Disc 5?"),
+			text("Friend: Hero of the Village\nGuster: Slow Falling\nHeart: Regeneration\nHeartbreak: Health Boost\nMiner, Scrape: Haste\nMourner: Invisibility\nPlenty, Prize: Luck\nSheaf: Saturation\nShelter: Resistance"),
+			text("Shrine Power\nThe block under a pot sets its power, each pot on its own:\n\nNothing: I, 12 blocks\nIron, Coal, Copper: I, 24\nGold: II, 12\nDiamond, Emerald: II, 24\nNetherite: full, 24"),
+			text("Full power is III for most effects, IV for Absorption and Health Boost, V for Hero of the Village.\n\nEffects with only one level, like Night Vision, reach 24 blocks from Iron up.\n\nA faint line on the ground shows where a shrine's power ends."),
+			text("**Builder's Wand**\nPress G to switch modes.\n\nFill: extends a surface by one layer, up to 5x5, using blocks from your inventory."),
+			text("Swap: hold a block in your off-hand and the surface turns into it, up to 5x5. The old blocks come back to you.\n\nRotate: turns a block as if placed differently - stairs go around, then upside down."),
+			text("**Warden Horn**\nBlow it and every hostile mob within 16 blocks freezes, shaking, for 2.5 seconds. Bosses don't care.\n\n20 second cooldown."),
+			text("**Tuff Mason**\nA helper tied to one chest. With a Mason's Plan, Shift + right-click the chest, then right-click the Mason.\n\nFresh, it does nothing. Each gift teaches it a job, and it keeps the old ones."),
+			text("In this order:\n\nGolden Carrot: breeds animals\nCopper Axe: cuts trees, bamboo and sugar cane, replants them\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines"),
+			text("Food, saplings, Bone Meal, blocks and the pickaxe all come from its chest, and what it gathers goes back in.\n\nIt never cuts wood you built with, and a miner digs only what its pickaxe can break."),
+			text("**Mason's Plan**\nPress G to pick a job, then click two blocks to mark a box: an animal pen, a tree farm, a field, a place to build or to dig.\n\nHand it to a Mason that knows the job."),
+			text("Without a Plan it works around its chest: 20 blocks for animals and crops, 32 for trees. Building and mining always need a Plan.\n\nWith nothing to do it stays within 10 blocks of the chest."),
+			text("**Belts**\nUse a dye on a Mason to give it a colored belt, shears take it off.\n\nA Mason's chest shows who it belongs to in its title."),
+			text("Shift + empty hand picks the Mason up again. It remembers what it learned, but not its chest.\n\nIt heals slowly on its own. As a farmer it also uses Bone Meal from the chest on crops still growing."),
+			text("**Sculk Wisp**\nFlies after you, glowing. Every 30 seconds it sends a vibration toward the nearest ore within 8 blocks, and the ore lights up and shakes.\n\nRight-click it with a pickaxe to switch it off or on."),
+			text("Wild Wisps drift over the Sculk Realm, where they search twice as far. A Bucket catches one, a Lead keeps it from wandering.\n\nAn Echo Shard: it spits out a second Wisp. An Amethyst Shard: try it."),
+			text("**Echo Pearl**\nEnder Pearl + Echo Shard.\n\nLost in the Sculk Realm? Use it anywhere there and it throws you back to the Overworld - not to the portal, somewhere far away in the world."),
+			text("**Spore Honey**\nHoney Bottle + Spore Blossom (lush caves).\n\nDrink it: 2 hearts and a bit of food at once - and 3 seconds of a spinning head.\n\nOr brew it into a Thick Potion."),
+			text("**Potion of Satiation**\nFills your food bar, and for 4 minutes (20 with Redstone) it doesn't go down at all. The food icons get a golden outline while it lasts."),
+			text("**Cloud Boots**\nPress jump once more in the air for a second jump - about 6 blocks high, and the landing never hurts. Piglins take them for gold."),
+			text("**Ice Wisp**\nIn 1 of 5 igloos, down in the basement, a Wisp sits frozen in a block of ice.\n\nLight 3 campfires within 4 blocks of it: it melts in three steps of 50 seconds, flies to you, laughs and leaves a Frozen Echo Shard."),
+			text("**Wishing Witch**\nIn half of all swamp huts. She asks for one random item; pay it and wish for almost anything by name.\n\nEach player gets one wish ever, and each witch grants only one - then the stone on her hat goes out."),
+			text("**Accessory slots**\nNext to you in the inventory, above the off-hand: a slot for a Totem of Undying - it saves you just like one in your hand - and a slot for a ring."),
+			text("**Tide Ring**\nWear it in the ring slot. Sprinting is half again as fast, on land and swimming in water; walking stays the same. Under water your air lasts twice as long."),
+			text("**Ring charms**\nCopper: mining 15 % faster.\nIron: +2 armor.\nGold: piglins take you for gold, and a little luck.\nDiamond: +2 hearts.\n\nOnly while the ring is in the ring slot."),
+			text("**Frozen Cache**\nToo hard for a pickaxe - melt it. Torches, lanterns, a campfire or a lit furnace within 3 blocks, or just a torch in your hand: the closer, the faster. The sun does it too, very slowly. The item slowly comes out and drops."),
+			text("Silk Touch digs the Frozen Cache out whole, with the item still inside, to melt it at home."),
+			text("**Frost Hound**\nDrop a Frozen Echo Shard next to your tamed wolf. It hunts monsters, and its bite slows them and frosts them over.\n\nSnowballs heal it."),
+			text("**Sculk Hound**\nDrop an Echo Shard next to your tamed wolf. It runs ahead of you, hunts monsters, and its first bite stuns.\n\nEcho Shards heal it. A Warden Heart lets it cheat death once."),
+			text("**Echo Sentinel**\nPlace a Sculk Sensor on a Sculk Catalyst. It never moves, but its eyes open when a monster comes within 25 blocks - and every 3 seconds one of them loses a tenth of its health."),
+			text("Sentinels close together (within 25 blocks) share the work: each strikes less often and weaker, and their eyes glow dimmer. Four of them hit like two, nine like three."),
+			text("**Sculk Digester**\nA mouth for everything you have too much of. Drop items in: every 10 give back a little experience.\n\nIt does not ask what you fed it."),
+			text("**The Ancient Portal**\nBuilt from Reinforced Deepslate, found naturally inside Ancient Cities. Light it with a Resonant Igniter (3 uses only) to open a passage to the Sculk Realm."),
+			text("**The Sculk Realm**\nAn endless world of its own: sculk ground, tuff and calcite hills, cobblestone pools, boulders, and here and there a lonely birch. No sun ever rises there - it is pitch dark."),
+			text("**Can't see a thing?**\nTorches work, if you brought a stack. Better: the Warden Helmet gives permanent Night Vision, and the full Warden set keeps every Sculk Sensor and Shrieker quiet. Bring it before you go."),
+			text("**Sculk Towers**\nFar out in the Realm stand lone towers of Ancient City bricks. Climb the ladder to the top room - each holds one chest: Echo Shards, diamonds, gold, emeralds, max-level enchanted books, and with luck a Netherite Ingot."),
+			text("There should be something special in that realm, under the surface, right? Something... pink.\n\nWonder what that does to tools."),
+			text("**Lost in the dark?**\nNext to the return portal stands a Lodestone under a soul lantern. Use a compass on it - from then on, that compass points home to the portal from anywhere in the Realm."),
+			text("The return portal stands on a small deepslate pad lit by soul lanterns - the way home. Nothing of the fight ever spills onto it.\n\nThe clearing around it holds one boss: the Sculk Colossus."),
 			text("It fights in three phases, each demanding a different tool to break its shield: Pickaxe first, then Axe, then Hoe.\n\nEach phase also calls the dead: 2 zombies, then 2 skeletons, then 2 zombies, 2 skeletons and a spider."),
+			text("Keep moving. Its arms hit hard, its pounding heart drags you in, and when it leans back, step aside - the beam is worse than any Warden's."),
 			text("Hidden Shriekers watch the arena too - disturb one and something else might answer.\n\nWin, and the boss drops a real haul: Warden Hearts, sculk, its own skull, 1-4 Warden Upgrade Templates, a mountain of XP and Hero of the Village."),
 			text("Then the sky above the portal lights up with fireworks.\n\nLost the fight, or want to go again? Build a 3x3 Reinforced Deepslate frame anywhere in the Realm and place a single Sculk block in the center - the boss returns."),
 
 			// --- Closing ---
-			text("With love,\nLonzi & Claude"));
+			text("With love,\n**Lonzi & Claude**\n\n\nLost this book? Type /wardenbook for a new copy."));
 	}
 }

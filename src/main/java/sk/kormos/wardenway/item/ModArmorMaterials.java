@@ -2,6 +2,7 @@ package sk.kormos.wardenway.item;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.EquipmentAsset;
@@ -23,6 +24,21 @@ public class ModArmorMaterials {
 	// toughness 5.0 (netherite 3.0) and enchantmentValue 19 match the tool material decisions.
 	// durability is mostly moot (see ModItems - warden armor also gets UNBREAKABLE), scaled up
 	// for consistency's sake only. equipSound placeholder-reuses netherite's until we have our own.
+	public static final ResourceKey<EquipmentAsset> CLOUD_ASSET =
+			ResourceKey.create(EquipmentAssets.ROOT_ID, WardenHeart.id("cloud"));
+
+	// Cloud Boots: like gold (piglins leave you alone, tag piglin_safe_armor), a bit tougher (2 armor), gold repairs them.
+	public static final ArmorMaterial CLOUD = new ArmorMaterial(
+			15,
+			ArmorMaterials.makeDefense(2, 3, 5, 2, 7),
+			25,
+			SoundEvents.ARMOR_EQUIP_GOLD,
+			0.0F,
+			0.0F,
+			ItemTags.REPAIRS_GOLD_ARMOR,
+			CLOUD_ASSET
+	);
+
 	public static final ArmorMaterial WARDEN = new ArmorMaterial(
 			2775,
 			ArmorMaterials.makeDefense(3, 6, 8, 3, 19),

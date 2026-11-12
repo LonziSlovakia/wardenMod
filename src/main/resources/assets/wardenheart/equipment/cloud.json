@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "wardenheart:cloud"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "wardenheart:cloud"
+      }
+    ]
+  }
+}

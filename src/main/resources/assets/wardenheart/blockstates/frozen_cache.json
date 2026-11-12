@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "melt=0": {
+      "model": "wardenheart:block/frozen_cache"
+    },
+    "melt=1": {
+      "model": "wardenheart:block/frozen_cache_melt1"
+    },
+    "melt=2": {
+      "model": "wardenheart:block/frozen_cache_melt2"
+    },
+    "melt=3": {
+      "model": "wardenheart:block/frozen_cache_melt3"
+    }
+  }
+}

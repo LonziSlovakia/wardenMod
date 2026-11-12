@@ -21,17 +21,20 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ShearsItem;
 import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.Equippable;
 
 import sk.kormos.wardenway.WardenHeart;
 import sk.kormos.wardenway.block.ModBlocks;
+import sk.kormos.wardenway.entity.ModEntities;
 
 public class ModItems {
 	public static Item register(ResourceKey<Item> itemKey,
@@ -242,6 +245,7 @@ public class ModItems {
 	public static final Item CLAW =
 			register(ModItemIds.CLAW, Item::new, new Item.Properties()
 					.rarity(Rarity.UNCOMMON)
+					.stacksTo(16)
 					.attributes(ItemAttributeModifiers.builder()
 							.add(
 									Attributes.BLOCK_INTERACTION_RANGE,
@@ -252,6 +256,58 @@ public class ModItems {
 									new AttributeModifier(WardenHeart.id("claw_entity_range"), 2.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
 									EquipmentSlotGroup.HAND)
 							.build()));
+
+	// SECRET (see ClawReach): 450 %, in one hand. Not in any creative tab or the guide book.
+	public static final Item DOUBLE_CLAW =
+			register(ModItemIds.DOUBLE_CLAW, Item::new, new Item.Properties()
+					.rarity(Rarity.RARE)
+					.stacksTo(16)
+					.attributes(ItemAttributeModifiers.builder()
+							.add(
+									Attributes.BLOCK_INTERACTION_RANGE,
+									new AttributeModifier(WardenHeart.id("claw_block_range"), ClawReach.DOUBLE_CLAW_AMOUNT, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+									EquipmentSlotGroup.HAND)
+							.add(
+									Attributes.ENTITY_INTERACTION_RANGE,
+									new AttributeModifier(WardenHeart.id("claw_entity_range"), ClawReach.DOUBLE_CLAW_AMOUNT, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL),
+									EquipmentSlotGroup.HAND)
+							.build()));
+
+	public static final Item BUILDER_WAND =
+			register(ModItemIds.BUILDER_WAND, BuilderWandItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
+	// Crafting step toward the Builder's Wand: the wand without its amethyst tip.
+	public static final Item STAFF = register(ModItemIds.STAFF, Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+	public static final Item WARDEN_HORN =
+			register(ModItemIds.WARDEN_HORN, WardenHornItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
+
+	public static final Item TUFF_MASON =
+			register(ModItemIds.TUFF_MASON, properties -> new CompanionItem(() -> ModEntities.TUFF_MASON, properties),
+					new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+	public static final Item MASON_PLAN =
+			register(ModItemIds.MASON_PLAN, MasonPlanItem::new, new Item.Properties().stacksTo(1));
+
+	public static final Item SCULK_WISP =
+			register(ModItemIds.SCULK_WISP, properties -> new CompanionItem(() -> ModEntities.SCULK_WISP, properties),
+					new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
+	// Model preview only, see SculkColossus.
+	public static final Item SCULK_COLOSSUS_SPAWN_EGG =
+			register(ModItemIds.SCULK_COLOSSUS_SPAWN_EGG, SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntities.SCULK_COLOSSUS));
+
+	public static final Item SCULK_WISP_BUCKET =
+			register(ModItemIds.SCULK_WISP_BUCKET, properties -> new CompanionItem(() -> ModEntities.SCULK_WISP, properties),
+					new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+
+	public static final Item SCULK_DIGESTER =
+			register(ModItemIds.SCULK_DIGESTER, properties -> new BlockItem(ModBlocks.SCULK_DIGESTER, properties), new Item.Properties());
+
+	// SECRET like the Double Claw: not in any creative tab, the book only hints at "something pink".
+	public static final Item ROSITE_ORE =
+			register(ModItemIds.ROSITE_ORE, properties -> new BlockItem(ModBlocks.ROSITE_ORE, properties), new Item.Properties());
+	public static final Item ROSITE = register(ModItemIds.ROSITE, Item::new, new Item.Properties().rarity(Rarity.EPIC));
 
 	public static final Item SIPHONING_TABLE =
 			register(ModItemIds.SIPHONING_TABLE, properties -> new BlockItem(ModBlocks.SIPHONING_TABLE, properties), new Item.Properties());
@@ -306,6 +362,38 @@ public class ModItems {
 							.rarity(Rarity.EPIC)
 							.fireResistant());
 
+	// v1.3
+	public static final Item ECHO_PEARL =
+			register(ModItemIds.ECHO_PEARL, EchoPearlItem::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
+	// Honey Bottle + Spore Blossom; brewed into a Thick Potion it makes the Potion of Satiation (ModEffects).
+	// v1.4 Lonzi: drinkable - 3 s of Nausea, 1 hunger shank (2 food) and 2 hearts at once; the bottle stays, like Honey
+	public static final Item SPORE_HONEY = register(ModItemIds.SPORE_HONEY, Item::new, new Item.Properties().stacksTo(16)
+			.craftRemainder(Items.GLASS_BOTTLE).usingConvertsTo(Items.GLASS_BOTTLE)
+			.food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(2).saturationModifier(0.1F).alwaysEdible().build(),
+					net.minecraft.world.item.component.Consumables.defaultDrink().onConsume(new net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect(java.util.List.of(
+							new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NAUSEA, 60, 0),
+							new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.INSTANT_HEALTH, 1, 0)))).build()));
+
+	// What a thawed Ice Wisp leaves behind: smelts into an Echo Shard, or makes Cloud Boots.
+	public static final Item FROZEN_ECHO_SHARD =
+			register(ModItemIds.FROZEN_ECHO_SHARD, Item::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+
+	// Double jump (CloudJump), and piglins take them for gold.
+	// v1.5: from a Pearl Clam on the ocean floor; 4 Dried Kelp around it make a Tide Ring (worn in the ring slot, see Accessories).
+	public static final Item PEARL = register(ModItemIds.PEARL, Item::new, new Item.Properties().rarity(Rarity.UNCOMMON));
+	public static final Item TIDE_RING = register(ModItemIds.TIDE_RING, Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+	public static final Item PEARL_CLAM =
+			register(ModItemIds.PEARL_CLAM, properties -> new BlockItem(ModBlocks.PEARL_CLAM, properties), new Item.Properties());
+
+	public static final Item DEEP_ICE = register(ModItemIds.DEEP_ICE, properties -> new BlockItem(ModBlocks.DEEP_ICE, properties), new Item.Properties());
+	public static final Item FROZEN_CACHE = register(ModItemIds.FROZEN_CACHE, properties -> new BlockItem(ModBlocks.FROZEN_CACHE, properties), new Item.Properties());
+
+	public static final Item CLOUD_BOOTS =
+			register(ModItemIds.CLOUD_BOOTS, Item::new, new Item.Properties()
+					.humanoidArmor(ModArmorMaterials.CLOUD, ArmorType.BOOTS)
+					.rarity(Rarity.RARE));
+
 	public static void initialize() {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> output.accept(ModItems.WARDEN_HEART));
@@ -318,6 +406,8 @@ public class ModItems {
 					output.accept(ModItems.WARDEN_SHOVEL);
 					output.accept(ModItems.WARDEN_HOE);
 				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
+				.register(output -> output.accept(ModItems.SCULK_COLOSSUS_SPAWN_EGG));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
 				.register(output -> {
 					output.accept(ModItems.WARDEN_SWORD);
@@ -332,13 +422,37 @@ public class ModItems {
 				.register(output -> {
 					output.accept(ModItems.ECHO_SHEARS);
 					output.accept(ModItems.CLAW);
+					output.accept(ModItems.STAFF);
+					output.accept(ModItems.BUILDER_WAND);
+					output.accept(ModItems.WARDEN_HORN);
+					output.accept(ModItems.TUFF_MASON);
+					output.accept(ModItems.MASON_PLAN);
+					output.accept(ModItems.SCULK_WISP);
+					output.accept(ModItems.SCULK_WISP_BUCKET);
+					output.accept(ModItems.ECHO_PEARL);
 				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
+				.register(output -> output.accept(ModItems.CLOUD_BOOTS));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
-				.register(output -> output.accept(ModItems.SIPHONING_TABLE));
+				.register(output -> {
+					output.accept(ModItems.SIPHONING_TABLE);
+					output.accept(ModItems.SCULK_DIGESTER);
+				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
 				.register(output -> {
 					output.accept(ModItems.VOID_SHARD);
 					output.accept(ModItems.ANCIENT_FLINT);
+					output.accept(ModItems.SPORE_HONEY);
+					output.accept(ModItems.FROZEN_ECHO_SHARD);
+					output.accept(ModItems.PEARL);
+				});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
+				.register(output -> output.accept(ModItems.TIDE_RING));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS)
+				.register(output -> {
+					output.accept(ModItems.PEARL_CLAM);
+					output.accept(ModItems.DEEP_ICE);
+					output.accept(ModItems.FROZEN_CACHE);
 				});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
 				.register(output -> output.accept(ModItems.RESONANT_IGNITER));

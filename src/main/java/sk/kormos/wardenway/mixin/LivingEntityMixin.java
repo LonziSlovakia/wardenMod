@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 import sk.kormos.wardenway.item.WardenArmorEffects;
+import sk.kormos.wardenway.item.WardenStun;
 
 /**
  * Full warden set bonus, part 2: immunity to the Darkness effect while all four pieces are worn.
@@ -33,6 +34,14 @@ public class LivingEntityMixin {
 
 		if (WardenArmorEffects.hasFullSet(self)) {
 			cir.setReturnValue(false);
+		}
+	}
+
+	// Warden Horn stun: "immobile" makes LivingEntity#aiStep skip the mob's whole AI for the duration.
+	@Inject(method = "isImmobile", at = @At("HEAD"), cancellable = true)
+	private void wardenheart$stunned(final CallbackInfoReturnable<Boolean> cir) {
+		if (((LivingEntity) (Object) this).hasAttached(WardenStun.STUNNED)) {
+			cir.setReturnValue(true);
 		}
 	}
 }

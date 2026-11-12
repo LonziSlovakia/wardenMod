@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:ender_pearl",
+    "minecraft:echo_shard"
+  ],
+  "result": {
+    "id": "wardenheart:echo_pearl"
+  }
+}

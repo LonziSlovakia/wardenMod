@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond",
+    "E": "minecraft:emerald",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    " DD",
+    " ED",
+    "S  "
+  ],
+  "result": {
+    "id": "wardenheart:staff"
+  }
+}

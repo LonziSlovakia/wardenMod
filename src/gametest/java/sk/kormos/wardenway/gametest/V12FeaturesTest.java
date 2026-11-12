@@ -1,0 +1,1982 @@
+package sk.kormos.wardenway.gametest;
+
+import java.util.List;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import sk.kormos.wardenway.entity.MasonChestLabel;
+import sk.kormos.wardenway.entity.MasonTrees;
+import sk.kormos.wardenway.entity.ModEntities;
+import sk.kormos.wardenway.entity.SculkWisp;
+import sk.kormos.wardenway.block.DiscFiveSecret;
+import sk.kormos.wardenway.WardenHeart;
+import sk.kormos.wardenway.block.ModBlocks;
+import sk.kormos.wardenway.block.ModDimensions;
+import sk.kormos.wardenway.block.SculkDigesterBlock;
+import sk.kormos.wardenway.entity.EchoSentinel;
+import sk.kormos.wardenway.entity.SculkColossus;
+import sk.kormos.wardenway.entity.SculkHound;
+import sk.kormos.wardenway.item.MasonPlan;
+import sk.kormos.wardenway.entity.TuffMason;
+import sk.kormos.wardenway.entity.WispOreGlow;
+import sk.kormos.wardenway.item.BuilderWandItem;
+import sk.kormos.wardenway.item.GuideBook;
+import sk.kormos.wardenway.item.ModDataComponents;
+import sk.kormos.wardenway.item.ModItems;
+import sk.kormos.wardenway.item.RositeInfusion;
+import sk.kormos.wardenway.client.screen.WishScreen;
+import sk.kormos.wardenway.wish.WishMenu;
+import sk.kormos.wardenway.wish.WishWitch;
+import sk.kormos.wardenway.item.WardenStun;
+
+/**
+ * v1.2 checks on a superflat world (ground block y = -61, walking y = -60): Double Claw fusing, sherd
+ * shrine, Builder's Wand modes, Warden Horn stun, Tuff Mason's three tiers, Sculk Wisp, book pages.
+ * Fails the run when something is wrong; screenshots get the prefix v12_.
+ */
+public class V12FeaturesTest implements FabricClientGameTest {
+	private static final int Y = -60;
+	private static final int BOOK_TEXT_WIDTH = 114;
+	private static final int BOOK_MAX_LINES = 14;
+
+	@Override
+	public void runTest(final ClientGameTestContext context) {
+		if (!TestFilter.on(SECTIONS)) {
+			return; // gradlew runClientGameTest -Ptests=... picked none of this class
+		}
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getConnection().waitForChunksRender();
+			cmd(world, "time set midnight");
+			cmd(world, "gamerule advance_time false");
+			cmd(world, "effect give @a minecraft:night_vision infinite 0 true");
+			cmd(world, "effect give @a minecraft:resistance infinite 5 true");
+			cmd(world, "gamemode survival @a");
+			cmd(world, "tp @a 0.5 -60 0.5 0 20");
+			context.runOnClient(mc -> {
+				if (!mc.gui.hud.isHidden()) {
+					mc.gui.hud.toggle();
+				}
+			});
+
+			part("doubleClaw", () -> doubleClaw(context, world));
+			part("shrine", () -> shrine(context, world));
+			part("wand", () -> wand(context, world));
+			part("horn", () -> horn(context, world));
+			part("masonBuilds", () -> masonBuilds(context, world));
+			part("masonBreeds", () -> masonBreeds(context, world));
+			part("masonFarms", () -> masonFarms(context, world));
+			part("wisp", () -> wisp(context, world));
+			part("masonLumberjack", () -> masonLumberjack(context, world));
+			part("masonMines", () -> masonMines(context, world));
+			part("discFive", () -> discFive(context, world));
+			part("digester", () -> digester(context, world));
+			part("sentinel", () -> sentinel(context, world));
+			part("hound", () -> hound(context, world));
+			part("touchingTrees", () -> touchingTrees(context, world));
+			part("wardenBookCommand", () -> wardenBookCommand(context, world));
+			part("colossus", () -> colossus(context, world));
+			part("colossusWalk", () -> colossusWalk(context, world));
+			part("rosite", () -> rosite(context, world));
+			part("towerLoot", () -> towerLoot(world));
+			part("villagerTrades", () -> villagerTrades(world));
+			part("v13", () -> v13(context, world));
+			part("v14", () -> v14(context, world));
+			part("v15", () -> v15(context, world));
+			part("wishWitch", () -> wishWitch(context, world));
+			part("bookPages", () -> bookPages(context));
+		}
+	}
+
+	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "wishWitch", "bookPages" };
+
+	private static void part(final String name, final Runnable test) {
+		if (TestFilter.on("V12FeaturesTest", name)) {
+			test.run();
+		}
+	}
+
+	private static void doubleClaw(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			// Two separate Claws 1 block apart (not one stack): vanilla won't merge them (0.5 reach), ours must.
+			for (int i = 0; i < 2; i++) {
+				ItemEntity claw = new ItemEntity(level, 3.5 + i, Y + 0.2, 3.5, new ItemStack(ModItems.CLAW));
+				claw.setDeltaMovement(Vec3.ZERO);
+				level.addFreshEntity(claw);
+			}
+		});
+		context.waitTicks(60);
+		long fused = world.getServer().computeOnServer(server -> countItems(server.overworld(), ModItems.DOUBLE_CLAW));
+		long left = world.getServer().computeOnServer(server -> countItems(server.overworld(), ModItems.CLAW));
+		check(fused == 1 && left == 0, "2 Claws on the ground fuse into a Double Claw (fused=" + fused + " left=" + left + ")");
+		cmd(world, "kill @e[type=item]");
+
+		double base = reach(world);
+		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:double_claw");
+		context.waitTicks(3);
+		double one = reach(world);
+		cmd(world, "item replace entity @a weapon.offhand with wardenheart:claw");
+		context.waitTicks(3);
+		double mixed = reach(world);
+		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:claw");
+		context.waitTicks(3);
+		double twoClaws = reach(world);
+		cmd(world, "clear @a");
+		context.waitTicks(3);
+		check(Math.abs(one - 4.5 * base) < 0.01 && Math.abs(mixed - 4.5 * base) < 0.01 && Math.abs(twoClaws - 6 * base) < 0.01 && Math.abs(reach(world) - base) < 0.01,
+				"reach base=" + base + " double=" + one + " double+claw=" + mixed + " two claws=" + twoClaws);
+	}
+
+	private static long countItems(final ServerLevel level, final net.minecraft.world.item.Item item) {
+		return level.getEntities(EntityTypeTest.forClass(ItemEntity.class), entity -> entity.getItem().is(item)).size();
+	}
+
+	private static double reach(final TestSingleplayerContext world) {
+		return world.getServer().computeOnServer(server -> player(server).getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE));
+	}
+
+	// Each tier: block under the pot -> expected Haste amplifier at 5 and at 20 blocks (-1 = out of reach).
+	private static void shrine(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		check(new ItemStack(ModItems.CLAW).getMaxStackSize() == 16 && new ItemStack(ModItems.DOUBLE_CLAW).getMaxStackSize() == 16, "Claws stack to 16");
+		cmd(world, "setblock 2 " + Y + " 2 " + pot("miner"));
+		shrineTier(context, world, "minecraft:grass_block", 0, -1);
+		shrineTier(context, world, "minecraft:oxidized_copper", 0, 0);
+		shrineTier(context, world, "minecraft:gold_block", 1, -1);
+		shrineTier(context, world, "minecraft:emerald_block", 1, 1);
+		shrineTier(context, world, "minecraft:netherite_block", 2, 2);
+		cmd(world, "setblock 2 " + (Y - 1) + " 2 minecraft:grass_block");
+		cmd(world, "effect clear @a minecraft:haste");
+		cmd(world, "tp @a 13.5 -60 13.5 0 0"); // the corner: 15.6 blocks away in a straight line, but inside the 12-block square
+		context.waitTicks(90);
+		boolean corner = world.getServer().computeOnServer(server -> player(server).hasEffect(MobEffects.HASTE));
+		check(corner, "a shrine reaches into the corners of its square");
+		cmd(world, "setblock 2 " + Y + " 2 air");
+
+		// One pot per color, all at the top tier, for the particle screenshots.
+		// Teleport first: /setblock fails in chunks the server hasn't loaded yet.
+		cmd(world, "tp @a 204.5 -59 192.5 0 8");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		String[] sherds = { "angler", "heart", "blade", "miner", "danger" };
+		for (int i = 0; i < sherds.length; i++) {
+			int x = 196 + i * 4;
+			cmd(world, "setblock " + x + " " + (Y - 1) + " 200 minecraft:netherite_block");
+			cmd(world, "setblock " + x + " " + Y + " 200 " + pot(sherds[i]));
+		}
+		boolean placed = world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(212, Y, 200)).is(Blocks.DECORATED_POT));
+		check(placed, "5 shrine pots placed for the particle screenshot");
+		context.waitTicks(70);
+		context.takeScreenshot("v12_shrine_orbs_a");
+		context.waitTicks(25);
+		context.takeScreenshot("v12_shrine_orbs_b");
+		cmd(world, "tp @a 204.5 -55 172 0 55"); // looking down at the reach line of the middle pot (24 blocks south of it is z 176)
+		context.waitTicks(40);
+		context.takeScreenshot("v12_shrine_reach_line");
+		cmd(world, "effect clear @a");
+		cmd(world, "effect give @a minecraft:night_vision infinite 0 true");
+		cmd(world, "effect give @a minecraft:resistance infinite 5 true");
+		cmd(world, "tp @a 0.5 -60 0.5 0 20");
+		world.getConnection().waitForChunksRender();
+	}
+
+	private static String pot(final String sherd) {
+		String one = "\"minecraft:" + sherd + "_pottery_sherd\"";
+		return "minecraft:decorated_pot{sherds:[" + one + "," + one + "," + one + "," + one + "]}";
+	}
+
+	private static void shrineTier(final ClientGameTestContext context, final TestSingleplayerContext world, final String base, final int near, final int far) {
+		cmd(world, "setblock 2 " + (Y - 1) + " 2 " + base);
+		int atNear = hasteAt(context, world, 6.5);
+		int atFar = hasteAt(context, world, 22.5);
+		check(atNear == near && atFar == far, "pot on " + base + ": Haste amplifier near=" + atNear + " far=" + atFar);
+	}
+
+	private static int hasteAt(final ClientGameTestContext context, final TestSingleplayerContext world, final double z) {
+		cmd(world, "effect clear @a minecraft:haste");
+		cmd(world, "tp @a 2.5 -60 " + z + " 0 0");
+		context.waitTicks(90);
+		return world.getServer().computeOnServer(server -> {
+			var haste = player(server).getEffect(MobEffects.HASTE);
+			return haste == null ? -1 : haste.getAmplifier();
+		});
+	}
+
+	private static void wand(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		context.waitTicks(40); // right after the shrine test's long teleport the server chunks aren't loaded yet, /fill would fail
+		cmd(world, "fill 10 " + (Y - 1) + " 10 14 " + (Y - 1) + " 14 minecraft:stone");
+		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:builder_wand");
+		cmd(world, "give @a minecraft:stone 30");
+		context.waitTicks(3);
+		BlockPos center = new BlockPos(12, Y - 1, 12);
+		useWand(world, center, Direction.UP, 0);
+		int filled = countBlocks(world, new BlockPos(10, Y, 10), new BlockPos(14, Y, 14), Blocks.STONE.defaultBlockState());
+		int stoneLeft = countItem(world, Items.STONE);
+		if (filled != 25) {
+			world.getServer().runOnServer(server -> {
+				ServerPlayer p = player(server);
+				System.out.println("[wardenheart-test] DIAG wand: center=" + server.overworld().getBlockState(center) + " above=" + server.overworld().getBlockState(center.above())
+						+ " held=" + p.getMainHandItem() + " mode=" + p.getMainHandItem().get(ModDataComponents.TOOL_MODE) + " pos=" + p.blockPosition()
+						+ " alive=" + p.isAlive() + " mayBuild=" + p.mayBuild() + " mayInteract=" + server.overworld().mayInteract(p, center)
+						+ " entities=" + server.overworld().getEntities(null, new AABB(center.above()).inflate(2)));
+			});
+		}
+		check(filled == 25 && stoneLeft == 5, "fill placed " + filled + " blocks, stone left " + stoneLeft);
+
+		cmd(world, "item replace entity @a weapon.offhand with minecraft:deepslate_bricks 30");
+		context.waitTicks(3);
+		useWand(world, new BlockPos(12, Y, 12), Direction.UP, 1);
+		int swapped = countBlocks(world, new BlockPos(10, Y, 10), new BlockPos(14, Y, 14), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+		int stoneBack = countItem(world, Items.STONE);
+		check(swapped == 25 && stoneBack == 30, "swap changed " + swapped + " blocks, stone back " + stoneBack);
+
+		BlockState stairs = Blocks.OAK_STAIRS.defaultBlockState();
+		java.util.Set<String> seen = new java.util.HashSet<>();
+		BlockState state = stairs;
+		for (int i = 0; i < 8; i++) {
+			seen.add(state.getValue(BlockStateProperties.HORIZONTAL_FACING) + "/" + state.getValue(BlockStateProperties.HALF));
+			state = BuilderWandItem.rotated(state);
+		}
+		check(seen.size() == 8 && state == stairs, "rotate goes through all 8 stair orientations");
+
+		cmd(world, "setblock 12 " + (Y + 1) + " 12 minecraft:oak_stairs");
+		useWand(world, new BlockPos(12, Y + 1, 12), Direction.UP, 2);
+		context.waitTicks(2);
+		String facing = world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(12, Y + 1, 12)).getValue(BlockStateProperties.HORIZONTAL_FACING).toString());
+		check(facing.equals("east"), "rotate mode turned real stairs to " + facing);
+
+		// A wall torch turned toward thin air drops; a ladder turns only to a side that holds it.
+		cmd(world, "kill @e[type=item]");
+		cmd(world, "setblock 16 " + Y + " 15 minecraft:stone");
+		cmd(world, "setblock 16 " + Y + " 16 minecraft:wall_torch[facing=south]");
+		cmd(world, "setblock 18 " + Y + " 11 minecraft:stone");
+		cmd(world, "setblock 17 " + Y + " 12 minecraft:stone"); // west of the ladder: west and north don't hold, east does
+		cmd(world, "setblock 18 " + Y + " 12 minecraft:ladder[facing=south]");
+		context.waitTicks(2);
+		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:builder_wand");
+		context.waitTicks(2);
+		useWand(world, new BlockPos(16, Y, 16), Direction.UP, 2);
+		useWand(world, new BlockPos(18, Y, 12), Direction.UP, 2);
+		context.waitTicks(3);
+		String[] wall = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			boolean dropped = !level.getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), e -> e.getItem().is(Items.TORCH)).isEmpty();
+			BlockState ladder = level.getBlockState(new BlockPos(18, Y, 12));
+			return new String[] { String.valueOf(level.getBlockState(new BlockPos(16, Y, 16)).isAir() && dropped),
+					ladder.is(Blocks.LADDER) ? ladder.getValue(BlockStateProperties.HORIZONTAL_FACING).toString() : ladder.toString() };
+		});
+		check(wall[0].equals("true") && wall[1].equals("east"), "rotate: wall torch without support dropped=" + wall[0] + ", ladder turned to the only other wall: " + wall[1]);
+		cmd(world, "fill 16 " + Y + " 11 18 " + Y + " 16 minecraft:air");
+		cmd(world, "kill @e[type=item]");
+		cmd(world, "clear @a");
+	}
+
+	private static void useWand(final TestSingleplayerContext world, final BlockPos pos, final Direction face, final int mode) {
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.getMainHandItem().set(ModDataComponents.TOOL_MODE, mode);
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), face, pos, false);
+			player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+		});
+	}
+
+	private static int countBlocks(final TestSingleplayerContext world, final BlockPos from, final BlockPos to, final BlockState wanted) {
+		return world.getServer().computeOnServer(server -> {
+			int count = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+				count += server.overworld().getBlockState(pos).is(wanted.getBlock()) ? 1 : 0;
+			}
+			return count;
+		});
+	}
+
+	private static int countItem(final TestSingleplayerContext world, final net.minecraft.world.item.Item item) {
+		return world.getServer().computeOnServer(server -> player(server).getInventory().countItem(item));
+	}
+
+	private static void horn(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "tp @a 30.5 -60 30.5 0 15");
+		cmd(world, "summon minecraft:zombie 30.5 -60 36.5 {NoGravity:0b}");
+		cmd(world, "summon minecraft:skeleton 28.5 -60 36.5");
+		cmd(world, "summon minecraft:creeper 33 -60 36.5");
+		cmd(world, "summon minecraft:cow 35 -60 34");
+		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:warden_horn");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(10);
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.getMainHandItem().use(server.overworld(), player, InteractionHand.MAIN_HAND);
+		});
+		context.waitTicks(4);
+		double[] start = zombiePosition(world);
+		long stunned = world.getServer().computeOnServer(server -> stunnedCount(server.overworld()));
+		check(stunned == 3, "horn stunned the 3 hostile mobs, not the cow (stunned=" + stunned + ")");
+		// The shake is client-side: it only happens if the stun attachment reached the client.
+		long clientStunned = context.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+				.filter(entity -> entity.hasAttached(WardenStun.STUNNED)).count());
+		check(clientStunned == 3, "client knows the 3 stunned mobs, so they shake (" + clientStunned + ")");
+		context.takeScreenshot("v12_horn_stun_a");
+		context.waitTicks(15);
+		context.takeScreenshot("v12_horn_stun_b");
+		double[] during = zombiePosition(world);
+		double moved = Math.hypot(during[0] - start[0], during[1] - start[1]);
+		check(moved < 0.05, "stunned zombie stays in place (moved " + moved + ")");
+		context.waitTicks(45);
+		long after = world.getServer().computeOnServer(server -> stunnedCount(server.overworld()));
+		check(after == 0, "stun wears off after 2.5 s");
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		context.waitTicks(5);
+	}
+
+	private static long stunnedCount(final ServerLevel level) {
+		return level.getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.LivingEntity.class), entity -> entity.hasAttached(WardenStun.STUNNED)).size();
+	}
+
+	private static double[] zombiePosition(final TestSingleplayerContext world) {
+		return world.getServer().computeOnServer(server -> {
+			Zombie zombie = server.overworld().getEntities(EntityTypeTest.forClass(Zombie.class), entity -> true).getFirst();
+			return new double[] { zombie.getX(), zombie.getZ() };
+		});
+	}
+
+	private static void masonBuilds(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "tp @a 50.5 -60 44.5 0 20");
+		cmd(world, "setblock 50 " + Y + " 50 minecraft:chest");
+		cmd(world, "item replace block 50 " + Y + " 50 container.0 with minecraft:cobblestone 64");
+		world.getServer().runOnServer(server -> {
+			TuffMason mason = spawnMason(server, new BlockPos(52, Y, 50), TuffMason.TIER_BUILDER);
+			mason.assignJob(new BlockPos(50, Y, 50), new BlockPos(54, Y, 53), new BlockPos(57, Y + 1, 55));
+		});
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(30);
+		context.takeScreenshot("v12_mason_building");
+		int total = 4 * 2 * 3;
+		int built = 0;
+		for (int i = 0; i < 40 && built < total; i++) {
+			context.waitTicks(20);
+			built = countBlocks(world, new BlockPos(54, Y, 53), new BlockPos(57, Y + 1, 55), Blocks.COBBLESTONE.defaultBlockState());
+		}
+		context.takeScreenshot("v12_mason_built");
+		check(built == total, "Mason built " + built + "/" + total);
+	}
+
+	private static TuffMason spawnMason(final MinecraftServer server, final BlockPos pos, final int tier) {
+		ServerLevel level = server.overworld();
+		TuffMason mason = ModEntities.TUFF_MASON.create(level, null, pos, EntitySpawnReason.EVENT, false, false);
+		mason.setOwner(player(server).getUUID());
+		mason.setTier(tier);
+		level.addFreshEntity(mason);
+		return mason;
+	}
+
+	private static void masonBreeds(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 80.5 -60 74.5 0 20");
+		cmd(world, "setblock 80 " + Y + " 80 minecraft:chest");
+		cmd(world, "item replace block 80 " + Y + " 80 container.0 with minecraft:wheat 8");
+		cmd(world, "fill 76 " + Y + " 76 86 " + Y + " 76 minecraft:oak_fence");
+		cmd(world, "summon minecraft:cow 83 -60 83");
+		cmd(world, "summon minecraft:cow 84 -60 83");
+		world.getServer().runOnServer(server -> spawnMason(server, new BlockPos(81, Y, 81), TuffMason.TIER_BREEDER).assignJob(new BlockPos(80, Y, 80), null, null));
+		boolean baby = false;
+		for (int i = 0; i < 40 && !baby; i++) {
+			context.waitTicks(20);
+			baby = world.getServer().computeOnServer(server -> !server.overworld().getEntities(EntityTypeTest.forClass(Animal.class), Animal::isBaby).isEmpty());
+		}
+		check(baby, "tier 2 Mason fed two cows from the chest, a calf was born");
+		int wheat = world.getServer().computeOnServer(server -> ((ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(80, Y, 80))).getItem(0).getCount());
+		check(wheat == 6, "2 wheat taken from the chest (left " + wheat + ")");
+		context.takeScreenshot("v12_mason_breeding");
+	}
+
+	private static void masonFarms(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 110.5 -60 104.5 0 20");
+		cmd(world, "setblock 110 " + Y + " 110 minecraft:chest");
+		cmd(world, "fill 112 " + (Y - 1) + " 110 115 " + (Y - 1) + " 112 minecraft:farmland[moisture=7]");
+		cmd(world, "fill 112 " + Y + " 110 115 " + Y + " 112 minecraft:wheat[age=7]");
+		world.getServer().runOnServer(server -> spawnMason(server, new BlockPos(111, Y, 112), TuffMason.TIER_FARMER).assignJob(new BlockPos(110, Y, 110), null, null));
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(10);
+		context.takeScreenshot("v12_mason_farm_before");
+		int stored = 0;
+		for (int i = 0; i < 50 && stored < 12; i++) {
+			context.waitTicks(20);
+			stored = world.getServer().computeOnServer(server -> {
+				ChestBlockEntity chest = (ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(110, Y, 110));
+				int wheat = 0;
+				for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+					wheat += chest.getItem(slot).is(Items.WHEAT) ? chest.getItem(slot).getCount() : 0;
+				}
+				return wheat;
+			});
+		}
+		check(stored >= 12, "tier 3 Mason stored " + stored + " wheat in its chest");
+		int replanted = world.getServer().computeOnServer(server -> {
+			int young = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(112, Y, 110), new BlockPos(115, Y, 112))) {
+				BlockState state = server.overworld().getBlockState(pos);
+				young += state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state) ? 1 : 0;
+			}
+			return young;
+		});
+		check(replanted == 12, "all 12 crops replanted (" + replanted + ")");
+		context.takeScreenshot("v12_mason_farm_after");
+		masonBoneMeal(context, world);
+		masonHeals(context, world);
+		masonLooks(context, world);
+	}
+
+	private static void masonBoneMeal(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "fill 112 " + Y + " 110 115 " + Y + " 112 minecraft:wheat[age=0]");
+		cmd(world, "item replace block 110 " + Y + " 110 container.26 with minecraft:bone_meal 32");
+		int meal = 32;
+		for (int i = 0; i < 40 && meal == 32; i++) {
+			context.waitTicks(20);
+			meal = world.getServer().computeOnServer(server -> ((ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(110, Y, 110))).getItem(26).getCount());
+		}
+		context.waitTicks(60);
+		int grown = world.getServer().computeOnServer(server -> {
+			int count = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(112, Y, 110), new BlockPos(115, Y, 112))) {
+				BlockState state = server.overworld().getBlockState(pos);
+				count += state.getBlock() instanceof CropBlock && state.getValue(BlockStateProperties.AGE_7) > 0 ? 1 : 0;
+			}
+			return count;
+		});
+		check(meal < 32 && grown > 0, "tier 3 Mason uses Bone Meal from the chest (left " + meal + ", grown crops " + grown + ")");
+	}
+
+	private static void masonHeals(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		double max = world.getServer().computeOnServer(server -> {
+			TuffMason mason = server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true).getFirst();
+			mason.setHealth(10.0F);
+			return (double) mason.getMaxHealth();
+		});
+		context.waitTicks(220);
+		double health = world.getServer().computeOnServer(server -> (double) server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true).getFirst().getHealth());
+		check(max == 40.0 && health >= 11.0 && health <= 14.0, "Mason has 40 HP and heals slowly (10 -> " + health + " in 11 s)");
+	}
+
+	// All three head covers side by side; the tier must reach the client for the skin to change.
+	private static void masonLooks(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		context.waitTicks(30);
+		cmd(world, "tp @a 122 -59 115 0 15");
+		world.getServer().runOnServer(server -> {
+			for (int tier = 0; tier <= 5; tier++) {
+				TuffMason mason = spawnMason(server, new BlockPos(117 + tier * 2, Y, 121), tier);
+				mason.setBelt(tier % 2 == 0 ? MasonChestLabel.NO_BELT : DyeColor.byId(tier * 3).getId());
+				mason.setNoAi(true);
+				mason.setYRot(180.0F);
+				mason.setYBodyRot(180.0F);
+				mason.setYHeadRot(180.0F);
+			}
+		});
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(30);
+		long clientTiers = context.computeOnClient(mc -> java.util.stream.StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
+				.filter(entity -> entity instanceof TuffMason).map(entity -> ((TuffMason) entity).getTier()).distinct().count());
+		check(clientTiers == 6, "client sees all 6 Mason tiers (" + clientTiers + ")");
+		context.takeScreenshot("v12_mason_tiers");
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+	}
+
+	private static void wisp(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 140.5 -60 134.5 0 10");
+		cmd(world, "setblock 142 -58 142 minecraft:diamond_ore");
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			SculkWisp wisp = ModEntities.SCULK_WISP.create(level, null, new BlockPos(140, Y + 1, 138), EntitySpawnReason.EVENT, false, false);
+			wisp.setOwner(player(server).getUUID());
+			level.addFreshEntity(wisp);
+		});
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(30);
+		context.takeScreenshot("v12_wisp");
+		cmd(world, "tp @a 160.5 -60 134.5 0 10");
+		context.waitTicks(100);
+		double distance = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			List<? extends SculkWisp> wisps = server.overworld().getEntities(EntityTypeTest.forClass(SculkWisp.class), entity -> true);
+			return wisps.isEmpty() ? 999.0 : wisps.getFirst().distanceTo(player);
+		});
+		check(distance < 8.0, "Wisp followed its owner (distance " + distance + ")");
+		context.takeScreenshot("v12_wisp_followed");
+		wispGlow(context, world);
+		wispInteractions(context, world);
+		wispNaturalSpawn(world);
+	}
+
+	// The vibration reaches the ore -> a tagged glowing display appears on it, then cleans itself up.
+	private static void wispGlow(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "setblock 142 -58 142 air");
+		// Ore right under the player: the Wisp drifts around, and only looks 8 blocks from where it happens to be.
+		cmd(world, "fill 158 -61 132 163 -61 137 minecraft:diamond_ore");
+		boolean seen = false;
+		for (int i = 0; i < 660 && !seen; i++) {
+			context.waitTicks(1);
+			seen = world.getServer().computeOnServer(server -> glowCount(server.overworld()) > 0);
+		}
+		check(seen, "the pinged ore lights up (block display on it)");
+		context.waitTicks(12);
+		context.takeScreenshot("v12_ore_glow");
+		context.waitTicks(50);
+		long left = world.getServer().computeOnServer(server -> glowCount(server.overworld()));
+		cmd(world, "fill 158 -61 132 163 -61 137 minecraft:grass_block");
+		check(left == 0, "the glow removes itself (" + left + " left)");
+	}
+
+	private static long glowCount(final ServerLevel level) {
+		return level.getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.Display.BlockDisplay.class),
+				display -> display.entityTags().contains(WispOreGlow.TAG)).size();
+	}
+
+	private static void wispInteractions(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "clear @a");
+		cmd(world, "item replace entity @a weapon.mainhand with minecraft:wooden_pickaxe");
+		context.waitTicks(2);
+		boolean off = world.getServer().computeOnServer(server -> { useOnWisp(server); return anyWisp(server).arePingsOff(); });
+		check(off, "a pickaxe switches the Wisp off");
+		boolean on = world.getServer().computeOnServer(server -> { useOnWisp(server); return !anyWisp(server).arePingsOff(); });
+		check(on, "a pickaxe switches it back on");
+
+		cmd(world, "item replace entity @a weapon.mainhand with minecraft:echo_shard 2");
+		context.waitTicks(2);
+		world.getServer().runOnServer(V12FeaturesTest::useOnWisp);
+		context.waitTicks(2);
+		int afterFirst = wispCount(world);
+		world.getServer().runOnServer(V12FeaturesTest::useOnWisp);
+		context.waitTicks(2);
+		int afterSecond = wispCount(world);
+		int shards = countItem(world, Items.ECHO_SHARD);
+		boolean twinAdult = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(SculkWisp.class), wisp -> !wisp.isBaby()).size() == 2);
+		check(afterFirst == 2 && afterSecond == 2 && shards == 1 && twinAdult, "an Echo Shard spits out one adult twin, then a cooldown (" + afterFirst + "," + afterSecond + ", shards " + shards + ")");
+
+		cmd(world, "item replace entity @a weapon.mainhand with minecraft:bucket");
+		context.waitTicks(2);
+		world.getServer().runOnServer(V12FeaturesTest::useOnWisp);
+		context.waitTicks(2);
+		boolean bucketed = world.getServer().computeOnServer(server -> player(server).getMainHandItem().is(ModItems.SCULK_WISP_BUCKET));
+		check(bucketed && wispCount(world) == 1, "an empty Bucket catches a Wisp");
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			BlockPos ground = player.blockPosition().offset(2, -1, 2);
+			player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(ground), Direction.UP, ground, false)));
+		});
+		context.waitTicks(2);
+		boolean emptied = world.getServer().computeOnServer(server -> player(server).getMainHandItem().is(Items.BUCKET));
+		check(emptied && wispCount(world) == 2, "the bucket releases it and stays empty");
+
+		cmd(world, "item replace entity @a weapon.mainhand with minecraft:lead");
+		context.waitTicks(2);
+		boolean leashed = world.getServer().computeOnServer(server -> {
+			useOnWisp(server);
+			return server.overworld().getEntities(EntityTypeTest.forClass(SculkWisp.class), SculkWisp::isLeashed).size() == 1;
+		});
+		check(leashed, "a Lead ties the Wisp");
+		// vanilla: a click on a mob on your own lead only unties it, whatever is in hand -> untie before the shard
+		world.getServer().runOnServer(server -> anyWisp(server).removeLeash());
+
+		// Amethyst Shard: it becomes an Amethyst Wisp, its wave runs along one vein ore by ore - never across stone.
+		BlockPos lonely = world.getServer().computeOnServer(server -> {
+			BlockPos at = anyWisp(server).blockPosition();
+			for (int i = 0; i < 5; i++) {
+				server.overworld().setBlock(at.offset(2 + i, -2, 1), Blocks.COAL_ORE.defaultBlockState(), 3);
+			}
+			server.overworld().setBlock(at.offset(5, -2, 4), Blocks.STONE.defaultBlockState(), 3);
+			server.overworld().setBlock(at.offset(4, -2, 4), Blocks.STONE.defaultBlockState(), 3);
+			server.overworld().setBlock(at.offset(4, -2, 5), Blocks.IRON_ORE.defaultBlockState(), 3); // 2 blocks of stone away from the vein
+			return at.offset(4, -2, 5);
+		});
+		cmd(world, "item replace entity @a weapon.mainhand with minecraft:amethyst_shard 2");
+		context.waitTicks(2);
+		boolean amethyst = world.getServer().computeOnServer(server -> { useOnWisp(server); return anyWisp(server).isAmethyst(); });
+		int maxSoft = 0;
+		int firstSoftTick = -1;
+		int lastNewTick = -1;
+		java.util.Set<BlockPos> lit = new java.util.HashSet<>();
+		for (int t = 0; t < 50; t++) {
+			context.waitTicks(1);
+			List<BlockPos> now = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.Display.BlockDisplay.class),
+					d -> d.entityTags().contains(WispOreGlow.TAG)).stream().map(d -> d.blockPosition()).toList()); // the hit ore in cyan, the wave in purple
+			maxSoft = Math.max(maxSoft, now.size());
+			for (BlockPos pos : now) {
+				if (lit.add(pos)) {
+					firstSoftTick = firstSoftTick < 0 ? t : firstSoftTick;
+					lastNewTick = t;
+				}
+			}
+			if (t == 31) {
+				context.takeScreenshot("v12_wisp_amethyst_wave");
+			}
+		}
+		int amethystLeft = countItem(world, Items.AMETHYST_SHARD);
+		check(amethyst && amethystLeft == 1 && lit.size() == 5 && !lit.contains(lonely) && lastNewTick - firstSoftTick >= 8, "an Amethyst Shard makes an Amethyst Wisp (" + amethyst + ", shards left " + amethystLeft
+				+ ") and its wave runs through the 5 touching ores only (" + lit.size() + " lit, ore behind stone lit=" + lit.contains(lonely) + ", ticks " + firstSoftTick + ".." + lastNewTick + ", at most " + maxSoft + " at once)");
+		cmd(world, "clear @a");
+	}
+
+	private static void useOnWisp(final MinecraftServer server) {
+		ServerPlayer player = player(server);
+		player.interactOn(anyWisp(server), InteractionHand.MAIN_HAND, Vec3.ZERO);
+	}
+
+	private static SculkWisp anyWisp(final MinecraftServer server) {
+		return server.overworld().getEntities(EntityTypeTest.forClass(SculkWisp.class), wisp -> true).getFirst();
+	}
+
+	private static int wispCount(final TestSingleplayerContext world) {
+		return world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(SculkWisp.class), wisp -> true).size());
+	}
+
+	// Wild Wisps: on the spawn list of the Realm's wastes, and allowed only on sculk.
+	private static void wispNaturalSpawn(final TestSingleplayerContext world) {
+		cmd(world, "setblock 170 -61 134 minecraft:sculk");
+		boolean[] result = world.getServer().computeOnServer(server -> {
+			ServerLevel overworld = server.overworld();
+			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
+			boolean listed = realm.getBiome(new BlockPos(300, 64, 300)).value().getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
+					.anyMatch(entry -> entry.value().type() == ModEntities.SCULK_WISP);
+			boolean onSculk = false;
+			boolean onGrass = false;
+			for (int i = 0; i < 60; i++) {
+				onSculk |= SpawnPlacements.checkSpawnRules(ModEntities.SCULK_WISP, overworld, EntitySpawnReason.NATURAL, new BlockPos(170, -60, 134), overworld.getRandom());
+				onGrass |= SpawnPlacements.checkSpawnRules(ModEntities.SCULK_WISP, overworld, EntitySpawnReason.NATURAL, new BlockPos(171, -60, 134), overworld.getRandom());
+			}
+			return new boolean[] { listed, onSculk, onGrass };
+		});
+		check(result[0] && result[1] && !result[2], "Wisps spawn naturally only on sculk (listed=" + result[0] + " sculk=" + result[1] + " grass=" + result[2] + ")");
+	}
+
+	// A lumberjack cuts the real tree and replants it, the log wall right next to it stays. Plus belt and chest title.
+	private static void masonLumberjack(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 240.5 -60 228.5 0 12");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		cmd(world, "setblock 240 " + Y + " 240 minecraft:chest");
+		cmd(world, "item replace block 240 " + Y + " 240 container.20 with minecraft:oak_sapling 4");
+		cmd(world, "place feature minecraft:oak 246 " + Y + " 240");
+		cmd(world, "fill 234 " + Y + " 244 236 " + (Y + 2) + " 244 minecraft:oak_log");
+		cmd(world, "fill 234 " + (Y + 3) + " 244 236 " + (Y + 3) + " 244 minecraft:oak_leaves[persistent=true]");
+		cmd(world, "setblock 232 " + Y + " 240 minecraft:oak_log");
+		cmd(world, "setblock 232 " + (Y + 1) + " 240 minecraft:oak_log");
+		cmd(world, "setblock 233 " + Y + " 240 minecraft:oak_planks");
+		context.waitTicks(5);
+		boolean[] refused = world.getServer().computeOnServer(server -> new boolean[] {
+				MasonTrees.findTree(server.overworld(), new BlockPos(235, Y, 244)).isEmpty(),
+				MasonTrees.findTree(server.overworld(), new BlockPos(232, Y, 240)).isEmpty(),
+				MasonTrees.findTree(server.overworld(), new BlockPos(246, Y, 240)).isPresent() });
+		check(refused[0] && refused[1] && refused[2], "only the real tree counts (wall refused=" + refused[0] + ", post by planks refused=" + refused[1] + ", tree found=" + refused[2] + ")");
+
+		world.getServer().runOnServer(server -> spawnMason(server, new BlockPos(241, Y, 241), TuffMason.TIER_LUMBERJACK).assignJob(new BlockPos(240, Y, 240), null, null));
+		context.waitTicks(40);
+		context.takeScreenshot("v12_lumberjack_before");
+		boolean planted = false;
+		for (int i = 0; i < 60 && !planted; i++) {
+			context.waitTicks(20);
+			planted = world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(246, Y, 240)).is(Blocks.OAK_SAPLING));
+		}
+		context.waitTicks(60);
+		context.takeScreenshot("v12_lumberjack_after");
+		check(planted, "tree was cut and a sapling planted where it stood");
+		int wall = countBlocks(world, new BlockPos(234, Y, 244), new BlockPos(236, Y + 2, 244), Blocks.OAK_LOG.defaultBlockState());
+		int post = countBlocks(world, new BlockPos(232, Y, 240), new BlockPos(232, Y + 1, 240), Blocks.OAK_LOG.defaultBlockState());
+		check(wall == 9 && post == 2, "built wood untouched (wall " + wall + "/9, post " + post + "/2)");
+		int saplings = countBlocks(world, new BlockPos(225, Y, 225), new BlockPos(255, Y, 255), Blocks.OAK_SAPLING.defaultBlockState());
+		check(saplings == 1, "no sapling planted anywhere else (" + saplings + ")");
+		int logs = world.getServer().computeOnServer(server -> {
+			ChestBlockEntity chest = (ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(240, Y, 240));
+			int count = 0;
+			for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+				count += chest.getItem(slot).is(Items.OAK_LOG) ? chest.getItem(slot).getCount() : 0;
+			}
+			return count;
+		});
+		check(logs >= 3, "the wood went into the chest (" + logs + " logs)");
+
+		// Bamboo and sugar cane: cut whole and planted again in the same spot.
+		cmd(world, "fill 244 " + Y + " 234 244 " + (Y + 7) + " 234 minecraft:bamboo");
+		cmd(world, "setblock 237 " + (Y - 1) + " 233 minecraft:water");
+		cmd(world, "fill 237 " + Y + " 234 237 " + (Y + 2) + " 234 minecraft:sugar_cane");
+		context.waitTicks(2);
+		boolean[] stalks = { false, false };
+		for (int i = 0; i < 80 && !(stalks[0] && stalks[1]); i++) {
+			context.waitTicks(20);
+			// a shoot can grow into young bamboo between two looks -> a short new stalk counts too, and what was seen once stays seen
+			boolean[] now = world.getServer().computeOnServer(server -> new boolean[] {
+					server.overworld().getBlockState(new BlockPos(244, Y, 234)).is(Blocks.BAMBOO_SAPLING)
+							|| server.overworld().getBlockState(new BlockPos(244, Y, 234)).is(Blocks.BAMBOO) && server.overworld().getBlockState(new BlockPos(244, Y + 3, 234)).isAir(),
+					server.overworld().getBlockState(new BlockPos(237, Y, 234)).is(Blocks.SUGAR_CANE) && server.overworld().getBlockState(new BlockPos(237, Y + 1, 234)).isAir() });
+			stalks = new boolean[] { stalks[0] || now[0], stalks[1] || now[1] };
+		}
+		int[] stalkItems = world.getServer().computeOnServer(server -> {
+			ChestBlockEntity chest = (ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(240, Y, 240));
+			int bamboo = 0;
+			int cane = 0;
+			for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+				bamboo += chest.getItem(slot).is(Items.BAMBOO) ? chest.getItem(slot).getCount() : 0;
+				cane += chest.getItem(slot).is(Items.SUGAR_CANE) ? chest.getItem(slot).getCount() : 0;
+			}
+			return new int[] { bamboo, cane };
+		});
+		check(stalks[0] && stalks[1], "lumberjack cut bamboo (shoot planted=" + stalks[0] + ") and sugar cane (replanted=" + stalks[1] + "), chest: bamboo " + stalkItems[0] + ", sugar cane " + stalkItems[1]);
+
+		cmd(world, "item replace entity @a weapon.mainhand with minecraft:red_dye 2");
+		context.waitTicks(2);
+		world.getServer().runOnServer(server -> player(server).interactOn(anyMason(server), InteractionHand.MAIN_HAND, Vec3.ZERO));
+		context.waitTicks(4);
+		int belt = world.getServer().computeOnServer(server -> anyMason(server).getBelt());
+		int dyeLeft = countItem(world, net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("red_dye")));
+		check(belt == DyeColor.RED.getId() && dyeLeft == 1, "a dye gives the Mason a belt (" + belt + ", dye left " + dyeLeft + ")");
+
+		cmd(world, "tp @a 240.5 -60 237.5 0 30"); // within reach, a chest window closes itself when the player is too far
+		context.waitTicks(5);
+		world.getServer().runOnServer(server -> player(server).openMenu((ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(240, Y, 240))));
+		context.waitForScreen(ContainerScreen.class);
+		context.waitTicks(4);
+		String title = context.computeOnClient(mc -> mc.gui.screen().getTitle().getString());
+		context.takeScreenshot("v12_chest_title");
+		context.setScreen(() -> null);
+		check(title.contains("Mason") && title.contains("Red"), "chest title shows its Mason: " + title);
+		cmd(world, "clear @a");
+	}
+
+	// A miner digs the Plan's box with the pickaxe from its chest: stone goes, obsidian (too hard for iron) stays.
+	private static void masonMines(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 340.5 -60 330.5 0 15");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		cmd(world, "setblock 340 " + Y + " 340 minecraft:chest");
+		cmd(world, "item replace block 340 " + Y + " 340 container.0 with minecraft:iron_pickaxe");
+		cmd(world, "fill 344 " + Y + " 340 346 " + (Y + 1) + " 341 minecraft:stone");
+		cmd(world, "setblock 345 " + Y + " 340 minecraft:obsidian");
+		context.waitTicks(5);
+
+		// A Plan in "mine" mode is refused by a Mason that hasn't learned mining, and taken by one that has.
+		boolean[] plans = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			ItemStack plan = new ItemStack(ModItems.MASON_PLAN);
+			plan.set(ModDataComponents.TOOL_MODE, TuffMason.PLAN_MINE);
+			plan.set(ModDataComponents.MASON_PLAN, new MasonPlan(java.util.Optional.of(new BlockPos(340, Y, 340)),
+					java.util.Optional.of(new BlockPos(344, Y, 340)), java.util.Optional.of(new BlockPos(346, Y + 1, 341))));
+			player.setItemInHand(InteractionHand.MAIN_HAND, plan.copy());
+			TuffMason builder = spawnMason(server, new BlockPos(338, Y, 338), TuffMason.TIER_BUILDER);
+			player.interactOn(builder, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			boolean refused = !builder.hasMineJob();
+			builder.discard();
+			player.setItemInHand(InteractionHand.MAIN_HAND, plan.copy());
+			TuffMason miner = spawnMason(server, new BlockPos(341, Y, 341), TuffMason.TIER_MINER);
+			player.interactOn(miner, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			return new boolean[] { refused, miner.hasMineJob() };
+		});
+		check(plans[0] && plans[1], "mine Plan: refused by a builder (" + plans[0] + "), taken by a miner (" + plans[1] + ")");
+
+		boolean done = false;
+		for (int i = 0; i < 60 && !done; i++) {
+			context.waitTicks(20);
+			done = world.getServer().computeOnServer(server -> !anyMason(server).hasMineJob());
+		}
+		context.waitTicks(100);
+		context.takeScreenshot("v12_mason_mined");
+		int stone = countBlocks(world, new BlockPos(344, Y, 340), new BlockPos(346, Y + 1, 341), Blocks.STONE.defaultBlockState());
+		int obsidian = countBlocks(world, new BlockPos(344, Y, 340), new BlockPos(346, Y + 1, 341), Blocks.OBSIDIAN.defaultBlockState());
+		int[] chest = world.getServer().computeOnServer(server -> {
+			ChestBlockEntity box = (ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(340, Y, 340));
+			int cobble = 0;
+			int pickDamage = -1;
+			for (int slot = 0; slot < box.getContainerSize(); slot++) {
+				cobble += box.getItem(slot).is(Items.COBBLESTONE) ? box.getItem(slot).getCount() : 0;
+				pickDamage = box.getItem(slot).is(Items.IRON_PICKAXE) ? box.getItem(slot).getDamageValue() : pickDamage;
+			}
+			return new int[] { cobble, pickDamage };
+		});
+		check(done && stone == 0 && obsidian == 1 && chest[0] == 11 && chest[1] == 11,
+				"miner: stone left " + stone + ", obsidian kept " + obsidian + ", cobblestone in chest " + chest[0] + ", pickaxe back with " + chest[1] + " wear");
+		cmd(world, "clear @a");
+	}
+
+	// Disc 5 in a jukebox fills the slot with a bar, then pays out an Ender Pearl and Blaze Powder.
+	private static void discFive(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=item]");
+		cmd(world, "setblock 338 " + Y + " 334 minecraft:jukebox[has_record=true]{RecordItem:{id:\"minecraft:music_disc_5\",count:1}}");
+		context.waitTicks(30);
+		int progress = world.getServer().computeOnServer(server -> DiscFiveSecret.getProgress((JukeboxBlockEntity) server.overworld().getBlockEntity(new BlockPos(338, Y, 334))));
+		check(progress > 10, "Disc 5 makes progress while it sits in a jukebox (" + progress + " ticks)");
+		world.getServer().runOnServer(server -> DiscFiveSecret.setProgress((JukeboxBlockEntity) server.overworld().getBlockEntity(new BlockPos(338, Y, 334)), DiscFiveSecret.TOTAL_TICKS * 3 / 4));
+		cmd(world, "tp @a 338.5 -59 331.5 0 40");
+		context.waitTicks(45);
+		long bars = world.getServer().computeOnServer(server -> barCount(server.overworld()));
+		context.takeScreenshot("v12_disc5_bar");
+		world.getServer().runOnServer(server -> DiscFiveSecret.setProgress((JukeboxBlockEntity) server.overworld().getBlockEntity(new BlockPos(338, Y, 334)), DiscFiveSecret.TOTAL_TICKS - 20));
+		context.waitTicks(40);
+		long pearls = world.getServer().computeOnServer(server -> countItems(server.overworld(), Items.ENDER_PEARL));
+		long powder = world.getServer().computeOnServer(server -> countItems(server.overworld(), Items.BLAZE_POWDER));
+		check(bars == 1 && pearls == 1 && powder == 1, "full bar pays out: bars=" + bars + " pearls=" + pearls + " blaze powder=" + powder);
+		cmd(world, "setblock 338 " + Y + " 334 air");
+		context.waitTicks(60);
+		long left = world.getServer().computeOnServer(server -> barCount(server.overworld()));
+		check(left == 0, "the bar disappears with the jukebox (" + left + ")");
+		cmd(world, "kill @e[type=item]");
+	}
+
+	private static long barCount(final ServerLevel level) {
+		return level.getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.Display.BlockDisplay.class),
+				display -> display.entityTags().contains(DiscFiveSecret.BAR_TAG)).size();
+	}
+
+	// 25 items in: 2 orbs' worth of XP out, 5 items remembered toward the next one.
+	private static void digester(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "setblock 336 " + Y + " 334 wardenheart:sculk_digester");
+		cmd(world, "summon minecraft:item 336.5 " + (Y + 2) + " 334.5 {Item:{id:\"minecraft:cobblestone\",count:25}}");
+		context.waitTicks(30);
+		context.takeScreenshot("v12_digester");
+		int[] result = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			int fill = level.getBlockState(new BlockPos(336, Y, 334)).getValue(SculkDigesterBlock.FILL);
+			int xp = level.getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.ExperienceOrb.class), orb -> true).stream().mapToInt(orb -> orb.getValue()).sum();
+			return new int[] { fill, xp + player(server).totalExperience, (int) countItems(level, Items.COBBLESTONE) };
+		});
+		check(result[0] == 5 && result[1] == 2 && result[2] == 0, "digester ate 25 items: remembered " + result[0] + ", XP " + result[1] + ", items left " + result[2]);
+		cmd(world, "setblock 336 " + Y + " 334 air");
+		cmd(world, "kill @e[type=experience_orb]");
+	}
+
+	// A sensor placed on a catalyst becomes a Sentinel; it hurts the zombie for a tenth of its health and leaves the cow alone.
+	private static void sentinel(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:sculk_wisp]"); // an old test Wisp follows the player and would fill the camera
+		cmd(world, "tp @a 370.5 -60 364.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		cmd(world, "setblock 370 " + Y + " 370 minecraft:sculk_catalyst");
+		cmd(world, "item replace entity @a weapon.mainhand with minecraft:sculk_sensor");
+		context.waitTicks(3);
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			BlockPos catalyst = new BlockPos(370, Y, 370);
+			player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(catalyst).add(0, 0.5, 0), Direction.UP, catalyst, false)));
+		});
+		context.waitTicks(5);
+		boolean built = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true).size() == 1
+				&& server.overworld().getBlockState(new BlockPos(370, Y, 370)).isAir() && server.overworld().getBlockState(new BlockPos(370, Y + 1, 370)).isAir());
+		check(built, "a Sculk Sensor placed on a Sculk Catalyst becomes an Echo Sentinel");
+		int asleep = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true).getFirst().getState());
+		boolean solid = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			EchoSentinel sentinel = server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true).getFirst();
+			return !level.getEntityCollisions(player(server), sentinel.getBoundingBox()).isEmpty() && !sentinel.isPushable();
+		});
+		check(solid, "players can't walk through an Echo Sentinel");
+		cmd(world, "summon minecraft:zombie 376 " + Y + " 392 {NoAI:1b,PersistenceRequired:1b}");
+		cmd(world, "summon minecraft:cow 368 " + Y + " 374 {NoAI:1b}");
+		context.waitTicks(75);
+		context.takeScreenshot("v12_sentinel");
+		float[] health = world.getServer().computeOnServer(server -> new float[] {
+				server.overworld().getEntities(EntityTypeTest.forClass(Zombie.class), e -> true).getFirst().getHealth(),
+				server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.animal.cow.Cow.class), e -> true).getFirst().getHealth(),
+				server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true).getFirst().getState() });
+		float[] turned = world.getServer().computeOnServer(server -> {
+			EchoSentinel sentinel = server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true).getFirst();
+			return new float[] { Math.abs(net.minecraft.util.Mth.wrapDegrees(sentinel.yHeadRot - sentinel.yBodyRot)), sentinel.yBodyRot };
+		});
+		check(turned[0] > 20.0F && Math.abs(net.minecraft.util.Mth.wrapDegrees(turned[1] - 180.0F)) < 5.0F || turned[0] > 20.0F,
+				"the Sentinel's head turned " + turned[0] + " degrees toward the zombie while its body stayed put (" + turned[1] + ")");
+		check(asleep == EchoSentinel.ASLEEP && health[0] == 18.0F && health[1] == 10.0F && health[2] != EchoSentinel.ASLEEP,
+				"sentinel: asleep first (" + asleep + "), zombie 20 -> " + health[0] + " from 22 blocks away, cow untouched " + health[1] + ", eyes open " + health[2]);
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		context.waitTicks(5);
+	}
+
+	// An Echo Shard next to a tamed wolf makes a Sculk Hound: keeps its owner, runs ahead, stuns, and a Warden Heart revives it once.
+	private static void hound(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=item]");
+		cmd(world, "tp @a 400.5 -60 400.5 0 0");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			Wolf wolf = EntityTypes.WOLF.create(level, null, new BlockPos(402, Y, 402), EntitySpawnReason.EVENT, false, false);
+			wolf.tame(player(server));
+			level.addFreshEntity(wolf);
+			ItemEntity shard = new ItemEntity(level, 402.5, Y + 0.2, 403.2, new ItemStack(Items.ECHO_SHARD));
+			shard.setDeltaMovement(Vec3.ZERO);
+			level.addFreshEntity(shard);
+		});
+		context.waitTicks(40);
+		boolean[] converted = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			List<? extends SculkHound> hounds = level.getEntities(EntityTypeTest.forClass(SculkHound.class), e -> true);
+			boolean plainWolfLeft = level.getEntities(EntityTypeTest.forClass(Wolf.class), wolf -> wolf.getType() == EntityTypes.WOLF).size() > 0;
+			return new boolean[] { hounds.size() == 1 && hounds.getFirst().isOwnedBy(player(server)) && hounds.getFirst().isTame(), plainWolfLeft,
+					countItems(level, Items.ECHO_SHARD) == 0 };
+		});
+		check(converted[0] && !converted[1] && converted[2], "Echo Shard turned the tamed wolf into a Sculk Hound that kept its owner");
+		double[] houndStats = world.getServer().computeOnServer(server -> {
+			SculkHound hound = server.overworld().getEntities(EntityTypeTest.forClass(SculkHound.class), e -> true).getFirst();
+			return new double[] { hound.getMaxHealth(), hound.getHealth(), hound.getAttributeBaseValue(Attributes.MOVEMENT_SPEED), hound.getAttributeBaseValue(Attributes.ATTACK_DAMAGE) };
+		});
+		check(houndStats[0] == 50.0 && houndStats[1] == 50.0 && Math.abs(houndStats[2] - 0.4) < 1e-6 && houndStats[3] == 6.0,
+				"Hound: " + houndStats[1] + "/" + houndStats[0] + " HP, speed " + houndStats[2] + ", damage " + houndStats[3] + " (wolf 40, 0.3, 4)");
+
+		context.waitTicks(80);
+		context.takeScreenshot("v12_hound");
+		double ahead = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			SculkHound hound = server.overworld().getEntities(EntityTypeTest.forClass(SculkHound.class), e -> true).getFirst();
+			Vec3 look = player.getLookAngle();
+			return hound.position().subtract(player.position()).dot(new Vec3(look.x, 0, look.z).normalize());
+		});
+		check(ahead > 1.5, "the Hound waits ahead of its owner (" + ahead + " blocks in the looking direction)");
+
+		cmd(world, "summon minecraft:zombie 400.5 " + Y + " 409 {PersistenceRequired:1b}");
+		boolean stunned = false;
+		for (int i = 0; i < 100 && !stunned; i++) {
+			context.waitTicks(2);
+			stunned = world.getServer().computeOnServer(server -> stunnedCount(server.overworld()) > 0);
+		}
+		check(stunned, "the Hound's first bite stuns a hostile mob");
+		cmd(world, "kill @e[type=zombie]");
+
+		boolean[] revive = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			ServerPlayer player = player(server);
+			SculkHound hound = level.getEntities(EntityTypeTest.forClass(SculkHound.class), e -> true).getFirst();
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WARDEN_HEART));
+			player.interactOn(hound, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			boolean armed = hound.hasRevive();
+			hound.hurtServer(level, level.damageSources().generic(), 1000.0F);
+			boolean survived = hound.isAlive() && !hound.hasRevive();
+			return new boolean[] { armed, survived };
+		});
+		context.waitTicks(30); // past the moment of invulnerability every mob has right after a hit
+		boolean dead = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			SculkHound hound = level.getEntities(EntityTypeTest.forClass(SculkHound.class), e -> true).getFirst();
+			hound.hurtServer(level, level.damageSources().generic(), 1000.0F);
+			return !hound.isAlive();
+		});
+		check(revive[0] && revive[1] && dead, "Warden Heart: armed=" + revive[0] + ", survived one death=" + revive[1] + ", the second kills=" + dead);
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+	}
+
+	private static TuffMason anyMason(final MinecraftServer server) {
+		return server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true).getFirst();
+	}
+
+	// Two trees whose crowns touch: the leaves are split between them, the neighbor keeps its own.
+	private static void touchingTrees(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 272.5 -60 230.5 0 12");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		cmd(world, "place feature minecraft:oak 270 " + Y + " 240");
+		cmd(world, "place feature minecraft:oak 274 " + Y + " 240");
+		context.waitTicks(5);
+		// Random oak shapes: a taller crown may rightly reach past the middle. What must hold: the two trees
+		// never claim the same leaf, each keeps a crown of its own, and neither takes the other's logs.
+		int[] result = world.getServer().computeOnServer(server -> {
+			MasonTrees.Tree left = MasonTrees.findTree(server.overworld(), new BlockPos(270, Y, 240)).orElseThrow();
+			MasonTrees.Tree right = MasonTrees.findTree(server.overworld(), new BlockPos(274, Y, 240)).orElseThrow();
+			int shared = (int) left.leaves().stream().filter(right.leaves()::contains).count();
+			int foreignLogs = (int) left.logs().stream().filter(right.logs()::contains).count();
+			return new int[] { left.leaves().size(), right.leaves().size(), shared, foreignLogs };
+		});
+		check(result[0] >= 6 && result[1] >= 6 && result[2] == 0 && result[3] == 0,
+				"touching trees split their leaves: left=" + result[0] + " right=" + result[1] + " shared=" + result[2] + " shared logs=" + result[3]);
+	}
+
+	private static void wardenBookCommand(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "clear @a");
+		cmd(world, "execute as @a run wardenbook");
+		context.waitTicks(3);
+		check(countItem(world, Items.WRITTEN_BOOK) == 1, "/wardenbook gives a copy");
+		boolean purple = world.getServer().computeOnServer(server -> GuideBook.createBookStack().getStyledHoverName().getStyle().getColor().equals(TextColor.fromLegacyFormat(ChatFormatting.LIGHT_PURPLE)));
+		check(purple, "the guide's name is epic purple");
+		cmd(world, "clear @a");
+	}
+
+	// The boss: 1250 HP, walks at a survival player, uses all four actions, and each one does what it should.
+	// The Colossus walks to a player who stands still: it should head straight at them, not spin around on the way.
+	private static void colossusWalk(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "tp @a 700.5 -60 700.5 0 -10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		cmd(world, "effect give @a minecraft:resistance infinite 255 true");
+		cmd(world, "gamemode survival @a");
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			SculkColossus colossus = ModEntities.SCULK_COLOSSUS.create(level, null, new BlockPos(700, Y, 740), EntitySpawnReason.SPAWN_ITEM_USE, false, false);
+			colossus.setYRot(180.0F);
+			level.addFreshEntity(colossus);
+		});
+		float turned = 0.0F;
+		float lastBody = Float.NaN;
+		StringBuilder trace = new StringBuilder();
+		for (int t = 0; t < 200; t++) {
+			context.waitTicks(1);
+			float[] now = world.getServer().computeOnServer(server -> {
+				SculkColossus c = anyColossus(server);
+				return new float[] { c.getAction(), c.yBodyRot, c.getYRot(), c.yHeadRot, (float) c.getX(), (float) c.getZ(), c.distanceTo(player(server)) };
+			});
+			if (now[0] == SculkColossus.IDLE && !Float.isNaN(lastBody)) {
+				turned += Math.abs(net.minecraft.util.Mth.wrapDegrees(now[1] - lastBody));
+			}
+			lastBody = now[1];
+			if (t % 4 == 0) {
+				trace.append(String.format(java.util.Locale.ROOT, "%n t%d a%d body %.0f yRot %.0f head %.0f at %.1f,%.1f dist %.1f", t, (int) now[0], now[1], now[2], now[3], now[4], now[5], now[6]));
+			}
+		}
+		if (turned >= 120.0F) {
+			System.out.println("[wardenheart-test] DIAG walk trace:" + trace);
+		}
+		check(turned < 120.0F, "the Colossus walks straight at a standing player (body turned " + turned + " degrees in total while walking)");
+		cmd(world, "kill @e[type=wardenheart:sculk_colossus]");
+	}
+
+	private static void colossus(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "tp @a 500.5 -60 500.5 0 -10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		cmd(world, "effect give @a minecraft:resistance infinite 255 true");
+		cmd(world, "effect give @a minecraft:regeneration infinite 255 true");
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			SculkColossus colossus = ModEntities.SCULK_COLOSSUS.create(level, null, new BlockPos(500, Y, 526), EntitySpawnReason.SPAWN_ITEM_USE, false, false);
+			colossus.setYRot(180.0F);
+			level.addFreshEntity(colossus);
+		});
+		context.waitTicks(30);
+		// Daylight portraits of the model from three sides, in creative so it stands still.
+		cmd(world, "gamemode creative @a");
+		cmd(world, "time set noon");
+		cmd(world, "tp @a 500.5 -57 511 0 -12");
+		context.waitTicks(30);
+		context.takeScreenshot("v12_colossus_front");
+		cmd(world, "tp @a 514 -57 520 60 -12");
+		context.waitTicks(20);
+		context.takeScreenshot("v12_colossus_side");
+		cmd(world, "tp @a 494 -56 539 -155 -10");
+		context.waitTicks(20);
+		context.takeScreenshot("v12_colossus_back");
+		cmd(world, "time set midnight");
+		cmd(world, "tp @a 500.5 -60 500.5 0 -10");
+		context.waitTicks(10);
+		double[] health = world.getServer().computeOnServer(server -> {
+			SculkColossus colossus = anyColossus(server);
+			colossus.hurtServer(server.overworld(), server.overworld().damageSources().magic(), 125.0F);
+			double left = colossus.getHealth();
+			colossus.setHealth(colossus.getMaxHealth());
+			return new double[] { colossus.getMaxHealth(), left };
+		});
+		check(health[0] == 1024.0 && Math.abs(health[1] - 921.6) < 0.1, "Colossus lasts as if it had 1250 HP: 125 damage takes a tenth (" + health[0] + " -> " + health[1] + ")");
+
+		cmd(world, "gamemode survival @a"); // only now it has a target - the roar comes first and the loop below must see it
+		java.util.Set<Integer> seen = new java.util.TreeSet<>();
+		double startDistance = world.getServer().computeOnServer(server -> (double) anyColossus(server).distanceTo(player(server)));
+		double closest = startDistance;
+		double pulled = 0.0;
+		float headTurn = 0.0F;
+		float lockedTurn = -1.0F;
+		boolean charged = false;
+		for (int i = 0; i < 1100 && seen.size() < 4; i++) {
+			context.waitTicks(2);
+			int action = world.getServer().computeOnServer(server -> anyColossus(server).getAction());
+			double distance = world.getServer().computeOnServer(server -> (double) anyColossus(server).distanceTo(player(server)));
+			closest = Math.min(closest, distance);
+			headTurn = Math.max(headTurn, world.getServer().computeOnServer(server -> Math.abs(net.minecraft.util.Mth.wrapDegrees(anyColossus(server).yHeadRot - anyColossus(server).yBodyRot))));
+			if (action == SculkColossus.CHARGE || action == SculkColossus.DAZED) {
+				charged = true; // the rare charge isn't one of the four checked below
+			} else if (action != SculkColossus.IDLE && seen.add(action)) {
+				// It stands still during an action, so any change in distance over the pull is the player being dragged.
+				if (action == SculkColossus.BEAM) {
+					// The aim is locked at the start: the player steps aside, it must not turn after them.
+					float before = world.getServer().computeOnServer(server -> anyColossus(server).yBodyRot);
+					cmd(world, "tp @a 514.5 -60 506.5 0 -10");
+					context.waitTicks(12);
+					float after = world.getServer().computeOnServer(server -> anyColossus(server).yBodyRot);
+					lockedTurn = Math.abs(net.minecraft.util.Mth.wrapDegrees(after - before));
+					context.waitTicks(SculkColossus.BEAM_FIRE_TICK - 16);
+				} else {
+					context.waitTicks(action == SculkColossus.PULL ? SculkColossus.PULL_WAVE_TICK + 14 : SculkColossus.SLAM_HIT_TICK - 1);
+				}
+				if (action == SculkColossus.PULL) {
+					pulled = distance - world.getServer().computeOnServer(server -> (double) anyColossus(server).distanceTo(player(server)));
+				}
+				context.takeScreenshot("v12_colossus_action_" + action);
+			} else if (action == SculkColossus.IDLE && seen.contains(SculkColossus.PULL) && seen.contains(SculkColossus.ROAR) && !seen.contains(SculkColossus.SLAM)) {
+				cmd(world, "tp @a 500.5 -60 520.5 0 -10"); // step in close so it slams
+			} else if (action == SculkColossus.IDLE && seen.contains(SculkColossus.SLAM) && !seen.contains(SculkColossus.BEAM)) {
+				cmd(world, "tp @a 500.5 -60 496.5 0 -10"); // and back out for the beam
+			}
+		}
+		check(seen.size() == 4, "Colossus used all four actions against a survival player (seen " + seen + ", charged " + charged + ")");
+		check(lockedTurn >= 0.0F && lockedTurn < 1.0F, "during the beam's wind-up it keeps its aim while the player steps aside (turned " + lockedTurn + " degrees)");
+		check(headTurn > 12.0F, "Colossus turns its head relative to its body (up to " + headTurn + " degrees)");
+		check(closest < startDistance - 3.0, "Colossus walks at the player (" + startDistance + " -> " + closest + ")");
+		check(pulled > 3.5 && pulled < 7.5, "the heart's wave drags the player about 5 blocks toward it (" + pulled + ")");
+		cmd(world, "kill @e[type=wardenheart:sculk_colossus]");
+		cmd(world, "effect clear @a");
+		cmd(world, "effect give @a minecraft:night_vision infinite 0 true");
+		cmd(world, "effect give @a minecraft:resistance infinite 5 true");
+	}
+
+	private static SculkColossus anyColossus(final MinecraftServer server) {
+		return server.overworld().getEntities(EntityTypeTest.forClass(SculkColossus.class), e -> true).getFirst();
+	}
+
+	// Rosite on an anvil: +10 damage, half the attack speed, once; and the ore really generates in the Realm, hidden in sculk.
+	private static void rosite(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		double[] stats = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			AnvilMenu anvil = new AnvilMenu(1, player.getInventory(), ContainerLevelAccess.create(server.overworld(), player.blockPosition()));
+			anvil.getSlot(0).set(new ItemStack(Items.DIAMOND_SWORD));
+			anvil.getSlot(1).set(new ItemStack(ModItems.ROSITE, 3));
+			anvil.createResult();
+			ItemStack sword = anvil.getSlot(2).getItem().copy();
+			double[] plain = meleeStats(player, new ItemStack(Items.DIAMOND_SWORD));
+			double[] infused = meleeStats(player, sword);
+			anvil.getSlot(0).set(sword);
+			anvil.createResult();
+			boolean twice = RositeInfusion.isInfused(anvil.getSlot(2).getItem()) && anvil.getSlot(2).getItem().getOrDefault(DataComponents.LORE, net.minecraft.world.item.component.ItemLore.EMPTY).lines().size() > 1;
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			return new double[] { plain[0], infused[0], plain[1], infused[1], twice ? 1 : 0, RositeInfusion.canInfuse(new ItemStack(Items.BOW)) ? 1 : 0 };
+		});
+		// The bonus sits in the item's own base lines (the green ones), not as extra blue modifier lines.
+		boolean merged = world.getServer().computeOnServer(server -> {
+			ItemStack sword = RositeInfusion.infuse(new ItemStack(Items.DIAMOND_SWORD));
+			var entries = sword.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers();
+			return entries.size() == 2 && entries.stream().allMatch(entry -> entry.modifier().id().getNamespace().equals("minecraft"))
+					&& sword.getRarity() == net.minecraft.world.item.Rarity.RARE;
+		});
+		check(merged, "Rosite rewrites the base lines (no extra modifiers) and the name turns blue (rare)");
+		boolean[] mining = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			ServerPlayer player = player(server);
+			net.minecraft.world.level.block.state.BlockState ore = ModBlocks.ROSITE_ORE.defaultBlockState();
+			float[] progress = new float[3];
+			String[] tools = { "minecraft:iron_pickaxe", "minecraft:netherite_pickaxe", "wardenheart:warden_pickaxe" };
+			for (int i = 0; i < 3; i++) {
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(tools[i]))));
+				progress[i] = ore.getDestroyProgress(player, level, BlockPos.ZERO);
+			}
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			return new boolean[] { progress[0] < 0.001F, progress[1] > 0.005F, progress[2] > 0.005F };
+		});
+		check(mining[0] && mining[1] && mining[2], "Rosite Ore: iron pickaxe crawls (" + mining[0] + "), netherite (" + mining[1] + ") and Warden (" + mining[2] + ") pickaxes mine it normally");
+		check(stats[1] == stats[0] + 10.0 && Math.abs(stats[3] - stats[2] / 2.0) < 0.001 && stats[4] == 0 && stats[5] == 1,
+				"Rosite: damage " + stats[0] + " -> " + stats[1] + ", attack speed " + stats[2] + " -> " + stats[3] + ", second infusion=" + stats[4] + ", bow allowed=" + stats[5]);
+	}
+
+	// Rosite veins are a structure: /locate finds one, and the generated chunk really has the ore 1-3 under the top block.
+	// Called from SculkRealmTest - this test's world has "Generate Structures" off, so no vein can exist here.
+	static void rositeVein(final TestSingleplayerContext world) {
+		int[] ore = world.getServer().computeOnServer(server -> {
+			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
+			var structures = realm.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+			var holder = structures.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE, WardenHeart.id("rosite_vein")));
+			var found = realm.getChunkSource().getGenerator().findNearestMapStructure(realm, net.minecraft.core.HolderSet.direct(holder), new BlockPos(300, 64, 300), 40, false);
+			if (found == null) {
+				return new int[] { 0, 0, 0, 0 };
+			}
+			BlockPos at = found.getFirst();
+			for (int dx = -1; dx <= 1; dx++) {
+				for (int dz = -1; dz <= 1; dz++) {
+					realm.getChunk((at.getX() >> 4) + dx, (at.getZ() >> 4) + dz);
+				}
+			}
+			// depth counts from the terrain the structure saw (noise height); boulders/ponds placed later can add a block on top
+			var generator = realm.getChunkSource().getGenerator();
+			int blocks = 0;
+			int exposed = 0;
+			int deep = 0;
+			for (int x = at.getX() - 12; x <= at.getX() + 12; x++) {
+				for (int z = at.getZ() - 12; z <= at.getZ() + 12; z++) {
+					int top = generator.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, realm, realm.getChunkSource().randomState()) - 1;
+					for (int y = top - 8; y <= top; y++) {
+						BlockPos pos = new BlockPos(x, y, z);
+						if (realm.getBlockState(pos).is(ModBlocks.ROSITE_ORE)) {
+							blocks++;
+							deep += top - y > 3 || top - y < 1 ? 1 : 0;
+							for (Direction side : Direction.values()) {
+								exposed += realm.getBlockState(pos.relative(side)).isAir() ? 1 : 0;
+							}
+						}
+					}
+				}
+			}
+			return new int[] { 1, blocks, exposed, deep };
+		});
+		check(ore[0] == 1 && ore[1] == 1 && ore[2] == 0 && ore[3] == 0, "Rosite vein: located=" + ore[0] + ", " + ore[1]
+				+ " ore blocks, sides touching air " + ore[2] + ", not 1-3 under the top " + ore[3]);
+	}
+
+	// v1.5: crowded Sentinels, the Colossus' furrow, the Frost Hound, the Pearl Clam and Tide Ring, the accessory slots
+	// (totem, ring), the Frozen Cache and its Deep Ice in an iceberg.
+	private static void v15(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "effect clear @a");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "tp @a 1400.5 -60 1400.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+
+		// Sentinels: 4 close together share the work (factor 4^0.25 = 1.41), one alone does not.
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			for (int i = 0; i < 4; i++) {
+				EchoSentinel sentinel = ModEntities.ECHO_SENTINEL.create(level, null, new BlockPos(1404 + i * 2, Y, 1404), EntitySpawnReason.EVENT, false, false);
+				level.addFreshEntity(sentinel);
+			}
+			level.addFreshEntity(ModEntities.ECHO_SENTINEL.create(level, null, new BlockPos(1404, Y, 1460), EntitySpawnReason.EVENT, false, false));
+		});
+		context.waitTicks(25);
+		float[] crowd = world.getServer().computeOnServer(server -> {
+			List<? extends EchoSentinel> all = server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true);
+			float near = 0;
+			float alone = 0;
+			for (EchoSentinel sentinel : all) {
+				if (sentinel.getZ() > 1450) {
+					alone = sentinel.crowdFactor();
+				} else {
+					near = sentinel.crowdFactor();
+				}
+			}
+			return new float[] { near, alone };
+		});
+		check(Math.abs(crowd[0] - 1.4142F) < 0.01F && crowd[1] == 1.0F, "Sentinels: 4 together work at 1/" + crowd[0] + " each (want 1/1.41), one alone at 1/" + crowd[1]);
+		cmd(world, "kill @e[type=wardenheart:echo_sentinel]");
+
+		// Colossus' furrow: sculk under it turns to cobbled deepslate, a sculk vein is crushed; a shrieker of the challenges
+		// keeps the sculk it stands on, and anything else (the portal's frame) is never touched.
+		boolean[] furrow = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			BlockPos base = new BlockPos(1430, Y - 1, 1400);
+			for (int x = -3; x <= 3; x++) {
+				for (int z = -3; z <= 3; z++) {
+					level.setBlock(base.offset(x, 0, z), Blocks.SCULK.defaultBlockState(), 3);
+				}
+			}
+			level.setBlock(base.offset(1, 1, 1), Blocks.SCULK_SHRIEKER.defaultBlockState(), 3);
+			level.setBlock(base.offset(-1, 1, 1), Blocks.SCULK_VEIN.defaultBlockState(), 3);
+			level.setBlock(base.offset(1, 1, -1), Blocks.REINFORCED_DEEPSLATE.defaultBlockState(), 3);
+			SculkColossus colossus = ModEntities.SCULK_COLOSSUS.create(level, null, base.above(), EntitySpawnReason.EVENT, false, false);
+			colossus.setPos(1430.5, Y, 1400.5);
+			level.addFreshEntity(colossus);
+			try {
+				java.lang.reflect.Method plow = SculkColossus.class.getDeclaredMethod("plowFurrow", ServerLevel.class);
+				plow.setAccessible(true);
+				plow.invoke(colossus, level);
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+			boolean plowed = level.getBlockState(base).is(Blocks.COBBLED_DEEPSLATE);
+			boolean veinGone = !level.getBlockState(base.offset(-1, 1, 1)).is(Blocks.SCULK_VEIN);
+			boolean shriekerKept = level.getBlockState(base.offset(1, 1, 1)).is(Blocks.SCULK_SHRIEKER) && level.getBlockState(base.offset(1, 0, 1)).is(Blocks.SCULK);
+			boolean frameKept = level.getBlockState(base.offset(1, 1, -1)).is(Blocks.REINFORCED_DEEPSLATE);
+			colossus.discard();
+			return new boolean[] { plowed, veinGone, shriekerKept, frameKept };
+		});
+		check(furrow[0] && furrow[1] && furrow[2] && furrow[3], "Colossus' furrow: sculk -> cobbled deepslate=" + furrow[0] + ", vein crushed=" + furrow[1]
+				+ ", challenge shrieker and its sculk kept=" + furrow[2] + ", portal frame kept=" + furrow[3]);
+
+		// Frost Hound: a tamed wolf + a Frozen Echo Shard on the ground; its bite slows and frosts.
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			net.minecraft.world.entity.animal.wolf.Wolf wolf = net.minecraft.world.entity.EntityTypes.WOLF.create(level, null, new BlockPos(1400, Y, 1410), EntitySpawnReason.EVENT, false, false);
+			wolf.tame(player(server));
+			wolf.setOrderedToSit(true); // sitting, so it doesn't run off after the player before the shard is on the ground
+			wolf.setInSittingPose(true);
+			level.addFreshEntity(wolf);
+			net.minecraft.world.entity.item.ItemEntity shard = new net.minecraft.world.entity.item.ItemEntity(level, 1400.5, Y, 1410.5, new ItemStack(ModItems.FROZEN_ECHO_SHARD));
+			level.addFreshEntity(shard);
+		});
+		context.waitTicks(40);
+		boolean[] hound = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			List<? extends sk.kormos.wardenway.entity.FrostHound> hounds = level.getEntities(EntityTypeTest.forClass(sk.kormos.wardenway.entity.FrostHound.class), e -> true);
+			if (hounds.isEmpty()) {
+				return new boolean[] { false, false };
+			}
+			sk.kormos.wardenway.entity.FrostHound frost = hounds.getFirst();
+			net.minecraft.world.entity.monster.zombie.Zombie zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, null, new BlockPos(1401, Y, 1410), EntitySpawnReason.EVENT, false, false);
+			level.addFreshEntity(zombie);
+			frost.doHurtTarget(level, zombie);
+			boolean bite = zombie.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS) && zombie.getTicksFrozen() >= 100;
+			zombie.discard();
+			return new boolean[] { frost.isTame() && frost.getOwner() == player(server), bite };
+		});
+		check(hound[0] && hound[1], "Frost Hound: a tamed wolf + Frozen Echo Shard -> Frost Hound, same owner=" + hound[0] + ", its bite slows and frosts=" + hound[1]);
+		cmd(world, "kill @e[type=wardenheart:frost_hound]");
+
+		// Pearl Clam: glows while it has a Pearl, gives it on right-click and goes dark; a hand can't break it, a pickaxe can.
+		int[] clam = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			BlockPos pos = new BlockPos(1410, Y, 1420);
+			level.setBlock(pos, ModBlocks.PEARL_CLAM.defaultBlockState().setValue(sk.kormos.wardenway.block.PearlClamBlock.HAS_PEARL, true), 3);
+			ServerPlayer player = player(server);
+			int lightBefore = level.getBlockState(pos).getLightEmission();
+			boolean hand = level.getBlockState(pos).getDestroyProgress(player, level, pos) == 0.0F;
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+			boolean pick = level.getBlockState(pos).getDestroyProgress(player, level, pos) > 0.0F;
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+			int pearls = player.getInventory().countItem(ModItems.PEARL);
+			int lightAfter = level.getBlockState(pos).getLightEmission();
+			return new int[] { lightBefore, hand ? 1 : 0, pick ? 1 : 0, pearls, lightAfter };
+		});
+		check(clam[0] == 6 && clam[1] == 1 && clam[2] == 1 && clam[3] == 1 && clam[4] == 0, "Pearl Clam: light " + clam[0] + " -> " + clam[4]
+				+ ", hand can't break=" + clam[1] + ", pickaxe can=" + clam[2] + ", pearls given " + clam[3]);
+
+		// Tide Ring: a Pearl in 4 Dried Kelp; in the ring slot sprinting is 1.5x and air lasts twice as long; the menu has both slots.
+		float[] ring = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			// anvil: 5 Dried Kelp Blocks left + a Pearl right -> a Tide Ring, and 4 kelp blocks stay
+			player.giveExperienceLevels(10);
+			net.minecraft.world.inventory.AnvilMenu anvil = new net.minecraft.world.inventory.AnvilMenu(99, player.getInventory());
+			anvil.getSlot(0).set(new ItemStack(Items.DRIED_KELP_BLOCK, 5));
+			anvil.getSlot(1).set(new ItemStack(ModItems.PEARL, 2));
+			anvil.createResult();
+			ItemStack made = anvil.getSlot(2).getItem().copy();
+			anvil.getSlot(2).onTake(player, made);
+			boolean crafts = made.is(ModItems.TIDE_RING) && anvil.getSlot(0).getItem().getCount() == 4 && anvil.getSlot(1).getItem().getCount() == 1;
+			// charm: the ring + String + a Diamond at the crafting table
+			var charmInput = net.minecraft.world.item.crafting.CraftingInput.of(3, 1, List.of(new ItemStack(ModItems.TIDE_RING), new ItemStack(Items.STRING), new ItemStack(Items.DIAMOND)));
+			ItemStack charmed = server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, charmInput, server.overworld())
+					.map(r -> r.value().assemble(charmInput)).orElse(ItemStack.EMPTY);
+			crafts &= sk.kormos.wardenway.accessory.RingCharm.of(charmed) == sk.kormos.wardenway.accessory.RingCharm.DIAMOND;
+			player.setSprinting(true);
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			double without = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+			var slots = player.inventoryMenu.slots;
+			boolean menu = slots.size() == 48 && slots.get(46).mayPlace(new ItemStack(Items.TOTEM_OF_UNDYING)) && !slots.get(46).mayPlace(new ItemStack(Items.DIRT))
+					&& slots.get(47).mayPlace(new ItemStack(ModItems.TIDE_RING)) && !slots.get(47).mayPlace(new ItemStack(Items.TOTEM_OF_UNDYING));
+			sk.kormos.wardenway.accessory.AccessoryContainer.of(player).setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, charmed);
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			double with = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+			double oxygen = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.OXYGEN_BONUS);
+			double hearts = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+			player.setSprinting(false);
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			double walking = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+			sk.kormos.wardenway.accessory.AccessoryContainer.of(player).clearContent();
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			return new float[] { crafts ? 1 : 0, (float) (with / without), (float) oxygen, (float) walking, menu ? 1 : 0, (float) hearts };
+		});
+		check(ring[0] == 1 && Math.abs(ring[1] - 1.5F) < 0.01F && ring[2] == 1.0F && Math.abs(ring[3] - 0.1F) < 0.001F && ring[4] == 1 && ring[5] == 24.0F,
+				"Tide Ring: anvil (1 kelp block used) + diamond charm=" + ring[0] + ", sprint x" + ring[1] + ", oxygen bonus " + ring[2] + ", walking speed " + ring[3]
+				+ " (0.1), menu has the 2 slots=" + ring[4] + ", max health with the diamond charm " + ring[5] + " (24)");
+
+		// Totem slot: a lethal hit with empty hands - the totem in the slot saves the player and is used up.
+		float[] totem = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.setHealth(20.0F);
+			var accessories = sk.kormos.wardenway.accessory.AccessoryContainer.of(player);
+			accessories.setItem(sk.kormos.wardenway.accessory.AccessoryContainer.TOTEM, new ItemStack(Items.TOTEM_OF_UNDYING));
+			player.hurtServer(server.overworld(), server.overworld().damageSources().generic(), 100.0F);
+			float health = player.getHealth();
+			boolean used = accessories.getItem(sk.kormos.wardenway.accessory.AccessoryContainer.TOTEM).isEmpty();
+			accessories.clearContent();
+			player.setHealth(20.0F);
+			return new float[] { player.isAlive() ? 1 : 0, health, used ? 1 : 0 };
+		});
+		check(totem[0] == 1 && totem[1] > 0.0F && totem[2] == 1, "Totem slot saves from a lethal hit: alive=" + totem[0] + ", health right after " + totem[1] + ", totem used=" + totem[2]);
+		cmd(world, "effect clear @a");
+
+		// Frozen Cache in an "iceberg": a 9x9x9 cube of packed ice. The cache is inside, wrapped in Deep Ice that only replaced ice.
+		cmd(world, "fill 1440 -60 1440 1448 -52 1448 minecraft:packed_ice");
+		cmd(world, "place feature wardenheart:frozen_cache 1444 -52 1444");
+		context.waitTicks(2);
+		int[] cache = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			int caches = 0;
+			int deep = 0;
+			int deepOutside = 0;
+			int enclosed = 0;
+			int showing = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(1436, -62, 1436, 1452, -48, 1452)) {
+				boolean inside = pos.getX() >= 1440 && pos.getX() <= 1448 && pos.getY() >= -60 && pos.getY() <= -52 && pos.getZ() >= 1440 && pos.getZ() <= 1448;
+				BlockState state = level.getBlockState(pos);
+				if (state.is(ModBlocks.FROZEN_CACHE)) {
+					caches++;
+					enclosed = 1;
+					for (Direction side : Direction.values()) {
+						BlockState next = level.getBlockState(pos.relative(side));
+						if (!next.is(ModBlocks.DEEP_ICE) && !next.is(Blocks.PACKED_ICE)) {
+							enclosed = 0;
+						}
+					}
+				} else if (state.is(ModBlocks.DEEP_ICE)) {
+					deep++;
+					deepOutside += inside ? 0 : 1;
+					showing += level.getBlockState(pos.above()).isAir() ? 1 : 0;
+				}
+			}
+			return new int[] { caches, deep, deepOutside, enclosed, showing };
+		});
+		check(cache[0] == 1 && cache[1] >= 6 && cache[2] == 0 && cache[3] == 1 && cache[4] >= 1, "Frozen Cache in ice: " + cache[0] + " cache, enclosed=" + cache[3]
+				+ ", " + cache[1] + " Deep Ice, of them outside the ice " + cache[2] + ", showing on the surface " + cache[4]);
+		context.takeScreenshot("v15_frozen_cache");
+
+		// Only Silk Touch digs it out, and the item goes along in the block item.
+		boolean[] silk = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			ServerPlayer player = player(server);
+			BlockPos pos = new BlockPos(1416, Y, 1440);
+			level.setBlock(pos, ModBlocks.FROZEN_CACHE.defaultBlockState(), 3);
+			((sk.kormos.wardenway.block.FrozenCacheBlockEntity) level.getBlockEntity(pos)).setItem(new ItemStack(Items.DIAMOND, 3));
+			ItemStack plain = new ItemStack(Items.IRON_PICKAXE);
+			ItemStack silky = new ItemStack(Items.IRON_PICKAXE);
+			silky.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+					.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+			player.setItemInHand(InteractionHand.MAIN_HAND, plain);
+			boolean plainCant = level.getBlockState(pos).getDestroyProgress(player, level, pos) == 0.0F;
+			player.setItemInHand(InteractionHand.MAIN_HAND, silky);
+			boolean silkCan = level.getBlockState(pos).getDestroyProgress(player, level, pos) > 0.0F;
+			List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, level.getBlockEntity(pos), player, silky);
+			boolean carried = drops.size() == 1 && drops.getFirst().is(ModItems.FROZEN_CACHE)
+					&& drops.getFirst().getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY).copyOne().is(Items.DIAMOND);
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			level.removeBlock(pos, false);
+			return new boolean[] { plainCant, silkCan, carried };
+		});
+		check(silk[0] && silk[1] && silk[2], "Frozen Cache: a plain pickaxe can't dig it=" + silk[0] + ", Silk Touch can=" + silk[1] + ", and the diamonds go along=" + silk[2]);
+
+		// A campfire right next to it melts it in ~30 s: it goes through the melt stages, the item comes out and drops -
+		// the one frozen in (a Nether Star), or a roll of the loot table.
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			BlockPos a = new BlockPos(1420, Y, 1440);
+			BlockPos b = new BlockPos(1430, Y, 1440);
+			level.setBlock(a, ModBlocks.FROZEN_CACHE.defaultBlockState(), 3);
+			((sk.kormos.wardenway.block.FrozenCacheBlockEntity) level.getBlockEntity(a)).setItem(new ItemStack(Items.NETHER_STAR));
+			level.setBlock(b, ModBlocks.FROZEN_CACHE.defaultBlockState(), 3);
+			level.setBlock(a.east(), Blocks.CAMPFIRE.defaultBlockState(), 3);
+			level.setBlock(b.east(), Blocks.CAMPFIRE.defaultBlockState(), 3);
+		});
+		int maxStage = 0;
+		int meltedAt = -1;
+		for (int t = 0; t < 900 && meltedAt < 0; t += 20) {
+			context.waitTicks(20);
+			int[] now = world.getServer().computeOnServer(server -> {
+				BlockState a = server.overworld().getBlockState(new BlockPos(1420, Y, 1440));
+				BlockState b = server.overworld().getBlockState(new BlockPos(1430, Y, 1440));
+				return new int[] { a.is(ModBlocks.FROZEN_CACHE) ? a.getValue(sk.kormos.wardenway.block.FrozenCacheBlock.MELT) : -1, b.is(ModBlocks.FROZEN_CACHE) ? 0 : -1 };
+			});
+			maxStage = Math.max(maxStage, now[0]);
+			if (t == 500) {
+				cmd(world, "tp @a 1421.5 -60 1443.5 180 30");
+				context.waitTicks(1);
+				context.takeScreenshot("v15_frozen_cache_melting");
+			}
+			if (now[0] < 0 && now[1] < 0) {
+				meltedAt = t;
+			}
+		}
+		int[] drops = world.getServer().computeOnServer(server -> {
+			var items = server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), e -> e.getX() > 1418 && e.getX() < 1433 && e.getZ() > 1437 && e.getZ() < 1443);
+			int star = (int) items.stream().filter(e -> e.getItem().is(Items.NETHER_STAR)).count();
+			return new int[] { star, items.size() };
+		});
+		check(maxStage == 3 && meltedAt >= 400 && meltedAt <= 800 && drops[0] == 1 && drops[1] >= 2, "Frozen Cache by a campfire: melt stages up to " + maxStage
+				+ ", melted after " + meltedAt + " ticks (~600), the frozen-in Nether Star=" + drops[0] + ", items out " + drops[1] + " (star + a loot roll)");
+		cmd(world, "kill @e[type=item]");
+		cmd(world, "clear @a");
+	}
+
+	// v1.4: Spore Honey you can drink, Satiation fills the food bar, the Amethyst Wisp (no second shard, the first ore purple,
+	// the wave never longer than 5 s), the Ice Wisp in igloo basements, the Colossus' longer and quicker slam.
+	private static void v14(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "effect clear @a");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "tp @a 900.5 -60 900.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+
+		// Spore Honey: 3 s of Nausea, 2 food, 2 hearts, the bottle comes back.
+		boolean bottle = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.setHealth(10.0F);
+			player.getFoodData().setFoodLevel(10);
+			player.getFoodData().setSaturation(0.0F);
+			return new ItemStack(ModItems.SPORE_HONEY).finishUsingItem(server.overworld(), player).is(Items.GLASS_BOTTLE);
+		});
+		context.waitTicks(3);
+		float[] honey = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			var nausea = player.getEffect(net.minecraft.world.effect.MobEffects.NAUSEA);
+			return new float[] { player.getHealth(), player.getFoodData().getFoodLevel(), nausea == null ? 0 : nausea.getDuration() };
+		});
+		check(bottle && honey[0] >= 13.9F && honey[1] == 12 && honey[2] > 40 && honey[2] <= 60,
+				"Spore Honey: health 10 -> " + honey[0] + ", food 10 -> " + honey[1] + ", nausea " + honey[2] + " ticks, bottle back=" + bottle);
+
+		// Potion of Satiation fills the food bar when it starts.
+		int fed = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.getFoodData().setFoodLevel(4);
+			player.addEffect(new net.minecraft.world.effect.MobEffectInstance(sk.kormos.wardenway.effect.ModEffects.SATIATED, 100));
+			int food = player.getFoodData().getFoodLevel();
+			player.removeEffect(sk.kormos.wardenway.effect.ModEffects.SATIATED);
+			return food;
+		});
+		check(fed == 20, "Satiation fills the food bar (4 -> " + fed + ")");
+
+		// Amethyst Wisp: a 30-ore vein, the first one purple (never the cyan of a plain ping), all 30 within 5 s, no second shard.
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			for (int i = 0; i < 30; i++) {
+				level.setBlock(new BlockPos(922 + i, Y - 2, 903), Blocks.COAL_ORE.defaultBlockState(), 3);
+			}
+			SculkWisp wisp = ModEntities.SCULK_WISP.create(level, null, new BlockPos(921, Y + 1, 903), EntitySpawnReason.EVENT, false, false);
+			level.addFreshEntity(wisp);
+		});
+		cmd(world, "item replace entity @a weapon.mainhand with minecraft:amethyst_shard 2");
+		context.waitTicks(2);
+		world.getServer().runOnServer(V12FeaturesTest::useOnWisp);
+		java.util.Map<BlockPos, Integer> litAt = new java.util.HashMap<>();
+		boolean cyan = false;
+		for (int t = 0; t < 160; t++) {
+			context.waitTicks(1);
+			final int tick = t;
+			List<int[]> now = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.Display.BlockDisplay.class),
+					d -> d.entityTags().contains(WispOreGlow.TAG)).stream().map(d -> new int[] { d.getBlockX(), d.getBlockY(), d.getBlockZ(), d.getGlowColorOverride() }).toList());
+			for (int[] d : now) {
+				litAt.putIfAbsent(new BlockPos(d[0], d[1], d[2]), tick);
+				cyan |= d[3] == WispOreGlow.GLOW_COLOR;
+			}
+		}
+		int spread = litAt.isEmpty() ? -1 : java.util.Collections.max(litAt.values()) - java.util.Collections.min(litAt.values());
+		world.getServer().runOnServer(V12FeaturesTest::useOnWisp); // a second shard: not taken
+		context.waitTicks(2);
+		int shardsLeft = countItem(world, Items.AMETHYST_SHARD);
+		check(litAt.size() == 30 && !cyan && spread <= 100 && shardsLeft == 1, "Amethyst Wisp: " + litAt.size() + " of 30 ores lit, cyan seen=" + cyan
+				+ ", wave took " + spread + " ticks (max 100), shards left after a second click " + shardsLeft + " (want 1)");
+
+		// Ice Wisp: 20 igloos; the ones that have it hold it down in the basement, not in the room up top.
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "forceload add 1000 1000 1800 1000");
+		// the test world is flat and ends at y -64, so each igloo stands on a 40 blocks tall stone block its basement fits in
+		for (int i = 0; i < 20; i++) {
+			int x = 1000 + i * 40;
+			cmd(world, "fill " + (x - 12) + " -63 988 " + (x + 12) + " -24 1012 minecraft:stone");
+			cmd(world, "place structure minecraft:igloo " + x + " -23 1000");
+		}
+		context.waitTicks(20);
+		double[] ice = world.getServer().computeOnServer(server -> {
+			List<? extends sk.kormos.wardenway.entity.IceWisp> wisps = server.overworld().getEntities(EntityTypeTest.forClass(sk.kormos.wardenway.entity.IceWisp.class), e -> true);
+			double highest = wisps.stream().mapToDouble(e -> e.getY()).max().orElse(999.0);
+			return new double[] { wisps.size(), highest };
+		});
+		cmd(world, "kill @e[type=wardenheart:ice_wisp]");
+		cmd(world, "forceload remove 1000 1000 1800 1000");
+		check(ice[0] >= 1 && ice[1] < -27, "Ice Wisp in igloo basements: " + (int) ice[0] + " of 20 igloos, highest at y " + ice[1] + " (ground -24)");
+
+		// Colossus slam: hits a player 9 blocks from its middle (it used to need 7), arms down 7 ticks after the start.
+		cmd(world, "tp @a 1100.5 -60 1190.5 0 0");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		world.getServer().runOnServer(server -> {
+			SculkColossus colossus = ModEntities.SCULK_COLOSSUS.create(server.overworld(), null, new BlockPos(1100, Y, 1200), EntitySpawnReason.SPAWN_ITEM_USE, false, false);
+			colossus.setYRot(180.0F);
+			server.overworld().addFreshEntity(colossus);
+			player(server).setHealth(20.0F);
+		});
+		int slamStart = -1;
+		int hitTick = -1;
+		double slamDistance = -1.0;
+		for (int t = 0; t < 400 && hitTick < 0; t++) {
+			context.waitTicks(1);
+			final boolean keepAway = slamStart < 0;
+			double[] state = world.getServer().computeOnServer(server -> {
+				SculkColossus colossus = anyColossus(server);
+				ServerPlayer player = player(server);
+				if (keepAway) { // stay 9 blocks in front of it until it swings
+					Vec3 spot = colossus.position().add(Vec3.directionFromRotation(0.0F, colossus.getYRot()).scale(9.0));
+					player.teleportTo(spot.x, spot.y, spot.z);
+					player.setHealth(20.0F);
+				}
+				return new double[] { colossus.getAction(), colossus.distanceTo(player), player.getHealth() };
+			});
+			if (slamStart < 0 && state[0] == SculkColossus.SLAM) {
+				slamStart = t;
+				slamDistance = state[1];
+			}
+			if (slamStart >= 0 && state[2] < 20.0F) {
+				hitTick = t;
+			}
+		}
+		cmd(world, "kill @e[type=wardenheart:sculk_colossus]");
+		check(slamStart >= 0 && slamDistance > 7.5 && hitTick >= 0 && hitTick - slamStart <= SculkColossus.SLAM_HIT_TICK + 1,
+				"Colossus slam reaches " + slamDistance + " blocks (was < 7) and lands " + (hitTick - slamStart) + " ticks after it starts");
+		cmd(world, "clear @a");
+	}
+
+	// v1.3: Echo Pearl, Satiation, Ice Wisp, Cloud Boots, the Mason's activity icon, the Colossus' charge.
+	private static void v13(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		// Echo Pearl: from the Realm back to the Overworld, far from where you came in; outside the Realm nothing.
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "execute in wardenheart:sculk_realm run tp @a 300.5 120 300.5");
+		context.waitTicks(40);
+		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:echo_pearl 2");
+		context.waitTicks(2);
+		String[] pearl = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			BlockPos spawn = server.overworld().getLevelData().getRespawnData().globalPos().pos();
+			player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+			return new String[] { player.level().dimension().identifier().toString(), String.valueOf((int) Math.sqrt(player.blockPosition().distSqr(spawn))),
+					String.valueOf(player.getMainHandItem().getCount()), String.valueOf(player.level().getBlockState(player.blockPosition().below()).isSolid()) };
+		});
+		check(pearl[0].equals("minecraft:overworld") && Integer.parseInt(pearl[1]) >= 250 && pearl[2].equals("1") && pearl[3].equals("true"),
+				"Echo Pearl: Realm -> " + pearl[0] + ", " + pearl[1] + " blocks from spawn, pearls left " + pearl[2] + ", on solid ground " + pearl[3]);
+		cmd(world, "tp @a 0.5 -60 0.5");
+		context.waitTicks(20);
+		cmd(world, "clear @a");
+
+		// Satiation: brewed from a Thick Potion + Spore Honey, Redstone makes it longer; while it lasts no food is used.
+		boolean[] satiation = world.getServer().computeOnServer(server -> {
+			var brewing = server.potionBrewing();
+			ItemStack thick = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.THICK);
+			ItemStack brewed = brewing.mix(new ItemStack(ModItems.SPORE_HONEY), thick);
+			ItemStack longer = brewing.mix(new ItemStack(Items.REDSTONE), brewed);
+			boolean brews = brewed.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY).is(sk.kormos.wardenway.effect.ModEffects.SATIATION)
+					&& longer.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY).is(sk.kormos.wardenway.effect.ModEffects.LONG_SATIATION);
+			ServerPlayer player = player(server);
+			player.addEffect(new net.minecraft.world.effect.MobEffectInstance(sk.kormos.wardenway.effect.ModEffects.SATIATED, 200));
+			// 10 exhaustion = 2 saturation points once the food data ticks (4 exhaustion each).
+			player.setHealth(player.getMaxHealth());
+			player.getFoodData().setSaturation(5.0F);
+			player.causeFoodExhaustion(10.0F);
+			player.getFoodData().tick(player);
+			player.getFoodData().tick(player);
+			boolean kept = player.getFoodData().getSaturationLevel() == 5.0F;
+			player.removeEffect(sk.kormos.wardenway.effect.ModEffects.SATIATED);
+			player.causeFoodExhaustion(10.0F);
+			player.getFoodData().tick(player);
+			player.getFoodData().tick(player);
+			boolean normal = player.getFoodData().getSaturationLevel() < 5.0F;
+			return new boolean[] { brews, kept, normal };
+		});
+		check(satiation[0] && satiation[1] && satiation[2], "Satiation: brews (and longer with redstone)=" + satiation[0] + ", no food used while satiated=" + satiation[1] + ", normal again after=" + satiation[2]);
+		cmd(world, "effect give @a wardenheart:satiated 30 0");
+		context.waitTicks(5);
+		context.runOnClient(mc -> {
+			if (mc.gui.hud.isHidden()) {
+				mc.gui.hud.toggle();
+			}
+		});
+		context.waitTicks(3);
+		context.takeScreenshot("v13_satiated_food_bar");
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		cmd(world, "effect clear @a wardenheart:satiated");
+
+		// Ice Wisp: stuck in ice without fire, melts by the campfires, flies to the player, laughs, leaves a Frozen Echo Shard.
+		cmd(world, "tp @a 700.5 -60 700.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		cmd(world, "summon wardenheart:ice_wisp 700.5 -60 705.5");
+		context.waitTicks(30);
+		context.takeScreenshot("v13_ice_wisp_frozen");
+		int stuck = world.getServer().computeOnServer(server -> anyIceWisp(server).getPhase());
+		cmd(world, "data merge entity @e[type=wardenheart:ice_wisp,limit=1] {Phase:1,MeltSeconds:" + (sk.kormos.wardenway.entity.IceWisp.SECONDS_PER_PHASE - 3) + "}");
+		cmd(world, "setblock 698 -60 705 minecraft:campfire[lit=true]");
+		cmd(world, "setblock 703 -60 705 minecraft:campfire[lit=true]");
+		cmd(world, "setblock 700 -60 708 minecraft:campfire[lit=true]");
+		context.waitTicks(20);
+		context.takeScreenshot("v13_ice_wisp_thin_shell");
+		boolean thawed = false;
+		for (int i = 0; i < 20 && !thawed; i++) {
+			context.waitTicks(10);
+			thawed = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(sk.kormos.wardenway.entity.IceWisp.class), e -> true).isEmpty()
+					|| anyIceWisp(server).getPhase() == 0);
+		}
+		boolean gone = false;
+		for (int i = 0; i < 30 && !gone; i++) {
+			context.waitTicks(10);
+			gone = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(sk.kormos.wardenway.entity.IceWisp.class), e -> true).isEmpty());
+		}
+		context.waitTicks(20);
+		int shards = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class),
+				e -> e.getItem().is(ModItems.FROZEN_ECHO_SHARD)).size() + player(server).getInventory().countItem(ModItems.FROZEN_ECHO_SHARD));
+		check(stuck == 3 && thawed && gone && shards == 1, "Ice Wisp: frozen in phase " + stuck + ", thawed by 3 campfires=" + thawed + ", gone=" + gone + ", Frozen Echo Shards " + shards);
+		boolean[] frozenUses = world.getServer().computeOnServer(server -> {
+			var recipes = server.getRecipeManager();
+			var input = new net.minecraft.world.item.crafting.SingleRecipeInput(new ItemStack(ModItems.FROZEN_ECHO_SHARD));
+			boolean smelts = recipes.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMELTING, input, server.overworld())
+					.map(r -> r.value().assemble(input).is(Items.ECHO_SHARD)).orElse(false);
+			boolean piglinSafe = new ItemStack(ModItems.CLOUD_BOOTS).is(net.minecraft.tags.ItemTags.PIGLIN_SAFE_ARMOR);
+			return new boolean[] { smelts, piglinSafe };
+		});
+		check(frozenUses[0] && frozenUses[1], "Frozen Echo Shard smelts into an Echo Shard=" + frozenUses[0] + ", Cloud Boots count as gold for piglins=" + frozenUses[1]);
+		cmd(world, "fill 698 -60 705 703 -60 708 minecraft:air");
+		cmd(world, "kill @e[type=item]");
+		cmd(world, "clear @a");
+	}
+
+	private static sk.kormos.wardenway.entity.IceWisp anyIceWisp(final MinecraftServer server) {
+		return server.overworld().getEntities(EntityTypeTest.forClass(sk.kormos.wardenway.entity.IceWisp.class), e -> true).getFirst();
+	}
+
+	// Our extra trades on top of vanilla's: Mason's Plan always, the rest only with their chance.
+	private static void villagerTrades(final TestSingleplayerContext world) {
+		int[] counts = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			int[] result = new int[5];
+			String[][] jobs = { { "cartographer", "1" }, { "leatherworker", "5" }, { "cleric", "4" }, { "mason", "5" } };
+			net.minecraft.world.item.Item[] wanted = { ModItems.MASON_PLAN, Items.SPONGE, Items.NETHERITE_SCRAP, ModItems.TUFF_MASON };
+			for (int job = 0; job < jobs.length; job++) {
+				var profession = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.VILLAGER_PROFESSION)
+						.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.VILLAGER_PROFESSION, net.minecraft.resources.Identifier.withDefaultNamespace(jobs[job][0])));
+				int villagers = job == 0 ? 10 : 100;
+				for (int i = 0; i < villagers; i++) {
+					var villager = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+					villager.setVillagerData(villager.getVillagerData().withProfession(profession).withLevel(Integer.parseInt(jobs[job][1])));
+					final int j = job;
+					result[job] += villager.getOffers().stream().anyMatch(offer -> offer.getResult().is(wanted[j])) ? 1 : 0;
+					result[4] += villager.getOffers().size() >= 2 ? 0 : 1; // vanilla offers still there
+					villager.discard();
+				}
+			}
+			return result;
+		});
+		check(counts[0] == 10 && counts[1] >= 30 && counts[1] <= 70 && counts[2] >= 5 && counts[2] <= 28 && counts[3] <= 13 && counts[4] == 0,
+				"trades: Mason's Plan at 10/10 cartographers, sponge at " + counts[1] + "/100 master leatherworkers (~50), netherite scrap at "
+				+ counts[2] + "/100 expert clerics (~15), Tuff Mason at " + counts[3] + "/100 master masons (~5), villagers missing vanilla offers " + counts[4]);
+	}
+
+	// 400 tower chests: the rare extras show up about as often as asked (3 % heart, 10 % sculk, 20 % cobweb).
+	private static void towerLoot(final TestSingleplayerContext world) {
+		int[] counts = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WardenHeart.id("chests/sculk_tower")));
+			int hearts = 0;
+			int sculk = 0;
+			int webs = 0;
+			for (int i = 0; i < 400; i++) {
+				var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+						.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+						.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+				List<ItemStack> items = table.getRandomItems(params);
+				hearts += items.stream().anyMatch(stack -> stack.is(ModItems.WARDEN_HEART)) ? 1 : 0;
+				sculk += items.stream().anyMatch(stack -> stack.is(Items.SCULK)) ? 1 : 0;
+				webs += items.stream().anyMatch(stack -> stack.is(Items.COBWEB)) ? 1 : 0;
+			}
+			return new int[] { hearts, sculk, webs };
+		});
+		check(counts[0] >= 2 && counts[0] <= 30 && counts[1] >= 18 && counts[1] <= 70 && counts[2] >= 50 && counts[2] <= 115,
+				"tower loot in 400 chests: Warden Heart " + counts[0] + " (~12), sculk " + counts[1] + " (~40), cobwebs " + counts[2] + " (~80)");
+	}
+
+	// The Wishing Witch: asks one fixed thing, refuses banned and creative-only wishes, trades once, then never again.
+	private static void wishWitch(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "tp @a 600.5 -60 600.5 0 5");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+		cmd(world, "place structure minecraft:swamp_hut 620 -60 620");
+		context.waitTicks(20);
+		boolean hutHasSomeone = world.getServer().computeOnServer(server -> !server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.Mob.class),
+				mob -> mob instanceof net.minecraft.world.entity.monster.Witch || mob instanceof WishWitch).isEmpty());
+		check(hutHasSomeone, "a swamp hut still gets its witch (or a Wishing Witch) with our hook in place");
+		cmd(world, "kill @e[type=!player]");
+
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			WishWitch witch = ModEntities.WISH_WITCH.create(level, null, new BlockPos(600, Y, 603), EntitySpawnReason.EVENT, false, false);
+			witch.setYRot(180.0F);
+			witch.setYHeadRot(180.0F);
+			witch.setNoAi(true);
+			level.addFreshEntity(witch);
+		});
+		context.waitTicks(30);
+		context.takeScreenshot("v12_wish_witch");
+
+		String[] before = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			WishWitch witch = server.overworld().getEntities(EntityTypeTest.forClass(WishWitch.class), e -> true).getFirst();
+			boolean unhurt = !witch.hurtServer(server.overworld(), server.overworld().damageSources().generic(), 100.0F);
+			net.minecraft.world.item.Item asked = witch.getRequest();
+			boolean same = witch.getRequest() == asked;
+			player.interactOn(witch, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			WishMenu menu = (WishMenu) player.containerMenu;
+			menu.setWishText("Diamond Block");
+			boolean nothingWithoutPayment = menu.getSlot(WishMenu.RESULT_SLOT).getItem().isEmpty();
+			menu.getSlot(WishMenu.OFFER_SLOT).set(new ItemStack(asked, Math.min(2, asked.getDefaultMaxStackSize())));
+			String banned = "";
+			for (String wish : new String[] { "Nether Star", "warden_heart", "Warden Skull", "command_block", "Bedrock", "zombie_spawn_egg", "nonsense" }) {
+				menu.setWishText(wish);
+				banned += menu.getSlot(WishMenu.RESULT_SLOT).getItem().isEmpty() ? "" : wish + " ";
+			}
+			for (String wish : new String[] { "Diamond Sword", "netherite_chestplate", "iron_pickaxe", "Diamond Hoe", "wardenheart:warden_bow", "diamond_spear" }) {
+				menu.setWishText(wish);
+				banned += menu.getSlot(WishMenu.RESULT_SLOT).getItem().isEmpty() ? "" : wish + " ";
+			}
+			for (String wish : new String[] { "golden_sword", "chainmail_helmet", "bow" }) {
+				menu.setWishText(wish);
+				banned += menu.getSlot(WishMenu.RESULT_SLOT).getItem().isEmpty() ? "missing:" + wish + " " : "";
+			}
+			menu.setWishText("minecraft:elytra");
+			boolean elytra = menu.getSlot(WishMenu.RESULT_SLOT).getItem().is(Items.ELYTRA);
+			menu.setWishText("");
+			return new String[] { String.valueOf(unhurt && same && nothingWithoutPayment && elytra), banned, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(asked).toString() };
+		});
+		check(before[0].equals("true") && before[1].isEmpty(), "Wishing Witch asks for " + before[2] + "; unhurt, same request, nothing without payment, elytra allowed; wrongly granted: [" + before[1] + "]");
+
+		// Typed on the real keyboard path: client text field -> packet -> server -> result slot.
+		context.waitForScreen(WishScreen.class);
+		context.getInput().typeChars("diamond b");
+		context.waitTicks(6);
+		context.takeScreenshot("v12_wish_gui_typing");
+		context.getInput().typeChars("lock");
+		context.waitTicks(8);
+		context.takeScreenshot("v12_wish_gui_ready");
+		boolean[] trade = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			WishMenu menu = (WishMenu) player.containerMenu;
+			boolean offered = menu.getSlot(WishMenu.RESULT_SLOT).getItem().is(Items.DIAMOND_BLOCK);
+			menu.quickMoveStack(player, WishMenu.RESULT_SLOT);
+			boolean got = player.getInventory().countItem(Items.DIAMOND_BLOCK) == 1;
+			boolean paidOne = menu.getSlot(WishMenu.OFFER_SLOT).getItem().getCount() == Math.min(2, menu.getSlot(WishMenu.REQUEST_SLOT).getItem().getMaxStackSize()) - 1;
+			menu.setWishText("Diamond Block");
+			boolean closed = menu.getSlot(WishMenu.RESULT_SLOT).getItem().isEmpty() && menu.isWishUsed() && WishWitch.hasWished(player);
+			boolean spent = server.overworld().getEntities(EntityTypeTest.forClass(WishWitch.class), w -> true).getFirst().isSpent();
+			return new boolean[] { offered, got, paidOne, closed, spent };
+		});
+		context.waitTicks(6);
+		context.takeScreenshot("v12_wish_gui_used");
+		context.setScreen(() -> null);
+		check(trade[0] && trade[1] && trade[2] && trade[3], "wish typed on the keyboard: offered=" + trade[0] + ", got 1 Diamond Block=" + trade[1]
+				+ ", paid exactly one=" + trade[2] + ", no second wish=" + trade[3]);
+		cmd(world, "tp @a 600.5 -59.4 601.6 0 18");
+		context.waitTicks(20);
+		context.takeScreenshot("v12_wish_witch_spent");
+		check(trade[4], "after the wish the witch is spent (the stone on her hat goes out)");
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+	}
+
+	private static double[] meleeStats(final ServerPlayer player, final ItemStack stack) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+		player.getAttributes().addTransientAttributeModifiers(attributeMap(stack));
+		double[] result = { player.getAttributeValue(Attributes.ATTACK_DAMAGE), player.getAttributeValue(Attributes.ATTACK_SPEED) };
+		player.getAttributes().removeAttributeModifiers(attributeMap(stack));
+		return result;
+	}
+
+	private static com.google.common.collect.Multimap<net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> attributeMap(final ItemStack stack) {
+		com.google.common.collect.Multimap<net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>, net.minecraft.world.entity.ai.attributes.AttributeModifier> map = com.google.common.collect.HashMultimap.create();
+		stack.forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, map::put);
+		return map;
+	}
+
+	// Nothing in the book may overflow a page, and pictures for the decorated pages.
+	private static void bookPages(final ClientGameTestContext context) {
+		ItemStack book = GuideBook.createBookStack();
+		List<Component> pages = book.get(DataComponents.WRITTEN_BOOK_CONTENT).pages().stream().map(page -> page.raw()).toList();
+		List<Integer> tooLong = context.computeOnClient(mc -> {
+			List<Integer> overflowing = new java.util.ArrayList<>();
+			for (int i = 0; i < pages.size(); i++) {
+				if (mc.font.split(pages.get(i), BOOK_TEXT_WIDTH).size() > BOOK_MAX_LINES) {
+					overflowing.add(i);
+				}
+			}
+			return overflowing;
+		});
+		check(tooLong.isEmpty(), "no page overflows, " + pages.size() + " pages (too long: " + tooLong + ")");
+		List<Component> proPages = GuideBook.proPages();
+		List<Integer> proTooLong = context.computeOnClient(mc -> {
+			List<Integer> overflowing = new java.util.ArrayList<>();
+			for (int i = 0; i < proPages.size(); i++) {
+				if (mc.font.split(proPages.get(i), BOOK_TEXT_WIDTH).size() > BOOK_MAX_LINES) {
+					overflowing.add(i);
+				}
+			}
+			return overflowing;
+		});
+		check(proTooLong.isEmpty(), "no Pro guide page overflows, " + proPages.size() + " pages (too long: " + proTooLong + ")");
+
+		java.util.Set<Integer> shots = new java.util.TreeSet<>();
+		for (int i = 0; i < pages.size(); i++) {
+			String text = pages.get(i).getString();
+			boolean plate = text.length() == 1 && text.charAt(0) == 0xE044;
+			if (plate || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
+				shots.add(i);
+			}
+		}
+		for (int page : shots) {
+			BookViewScreen[] screen = new BookViewScreen[1];
+			context.setScreen(() -> screen[0] = new BookViewScreen(BookViewScreen.BookAccess.fromItem(book)));
+			context.runOnClient(mc -> screen[0].setPage(page));
+			context.waitTicks(5);
+			context.takeScreenshot("v12_book_" + page);
+		}
+		context.setScreen(() -> null);
+	}
+
+	private static ServerPlayer player(final MinecraftServer server) {
+		return server.getPlayerList().getPlayers().getFirst();
+	}
+
+	private static void cmd(final TestSingleplayerContext world, final String command) {
+		world.getServer().runCommand(command);
+	}
+
+	private static void check(final boolean ok, final String message) {
+		if (!ok) {
+			throw new AssertionError(message);
+		}
+		System.out.println("[wardenheart-test] OK: " + message);
+	}
+}

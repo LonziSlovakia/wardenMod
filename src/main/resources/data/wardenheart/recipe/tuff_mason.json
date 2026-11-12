@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "T": "minecraft:tuff",
+    "C": "minecraft:copper_block",
+    "E": "minecraft:creaking_heart"
+  },
+  "pattern": [
+    "TCT",
+    "TET",
+    " T "
+  ],
+  "result": {
+    "id": "wardenheart:tuff_mason"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "has_pearl=true": [
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_open",
+        "y": 270
+      }
+    ],
+    "has_pearl=false": [
+      {
+        "model": "wardenheart:block/pearl_clam_closed",
+        "y": 0
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_closed",
+        "y": 90
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_closed",
+        "y": 180
+      },
+      {
+        "model": "wardenheart:block/pearl_clam_closed",
+        "y": 270
+      }
+    ]
+  }
+}

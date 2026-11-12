@@ -20,6 +20,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import sk.kormos.wardenway.ModSounds;
 
 /**
  * Server-authoritative logic for the Siphoning Table (see SiphoningTableBlock's own comment for
@@ -224,7 +225,10 @@ public class SiphoningTableMenu extends AbstractContainerMenu {
 		}
 
 		this.access.execute((level, pos) -> {
-			level.playSound(null, pos, SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.BLOCKS, 1.0F, 1.0F);
+			// Our own siphon sound (ModSounds), layered with a deep sculk bloom and a ringing amethyst.
+			level.playSound(null, pos, ModSounds.SIPHONING_TABLE_SIPHON, SoundSource.BLOCKS, 1.0F, 1.0F);
+			level.playSound(null, pos, SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.BLOCKS, 1.2F, 0.6F);
+			level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 0.8F, 0.5F);
 			this.lastCompletedGameTime.set((int) level.getGameTime());
 		});
 

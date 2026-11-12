@@ -6,6 +6,9 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -14,7 +17,23 @@ import org.lwjgl.glfw.GLFW;
 
 import sk.kormos.wardenway.WardenHeart;
 import sk.kormos.wardenway.block.ModMenuTypes;
+import sk.kormos.wardenway.client.entity.EchoSentinelModel;
+import sk.kormos.wardenway.client.entity.EchoSentinelRenderer;
+import sk.kormos.wardenway.client.entity.SculkColossusModel;
+import sk.kormos.wardenway.client.entity.FrostHoundRenderer;
+import sk.kormos.wardenway.client.entity.SculkHoundRenderer;
+import sk.kormos.wardenway.client.entity.SculkColossusRenderer;
+import sk.kormos.wardenway.client.entity.SculkWispModel;
+import sk.kormos.wardenway.client.entity.SculkWispRenderer;
+import sk.kormos.wardenway.client.entity.IceWispRenderer;
+import sk.kormos.wardenway.client.entity.TuffMasonModel;
+import sk.kormos.wardenway.client.entity.TuffMasonRenderer;
+import sk.kormos.wardenway.client.particle.ShrineOrbParticle;
+import sk.kormos.wardenway.client.entity.WishWitchRenderer;
 import sk.kormos.wardenway.client.screen.SiphoningTableScreen;
+import sk.kormos.wardenway.client.screen.WishScreen;
+import sk.kormos.wardenway.entity.ModEntities;
+import sk.kormos.wardenway.item.ModParticles;
 import sk.kormos.wardenway.item.ToggleToolModePayload;
 
 public class WardenHeartClient implements ClientModInitializer {
@@ -32,5 +51,25 @@ public class WardenHeartClient implements ClientModInitializer {
 		});
 
 		MenuScreens.register(ModMenuTypes.SIPHONING_TABLE, SiphoningTableScreen::new);
+		MenuScreens.register(ModMenuTypes.WISH, WishScreen::new);
+		EntityRendererRegistry.register(ModEntities.WISH_WITCH, WishWitchRenderer::new);
+
+		ParticleProviderRegistry.getInstance().register(ModParticles.SHRINE_ORB, ShrineOrbParticle.Provider::new);
+		ModelLayerRegistry.registerModelLayer(TuffMasonModel.LAYER, TuffMasonModel::createBodyLayer);
+		ModelLayerRegistry.registerModelLayer(SculkWispModel.LAYER, SculkWispModel::createBodyLayer);
+		ModelLayerRegistry.registerModelLayer(SculkColossusModel.LAYER, SculkColossusModel::createBodyLayer);
+		EntityRendererRegistry.register(ModEntities.SCULK_COLOSSUS, SculkColossusRenderer::new);
+		ModelLayerRegistry.registerModelLayer(EchoSentinelModel.LAYER, EchoSentinelModel::createBodyLayer);
+		EntityRendererRegistry.register(ModEntities.ECHO_SENTINEL, EchoSentinelRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SCULK_HOUND, SculkHoundRenderer::new);
+		EntityRendererRegistry.register(ModEntities.FROST_HOUND, FrostHoundRenderer::new);
+		WardenHints.register();
+		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE_ENTITY,
+				sk.kormos.wardenway.client.block.FrozenCacheRenderer::new);
+		EntityRendererRegistry.register(ModEntities.TUFF_MASON, TuffMasonRenderer::new);
+		EntityRendererRegistry.register(ModEntities.SCULK_WISP, SculkWispRenderer::new);
+		ModelLayerRegistry.registerModelLayer(IceWispRenderer.IceShell.LAYER, IceWispRenderer.IceShell::createBodyLayer);
+		EntityRendererRegistry.register(ModEntities.ICE_WISP, IceWispRenderer::new);
+		CloudJumpClient.register();
 	}
 }

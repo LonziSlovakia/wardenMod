@@ -1,0 +1,89 @@
+package sk.kormos.wardenway.client.entity;
+
+import java.util.List;
+import java.util.stream.IntStream;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import sk.kormos.wardenway.WardenHeart;
+import sk.kormos.wardenway.entity.MasonChestLabel;
+import sk.kormos.wardenway.entity.TuffMason;
+
+public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderState, TuffMasonModel> {
+	// One skin per tier, the head cover tells them apart: tuff, gold, copper, diamond, sulfur, netherite.
+	private static final List<Identifier> SKINS = IntStream.rangeClosed(TuffMason.TIER_NONE, TuffMason.TIER_MINER)
+			.mapToObj(tier -> WardenHeart.id("textures/entity/tuff_mason_t" + tier + ".png")).toList();
+
+	public TuffMasonRenderer(final EntityRendererProvider.Context context) {
+		super(context, new TuffMasonModel(context.bakeLayer(TuffMasonModel.LAYER)), 0.4F);
+		this.addLayer(new MasonBeltLayer(this));
+	}
+
+	@Override
+	public Identifier getTextureLocation(final TuffMasonRenderState state) {
+		return SKINS.get(Math.clamp(state.tier, TuffMason.TIER_NONE, TuffMason.TIER_MINER));
+	}
+
+	@Override
+	public TuffMasonRenderState createRenderState() {
+		return new TuffMasonRenderState();
+	}
+
+	// The small item above its head that shows what it's doing (TuffMason.ACT_*); a barrier = something is missing.
+	// items only; ItemStacks are made on first render (a static ItemStack crashes the renderer reload: "Components not bound yet")
+	private static final Item[] ACTIVITY_ITEMS = {
+			Items.AIR, Items.IRON_PICKAXE, Items.BRICKS, Items.WHEAT,
+			Items.COPPER_AXE, Items.OAK_SAPLING, Items.CHEST, Items.BONE_MEAL,
+			Items.GOLDEN_CARROT, Items.BARRIER };
+	private static ItemStack[] activityIcons;
+
+	private static ItemStack activityIcon(int activity) {
+		if (activity < 0 || activity >= ACTIVITY_ITEMS.length) return ItemStack.EMPTY;
+		if (activityIcons == null) {
+			activityIcons = new ItemStack[ACTIVITY_ITEMS.length];
+			for (int i = 0; i < ACTIVITY_ITEMS.length; i++) activityIcons[i] = new ItemStack(ACTIVITY_ITEMS[i]);
+		}
+		return activityIcons[activity];
+	}
+	private static final double ICON_DISTANCE_SQ = 24.0 * 24.0;
+
+	@Override
+	public void submit(final TuffMasonRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
+		super.submit(state, poseStack, collector, camera);
+		if (state.activityIcon.isEmpty() || state.distanceToCameraSq > ICON_DISTANCE_SQ || state.isInvisible) {
+			return;
+		}
+		poseStack.pushPose();
+		float bob = Mth.sin(state.ageInTicks * 0.12F) * 0.04F;
+		poseStack.translate(0.0F, state.boundingBoxHeight + 0.45F + bob, 0.0F);
+		poseStack.mulPose(camera.orientation);
+		poseStack.scale(0.7F, 0.7F, 0.7F);
+		state.activityIcon.submit(poseStack, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
+		poseStack.popPose();
+	}
+
+	@Override
+	public void extractRenderState(final TuffMason entity, final TuffMasonRenderState state, final float partialTicks) {
+		super.extractRenderState(entity, state, partialTicks);
+		int activity = entity.getActivity();
+		ItemStack icon = activityIcon(activity);
+		this.itemModelResolver.updateForLiving(state.activityIcon, icon, ItemDisplayContext.GROUND, entity);
+		state.tier = entity.getTier();
+		state.load = entity.getLoad();
+		state.beltColor = entity.getBelt() == MasonChestLabel.NO_BELT ? null : DyeColor.byId(entity.getBelt());
+	}
+}

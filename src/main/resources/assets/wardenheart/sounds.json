@@ -1,0 +1,9 @@
+{
+  "block.siphoning_table.siphon": {
+    "subtitle": "subtitles.wardenheart.block.siphoning_table.siphon",
+    "sounds": [
+      {"name": "minecraft:block/conduit/deactivate", "pitch": 0.75, "volume": 0.9},
+      {"name": "minecraft:block/beacon/deactivate", "pitch": 0.7, "volume": 0.9}
+    ]
+  }
+}

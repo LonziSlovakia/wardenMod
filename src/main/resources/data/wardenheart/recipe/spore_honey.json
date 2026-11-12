@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:honey_bottle",
+    "minecraft:spore_blossom"
+  ],
+  "result": {
+    "id": "wardenheart:spore_honey"
+  }
+}

@@ -1,19 +1,251 @@
 # WardenHeart – Fabric mód pre Minecraft 26.2
 
 ## Pravidlá
-- **Nikdy necommituj bez výslovného „commitni“.** Zmeny nechaj v working tree, Lonzi ich pozerá v IntelliJ (Local Changes).
+- **Verzie a commity (Lonzi 2026-11-12, nahrádza staré „necommituj bez commitni“):** po každej dávke zmien (keď testy prešli) hneď
+  **commit** a zvýš poslednú číslicu verzie v `gradle.properties` (1.5.0 → 1.5.1 → 1.5.2 …, v správe commitu `v1.5.1: …`).
+  Novú hlavnú verziu (1.6.0 …) iba keď to Lonzi výslovne povie – vtedy aj `gradlew build` a balík `build/distributions/WardenHeart-v1.6/`
+  (jar + fabric-api + INSTALL.txt). Pri patch verziách balík nerob (stačí `runClient` na test). Push iba keď Lonzi povie.
 - Dizajn a poradie funkcií: `DESIGN.md` (zdroj pravdy). Pri návrhoch kriticky, s číslami z vanilly – nie „glazing“, nie zbytočný hater.
 - Mód je pre dvoch hráčov na LAN, balans nemusí byť „férový“ pre verejnosť.
 
-## Stav (2026-11-03)
+## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
+Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):
+```
+cd /mnt/c/Users/lonzi/Downloads/Projects/wardenMod
+cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat <úloha> --no-daemon --console=plain'
+```
+- `build` = jar do `build/libs/`, potom ho skopíruj do `build/distributions/WardenHeart-v<verzia>/` (balík pre Lonziho).
+- `runClient` = hra na ručné skúšanie (svety v `run/saves`). Spúšťaj na pozadí, Lonzi ju zavrie sám.
+- `runClientGameTest` = automatické testy v skutočnej hre (`src/gametest`), výstup do súboru, napr. `> build/gametest.log 2>&1`.
+  Kontroly píšu `[wardenheart-test] OK: …`, chyba = `AssertionError` (prvá zastaví beh). Screenshoty v `build/run/clientGameTest/screenshots`.
+  **Púšťaj iba testy toho, čo sa menilo:** `-Ptests=wisp,colossus` (názvy sekcií = metódy v `V12FeaturesTest.runTest`,
+  alebo celé triedy `V12FeaturesTest`, `SculkRealmTest`, `VisualShowcaseTest`; `rosite` pustí aj `SculkRealmTest`, lebo kontrola žily je tam).
+  Celý beh ~6 min, jedna sekcia ~40 s. Celý beh iba pred vydaním verzie.
+- `runServer` = dedikovaný server (rýchla kontrola worldgenu/`/locate`): pripraví sa `run/eula.txt` + `run/server.properties`, príkazy cez stdin, potom tie súbory a `world_servertest` zmaž.
+- JDK 26 kompiluje na Java 25 (`release = 25`). Mód potrebuje Fabric Loader ≥ 0.19.3 a Fabric API 0.158.0+26.2.
+- Balík pre kamarátov = jar + `fabric-api-0.158.0+26.2.jar` (z gradle cache) + `INSTALL.txt`. V IntelliJ je run konfigurácia **Minecraft Client**.
+- Ak padne okno v `atio6axx.dll` (AMD ovládač): zapojiť nabíjačku, prípadne reštart PC. Nie je to chyba módu.
+
+## Pri každej zmene funkcie (bez pripomínania)
+- **Kniha**: `item/GuideBook.java` – normálna kniha (strana + recept, zvýš `BOOK_VERSION`, aby sa hráčom obnovila) aj pro kniha (`proPages`, tajné veci a príkazy).
+  Strana má max 14 riadkov – overí to sekcia testu `bookPages`.
+- **Lang**: `assets/wardenheart/lang/en_us.json` – nový blok potrebuje `block.` aj `item.` kľúč.
+- **Test**: kontrola do `V12FeaturesTest` (sekcia `v13` alebo nová) a spustiť iba ju.
+- **Generované súbory** (štruktúry, worldgen, textúry) sa menia v skriptoch `tools/worldgen/*.py`, `tools/texgen/*.py`, nie ručne.
+- **Tento CLAUDE.md**: čo sa zmenilo a prečo, najmä Lonziho rozhodnutia a zamietnutia.
+
+## Stav (2026-11-06)
 - Projekt: `C:\Users\lonzi\Downloads\Projects\wardenMod` (bol omylom v koši, obnovený). Textúry vedľa v `Downloads\Projects\wardenheart_textures`.
-- Git: `main` = v1.0 (commit `821fde8`, hotová verzia pre kamarátov, jar v `Downloads\WardenHeart-v1.0\` aj s Fabric API).
-  Branch **`v1.1`** = Sculk Realm (necommitnuté, Lonzi pozerá v IntelliJ). Verzia v `gradle.properties` = 1.1.0.
-  Testovací build v1.1 je v `Downloads\WardenHeart-v1.1\` (jar + Fabric API + INSTALL.txt), overený `runClientGameTest`, nehraný ručne.
-- Otvorené / návrhy pre ďalšie verzie (Lonzi zatiaľ nerozhodol): viac variantov veže (zrútená, nízka), ambientné zvuky
-  deep dark, zriedkavý warden_upgrade template vo veži, mapa k veži, easter eggy (pozri koniec odpovede z 2026-11-03).
+- Git: `main` = v1.0 (`821fde8`), branch `v1.1` = Sculk Realm (`e41e6c7`, jar v `Downloads\WardenHeart-v1.1\`),
+  branch **`v1.2`** = aktuálna práca (necommitnuté, Lonzi pozerá v IntelliJ). Verzia v `gradle.properties` = 1.2.0.
+- Builder's Wand MÁ recept (staff + torchflower, pitcher plant, torchflower seeds, rabbit foot – všetko zo snifferov). Lodestone siete nerobíme, Lonzi skôr použije mód Waystones (má Fabric build pre 26.2, potrebuje knižnicu Balm; spolu s naším módom netestované).
+  Testovací build v1.2 je v `Downloads\WardenHeart-v1.2\`.
+- `runClientGameTest` na batérii padá v `atio6axx.dll` (AMD OpenGL ovládač z 2022) pri `glfwCreateWindow`, pred kódom módu.
+  Riešenie: zapojiť nabíjačku (overené 2026-11-06). Vulkan v options ani `SHIM_MCCOMPAT` nepomohli.
 - Commit e-mail v repozitári nastavený na `72870876+LonziSlovakia@users.noreply.github.com` (predtým tam bol osobný gmail).
 - Run konfigurácie v `.idea/runConfigurations` boli prepísané na novú cestu (Loom ich sám neprepíše, keď existujú).
+
+## ROZPRACOVANÉ (2026-11-11) – dve veľké Lonziho zadania, pokračuj odtiaľto
+Hotové a otestované v hre (`V12FeaturesTest`, 63 kontrol):
+- Svätyne: dosah je **kocka**, nie guľa; čiara dosahu je štvorec.
+- Recepty: `staff` (diamanty + emerald + stick), `builder_wand` (staff + torchflower, pitcher plant, torchflower seeds, rabbit foot), mason má v strede creaking heart.
+- Mason, nové poradie tierov: 0 nič (tuff čiapka) → 1 Golden Carrot zvieratá (zlato) → 2 Copper Axe stromy (meď) → 3 Diamond Hoe farma (diamant)
+  → 4 Sulfur stavanie (sulfur) → 5 Netherite Pickaxe kopanie (netherite). Kopanie: box z plánu, od prvého rohu, zhora, 2 bloky naraz, iba čo zvládne krumpáč z chestky.
+  Plán má módy cez G (animals/trees/farm/build/mine, index = tier − 1), ikona plánu naklonená s mini ikonou módu. Oblasť z plánu nahrádza „okolo chestky“ (max 48 blokov strana).
+  Dosahy bez plánu: zvieratá a plodiny 20, stromy 32, túlanie 10. Vrecúško na chrbte rastie s nákladom (synced `DATA_LOAD`).
+- Easter egg Disc 5 (`block/DiscFiveSecret.java` + `JukeboxBlockEntityMixin`): kým je Disc 5 v jukeboxe, slot sa plní modrým pásikom, po 2 MC dňoch vypadne ender perla + blaze powder.
+- **Sculk Digester** (`block/SculkDigesterBlock.java`): zožerie itemy hodené do otvoru, za každých 10 dá 1 XP. Recept 8× sculk + copper nugget hore v strede.
+- **Echo Sentinel** (`entity/EchoSentinel.java`): hráč položí sculk sensor na sculk catalyst (`BlockItemMixin`). 60 HP, nehybný, dosah kocka 30, raz za 3 s uberie hostile mobovi 10 % max života, bossov ignoruje.
+- **Sculk Hound** (`entity/SculkHound.java`, dedí z Wolf): echo shard pri ochočenom vlkovi ho premení. Beží pred hráčom, útočí na hostile (nie creeper), prvé uhryznutie stun 3 s (cooldown 10 s),
+  echo shard lieči, Warden Heart = jedno oživenie. Bez tierov (Lonzi).
+
+- **Colossus je boss Realmu** (napísané a skompilované 2026-11-11, test v hre ešte nebežal): `entity/SculkColossus.java` – 1250 HP, akcie ROAR/SLAM/PULL/BEAM
+  (synced `DATA_ACTION`, animácie v generovanom modeli z `gen_colossus.py`), trasenie obrazovky = `ClientboundHurtAnimationPacket`. `PocketDimensionBoss`/`BossFightEvents` pracujú s `Mob`, nie Warden.
+
+- Colossus má **1024 HP** (strop hry) a každý zásah sa škáluje tak, aby vydržal ako pri 1250 (`hurtServer`). V teste použil všetky 4 akcie a šiel po hráčovi.
+- 3× viac divých wispov (`WISP_SPAWN_RARITY` 3→1, skupiny 2–3).
+- Loot veže: 3 % Warden Heart, 10 % 1–3 kôpky 1–6 sculku, 20 % 1–2 pavučiny (v `gen_sculk_realm.py`).
+- **Rosite** (TAJNÉ ako Double Claw: nie je v creative tabe, kniha iba naznačuje „something pink“): `rosite_ore` v sculku 2–5 blokov pod povrchom Realmu, nikdy pri vzduchu,
+  1 pokus na 24 chunkov (`ROSITE_CHUNKS`), v tagu `c:ores` → wisp naň ukáže. `item/RositeInfusion.java` + `mixin/AnvilRositeMixin`: Rosite + zbraň/nástroj/spear/luk na kovadline
+  (5 levelov, raz na item) = +10 damage a polovičný attack speed. Luk nemá atribút damage, jeho šípy dajú +10 ako druhý zásah; rýchlosť naťahovania ostáva.
+- Kniha (BOOK_VERSION 8): nové strany k masonovi, plánu, houndovi, sentinelovi, digesteru, bossovi; recepty staff/wand/digester; easter egg strana o Disc 5 medzi dvoma
+  stranami zoznamu svätýň; ružový hint za stranou o vežiach. Ozdobné strany kapitol sú teraz glyphy U+E040… (recepty rástli do U+E010).
+- **Wishing Witch** (`wish/` balík: `WishWitch`, `WishMenu`, `WishPool`, `WishTextPayload`; klient `screen/WishScreen`, `entity/WishWitchRenderer`): 20 % swamp hutov ju má namiesto
+  čarodejnice (`mixin/SwampHutPieceMixin`). Každý hráč má jednu výmenu za celú hru: chce náhodný survival item (uložený na hráčovi, nemení sa) a dá 1 kus toho, čo hráč napíše.
+  Zakázané priania: Nether Star, Warden Skull, Warden Heart + veci len z creative (`WishPool.NOT_IN_SURVIVAL`). Je nezraniteľná. NAPÍSANÉ, klient + test ešte neskompilované/nespustené.
+
+- Model bossa je zámerne nepravidelný (Lonzi: „nie úplne kockatý, ako Warden/Creaking“): v `gen_colossus.py` je blok nezrkadlených častí (hrb s platňami, výrastky,
+  úponky ako ploché výrezy materiálu `tendril`, zuby, hrebeň), zlomený pravý roh, tmavší okraj každej steny a žiariace praskliny. Časti sa radia samy (rodič pred dieťaťom).
+- Pritiahnutie bossa: `PULL_SPEED` 1.8 = namerané ~4,6 bloku. Rosite ore: offset -2..-1 (hra sama pridá 0–2 nadol), inak padalo pod sculk a nevzniklo.
+
+- Celý `runClientGameTest` prešiel 2026-11-11 (78 kontrol vo `V12FeaturesTest` + staršie testy), jar s tým všetkým je v `Downloads\WardenHeart-v1.2\`.
+  Okno Wishing Witch je o 18 px vyššie než truhlica (`WishMenu.INVENTORY_Y`), našepkávač názvov sa kreslí vpravo vedľa okna.
+
+ZOSTÁVA:
+1. „Oprav názov siphonu“ – nejasné, čo je zle (titulok Siphoning Table vyzerá OK), spýtať sa Lonziho.
+2. Cloud boots: zatiaľ nerobiť, len si pamätať (endgame item, dvojitý skok; kde sa získajú, nie je rozhodnuté: za Netherom alebo 5 % vo veži).
+3. Commitnuté 2026-11-12 ako v1.5.0 (branch `v1.2`, všetko od v1.1).
+
+## Verzia v1.3 (2026-11-12 večer; `version=1.3.0`, testy v V12FeaturesTest)
+- **Wishing Witch**: `HUT_CHANCE` 0.5. Po splnení priania je čarodejnica „spent“ (synced `SPENT`, uložené „Spent“):
+  kameň na klobúku zhasne (textúra `wish_witch_spent.png`, kým nie je spent svieti `wish_witch_glow.png` cez GlowLayer),
+  dym + zvuk FIRE_EXTINGUISH, a **ďalšie prianie už nedá nikomu** (moje rozhodnutie: zhasnutý kameň = vyčerpaná). Hráč má stále aj vlastný limit 1 prianie.
+- **Okno čarodejnice**: rámček požadovaného itemu je modrý (textúra), zelený keď je v platbe správny item, červený pri nesprávnom
+  (kreslí `WishScreen.drawRequestRim`). Po splnení priania textové pole stratí fokus (bez kurzora).
+  Priať si NEDÁ: brnenie (head/chest/leg/foot_armor), meče, sekery, krompáče, lopaty, motyky, kopije – okrem `chainmail_*` a `golden_*` –
+  a Warden Bow (obyčajný luk áno). `WishPool.isGrantable`; ako PLATBU ich čarodejnica pýtať môže (`randomRequest` používa `isWishable`).
+- **Colossus**: napriahnutie najprv 1.3×, potom (v1.3) o 30 % kratšie: SLAM hit 12/26, PULL vlna 20/36, BEAM výstrel 55/71 tickov; ROAR bez zmeny,
+  pri štarte akcie si zamkne smer (`lockedYaw`) aj cieľ lúča (`beamAim` = oči hráča v momente štartu) a počas SLAM/PULL/BEAM sa neotáča → dá sa ujsť.
+  `BEAM_DAMAGE` 16.5 (bolo 22, „shriek“ = lúč). Animácie v `gen_colossus.py` posunuté podľa nových čísel.
+- **Rosite** = štruktúra `wardenheart:rosite_vein` (jigsaw, VŽDY 1 blok – Lonzi; 3 šablóny deep/middle/high = 3/2/1 pod vrchným blokom,
+  `OCEAN_FLOOR_WG`, start_height -4, random_spread 7/2 ≈ 1 na 49 chunkov = polovica pôvodných 5/2). Starý feature `rosite_ore` zmazaný. `/locate structure wardenheart:rosite_vein` (v Realme).
+- **Wisp**: v Realme hľadá do 16 (inde 8), divé fungujú, keď je hráč do 60 blokov. **Amethyst Shard** = navždy „Amethyst Wisp“
+  (fialové konce tykadiel, `sculk_wisp_amethyst.png`), jeho ping = PRESNE normálny ping (vibrácia, chichot, zasiahnutá ruda
+  sa trasie s „ding“ – Lonzi chcel, aby ho nestratil; od v1.4 je FIALOVÁ, nie tyrkysová) + iskričky END_ROD, a od zasiahnutej rudy „mexická vlna“: šíri sa
+  IBA po rudách, ktoré sa dotýkajú (aj hranou/rohom), nikdy cez kameň (Lonzi to tak chcel, prvá verzia svietila všetky rudy v dosahu),
+  rudy po jednej (poradie BFS od zasiahnutej), každá o 4 ticky neskôr s vlastným cinknutím → ding prvej + cinknutia ostatných = počet rúd v žile, max 64 rúd. Obrys rýchlo nabehne a 26 tickov bledne do tmavofialovej, potom zhasne (`WispOreGlow.applyFade`).
+  Divých wispov o 1/5 menej (`WISP_SPAWN_CHANCE` 0.8).
+- **/wardenprobook**: `GuideBook.isAdmin` – OWNER úroveň A v integrovanom svete iba hostiteľ (LAN hostia s cheatmi ho nevidia), na serveri op 4.
+  Pozor: Lonzi v svojom svete s cheatmi JE hostiteľ → príkaz vidí, to je správne.
+- **Mason drevorubač**: aj bambus (≥6) a cukrová trstina (≥3) – `MasonTrees.findStalk`, zreže celé vrátane spodku a zasadí späť
+  (bambus ako `bamboo_sapling` z itemu Bamboo, trstina sama seba).
+- **Builder's Wand rotate**: blok, ktorý by po otočení nevydržal (fakľa na stene…), sa dropne ako item; rebrík preskočí strany bez opory.
+- **Obchody dedinčanov** (dáta, `VillagerTradesMixin` pridá po vanilla sade aj `wardenheart:<profesia>/level_<n>`, ak existuje):
+  cartographer L1 Mason's Plan (4 emeraldy + 2 papier, vždy), cleric L4 netherite scrap za 7 emerald blokov (15 %),
+  mason L5 Tuff Mason za 3 emerald bloky (5 %), leatherworker L5 sponge za 24 emeraldov (50 %). Šanca = `merchant_predicate` random_chance.
+- Kniha BOOK_VERSION 9 (wisp ametyst hint, lumberjack bambus); pro kniha: locate rosite, čarodejnica spent, obchody.
+
+- **STAV OVERENIA v1.3 (2026-11-12 ~03:30)**: `build` OK, balík `build/distributions/WardenHeart-v1.3/` (jar 1.3.0 + Fabric API + INSTALL.txt).
+  Dedikovaný server (v1.2 dávka) štartoval bez chýb, locate rosite OK. `runClientGameTest` NEPREBEHOL ani raz od ~02:00:
+  AMD ovládač (atio6axx.dll) padá v `glfwCreateWindow` – aj na nabíjačke, aj s `--args=--graphicsBackend=opengl|vulkan`,
+  aj so `SHIM_MCCOMPAT`. `runClient` medzitým 2× naštartoval (02:51, 03:14), o 03:28 už padol tiež → stav systému/ovládača, nie mod.
+  Lonzi testoval ručne v1.2 dávku (čarodejnica „nádherne funguje“). Nové testy medzitým prešli (2026-11-12, po reštarte PC ovládač nepadal).
+
+- **Sculk Hound**: 50 HP (vlk 40), rýchlosť 0.4 (vlk 0.3), damage 6 (vlk 4) – Lonzi 2026-11-12.
+
+### Test v1.3 (2026-11-12 dopoludnia): celý `runClientGameTest` PREŠIEL 2× po sebe (95 kontrol OK), jar v `build/distributions/WardenHeart-v1.3/` aktualizovaný
+Opravy, ktoré test našiel:
+- `TuffMasonRenderer`: statické `new ItemStack(...)` v poli ikoniek zhodilo reload rendererov („Components not bound yet“) → svet sa nevykreslil (padlo by to aj v hre).
+  Teraz pole `Item[]` a ItemStacky lenivo pri prvom vykreslení. **Pravidlo: v klientskych triedach nikdy statický ItemStack, ktorý sa načíta pri štarte.**
+- Rosite (štruktúra sa volá `rosite_vein`, ale je to VŽDY 1 blok – Lonzi; trochu hlbšie než 3 pod povrchom mu nevadí): hra jigsaw štart sama posunie o 1 nadol (ground level delta) → `start_height` −4 → **−3**; šablóna 2×3×2 → **1×3×1** (výška sa meria v strednom stĺpci šablóny).
+  Hĺbka sa ráta od terénu zo šumu; boulder/pond, ktorý sa pridá neskôr, môže pridať blok navrch – to je OK. Test je v `V12FeaturesTest.rositeVein`, volaný zo `SculkRealmTest`
+  (V12 svet má vypnuté generovanie štruktúr).
+- Colossus: smer sa zamkne hneď v `startAction`, `lockedYaw` je `wrapDegrees` (−180..180), move control dostane cieľ = vlastná pozícia
+  (inak ho posledný krok chôdze v ten istý tick otočil o ~11°) a look control počas zamknutia mieri do zamknutého smeru (`holdLockedFacing`).
+- Colossus pri CHÔDZI krúžil (Lonzi videl točenie o >270°; namerané 1598° otočenia na 10 blokov k stojacemu hráčovi): vanilla pathfinding
+  pre 4 bloky širokého moba dáva waypointy bokom a nová cesta každých 10 t začínala bodom za ním. Teraz `walkTo`: keď je medzi ním a hráčom
+  voľno (lúč od nôh), ide rovno cez move control, pathfinding iba okolo stien. Telo sa pri chôdzi otáča max `BODY_TURN_SPEED` 8°/tick
+  (vlastný `MoveControl.rotlerp`), hlava 30° → hlava ide prvá. Test: sekcia `colossusWalk` (otočenie < 120°).
+- Pro kniha: strany Rosite a Commands sa nezmestili (max 14 riadkov) → rozdelené (veta o krompáči ide na stranu s kovadlinou, `/summon ice_wisp` + `/give` na vlastnú stranu).
+- Testy: wisp sa pred ametystom odviaže (klik na vlastné zviera na vôdzke ho vo vanille iba odviaže); bambus: výhonok môže medzi kontrolami vyrásť → berie sa aj mladý bambus.
+
+### v1.3 – pridané v druhej dávke (2026-11-12 noc; OVERENÉ testom 2026-11-12, pozri vyššie)
+- **Ametystový wisp**: každá ruda žily cinkne zvlášť (4 ticky od seba) → počet cinknutí = počet rúd.
+- **Colossus CHARGE** (5) + **DAZED** (6): zriedka (cooldown 700 t, 1/3 šanca keď je hráč 9–30 blokov), 14 t napriahnutie s otvárajúcimi
+  sa ústami, beh 0.9 b/tick na miesto, kde hráč stál na začiatku (zamknutý smer), zrazí čo je v ceste (14 dmg + odhodenie),
+  potom 20 t omráčený (kritické iskry nad hlavou). Animácie `charge`/`dazed` v gen_colossus.py.
+- **Echo Sentinel**: otvorenie aj zatvorenie očí = GRINDSTONE_USE (nízko), útok = BEACON_AMBIENT hum.
+- **Siphoning Table**: vlastný zvuk `wardenheart:block.siphoning_table.siphon` (ModSounds + sounds.json z vanilla .ogg, vrstvený so sculk bloom + ametyst).
+- **Mason**: ikonka nad hlavou podľa práce (`DATA_ACTIVITY`, `TuffMasonRenderer.ACTIVITY_ICONS`): krompáč/tehly/pšenica/sekera/sadenica/truhla/
+  kostná múčka/zlatá mrkva; bariéra 8 s keď hlási, že niečo chýba (správy s `.no_` alebo `_broke`).
+- **Echo Pearl** (ender pearl + echo shard): v Realme → Overworld 300–900 blokov od miesta vstupu (PortalReturnTracker) alebo spawnu, suchá pevná zem,
+  minie sa, cooldown 60 s. Mimo Realmu nič.
+- **Spore Honey** (honey bottle + spore blossom) → brewing: Thick Potion + Spore Honey = Potion of Satiation 4 min, + redstone 20 min.
+  Efekt `wardenheart:satiated`: `FoodExhaustionMixin` ruší `Player.causeFoodExhaustion` (liečenie z plného jedla stojí jedlo ďalej),
+  `HudFoodMixin` kreslí zlatý obrys každej paličky (`textures/gui/food_golden_outline.png`).
+- **Ice Wisp** (`entity/IceWisp.java`): v 20 % igloo (IglooPieceMixin, stred miestnosti 3,1,3, kocka seedovaná pozíciou), zamrznutý v ľade, nezraniteľný,
+  pevný. 3 fázy × 50 s topenia, keď horia ≥3 campfire do 4 blokov; obal sa zmenšuje/presvetľuje (IceWispRenderer.IceShell, textúry ice_wisp_shell_1..3).
+  Po roztopení letí k hráčovi, zasmeje sa (witch celebrate), zmizne a nechá **Frozen Echo Shard** (pec → Echo Shard).
+- **Cloud Boots** = Frozen Echo Shard + Gold Ingot + Feather + Leather Boots: dvojitý skok (CloudJump + CloudJumpClient, druhé stlačenie skoku vo vzduchu,
+  raz do dopadu), materiál CLOUD (ako zlato, 2 armor), tag `piglin_safe_armor`.
+- Textúry v1.3: `tools/texgen/gen_v13_art.py` (prefarbené vanilla textúry). Kniha BOOK_VERSION 10.
+
+## Verzia v1.4 (2026-11-12 popoludní; `version=1.4.0`, balík `build/distributions/WardenHeart-v1.4/`, testy: sekcia `v14`)
+Overené testom (sekcie v14, colossus, colossusWalk, v13, wisp, sentinel, bookPages, SculkRealmTest). V hre ručne NEOVERENÉ.
+- **Colossus úder (SLAM)**: dosah 7 → 9,5 (od stredu; je 4 široký), zásah v kruhu 9,5 okolo bodu 4 bloky pred ním, ruky hore za 5 t,
+  dopad v 7. ticku (bolo 12), akcia 20 t (bolo 26). Pri hráčovi blízko môže udrieť už 15 t po predošlej akcii (`SLAM_EARLY_TICKS`),
+  ale nikdy dva skoršie údery po sebe (`lastAction`) – inak hráča odhodeného na 13 blokov len dookola mlátil a nikdy nerevol/nestrieľal.
+- **Colossus chôdza**: rovno k hráčovi (`walkTo`), telo max 8°/tick – pozri „Test v1.3“ vyššie.
+- **Ametystový wisp**: druhý ametyst už nezoberie (`mobInteract`), prvá ruda fialová (`WispOreGlow.schedule(..., amethyst)`),
+  vlna 6 t na rudu (bolo 4), celá najviac 100 t = 5 s (veľká žila ide rýchlejšie, každá ruda cinkne raz; BFS má visited, zacykliť sa nedá),
+  rosite vo vlne/pingu = zvláštny zvuk (note block chime 2.0 + amethyst resonate 0.6 + level-up potichu).
+- **Ice Wisp**: v PIVNICI igloo (`IglooPieceMixin`, šablóna `igloo/bottom`, miesto 3,1,5 pred celami), `IGLOO_CHANCE` 0.4 pivníc
+  (pivnicu má polovica igloo → ~20 % igloo ako predtým). Test: 4 z 20 igloo, y −38 (igloo stoja na kamennom bloku, plochý svet končí na −64).
+- **Cloud Boots**: druhý skok `JUMP_POWER` 1.02 = ~6 blokov (3× z 0.55 = 2 bloky), po ňom žiadny pád až do dopadu (`CloudJump.AIRBORNE`). Netestované automaticky.
+- **Spore Honey** sa dá vypiť: 3 s Nausea, +2 jedlo (1 stehienko), Instant Health = +2 srdcia, fľaša ostane. Stále aj prísada do brewingu.
+- **Potion of Satiation** (Satiation = správne anglicky: nasýtenie; saturation je vanilla mechanika): pri začiatku efektu plný hunger bar (`SatiatedEffect.onEffectAdded`).
+- **Echo Sentinel**: na tvári pár tmavších sculk bodiek (ručne rozmiestnené v `gen_v12_art.py`, nie v páse očí).
+- **Kniha** (BOOK_VERSION 11): nadpisy Warden Leggings/Boots/Tools; v zoznamoch ch.1/ch.2 už nie je omylom tučné „Void Shard“/„Bookshelf“;
+  recepty Echo Pearl, Spore Honey, Cloud Boots (glyphy U+E011–E013), strana brewing + pec; nové strany Potion of Satiation, Ice Wisp, Wishing Witch
+  (Lonzi: v knihe všetko okrem tajných – Rosite, Disc 5, Double Claw – tie iba hint / pro kniha).
+
+## Verzia v1.5 (2026-11-12 večer; `version=1.5.0`, balík `build/distributions/WardenHeart-v1.5/`, testy: sekcia `v15`)
+Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte v15 2× po prerobení Frozen Cache. V hre ručne NEOVERENÉ.
+- **Accessory sloty** (`accessory/` balík + `PlayerAccessoryMixin`, `InventoryMenuMixin`, `TotemSlotMixin`, `RingSwimMixin`, klient
+  `InventoryScreenMixin`, `CreativeInventoryMixin`): v inventári na x 77, y 8 (totem) a y 26 (prsteň), nad off-handom, menu sloty 46/47.
+  Ukladá sa s hráčom (`WardenHeartAccessories`), pri smrti vypadne (keepInventory = ostane), `COPY_FROM` prenesie. Shift-klik ich tam aj vráti.
+  V creative inventári sú skryté (inak by boli cez hotbar). Totem zo slotu zachráni ako v ruke (ruka má prednosť).
+- **Pearl Clam** (`PearlClamBlock`): dno oceánov okrem warm (coral), ≥ 8 pod hladinou, `rarity_filter` 3; s perlou svieti 6 a je pootvorená;
+  pravý klik dá **Pearl**, zatvorí sa, nová perla ~1 MC deň (random tick 1/18); ruka ju nerozbije (iba krompáč), lastúra sama iba so Silk Touch.
+- **Tide Ring** = kovadlina: Dried Kelp Block (vľavo) + Pearl (vpravo), 3 levely (`AnvilTideRingMixin`; zo stohu kelp blokov ide iba 1).
+  **Šperk** (`RingCharm`, komponent `wardenheart:ring_charm`, recepty `tide_ring_charm_*`): ring + String + copper nugget (kopanie +15 %) /
+  iron nugget (+2 armor) / gold nugget (piglini = zlato cez `PiglinGoldRingMixin`, Luck +1) / diamond (+2 srdcia); jeden naraz, nový nahradí starý.
+  Ring V ring slote: šprint ×1.5 na súši (`ADD_MULTIPLIED_TOTAL` 0.5 iba pri šprinte),
+  plávanie ×1.5 (`RingSwimMixin` násobí ťah v `travelInWater`, odpor vody ostáva), `oxygen_bonus` +1 = vzduch 2× dlhšie. Chôdza bez zmeny.
+- **Echo Sentinel**: dosah 25 (bolo 30). n Sentinelov do 25 blokov: každý útočí n^0.25-krát zriedkavejšie a slabšie → skupina = √n
+  Sentinelov (synced `DATA_CROWD`), unavené oči = tlmené textúry `*_tired.png`.
+- **Colossus brázda** pri CHARGE (`plowFurrow`): iba tag `wardenheart:colossus_crushes` (sculk, sculk_vein) – žila sa rozdrví, sculk pod nohami
+  → cobbled deepslate, ale nie keď na ňom niečo stojí (shriekery výziev stoja na sculku). Portál/výzvy nie sú v tagu = nedotkne sa ich.
+- **Frost Hound** (`FrostHound`): krotený vlk + položený Frozen Echo Shard (`SculkHound.convertNearbyWolves` pre oba druhy). 45 HP, 5 dmg,
+  0.35; uhryznutie Slowness II 3 s + námraza (ticksFrozen 120 < 140 = bez damage); útočí na monštrá (nie creepery); snehová guľa lieči 4.
+  Cesta NEzamŕza (Lonzi).
+- **Frozen Cache + Deep Ice** (`FrozenCacheBlock/BlockEntity`, `worldgen/FrozenCacheFeature`, `ModWorldgen`): frozen_ocean, deep_frozen_ocean,
+  ice_spikes, frozen_peaks, `rarity_filter` 5. Najvyšší ľadový stĺpec chunku, 3–8 dole miesto obalené ľadom, okolo Deep Ice (len kde už je ľad),
+  kľukatá žila Deep Ice hore + škvrna na povrchu (Lonzi: má naviesť hráča). **Topí sa** (Lonzi): teplo do 3 blokov (ohnisko, fakľa,
+  lampáš, oheň, láva, magma, zapálená pec; hráč s fakľou/lampášom v ruke) 3/2/1 bod/s podľa vzdialenosti, max 6/s, 90 bodov = roztopená
+  (fakľa tesne ~30 s); bez tepla na slnku 1 bod/10 s (~15 min). Štádiá MELT 0–3 (textúry `frozen_cache_melt1..3`), item vychádza zo strany
+  tepla (`FrozenCacheRenderer` podľa vanilla BrushableBlockRenderer), na konci vypadne a blok = vzduch (nie voda). Loot sa hodí pri začiatku
+  topenia (mapa ukáže najbližší vrak). Bez Silk Touch sa vykopať nedá; so Silk Touch ide aj s itemom (`minecraft:container`). Creative: pravý
+  klik itemom = ten item vnútri. Loot (`loot_table/frozen_cache.json`, súčet 100): mapa k vraku 25, smaragdy 18, diamanty 10, lapis 10, ľad/sneh 15,
+  železné/medené vybavenie so slabým enchantom 8 (`frozen_cache/gear`), kožené brnenie so slabým enchantom, 50 % náhodne farbené 4, goat horn 5,
+  Frozen Echo Shard 3, Warden Heart 2. (Lonzi pôvodne 105 % → upravené.)
+- **Nápovedy** (`client/WardenHints`; Lonzi: „keď bude priveľa, poviem daj preč“): tooltipy Tide Ring (+ šperk), Pearl, Pearl Clam, Deep Ice,
+  Frozen Cache (+ čo je vnútri po silk touch); pod zameriavačom text pri lastúre s perlou („<kláves> - take the Pearl“) a pri Frozen Cache.
+- Topenie Frozen Cache je vidno na **prasklinách** v textúrach `frozen_cache_melt1..3` (Lonzi: nie ukazovateľ nad hotbarom).
+- Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
+
+- **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+### Nápady na neskôr (NEROBENÉ, Lonzi vyberie)
+- Z 2026-11-12 (Lonzi: „nápady sú skvelé, uvidím ktoré realizujeme“):
+  **Frost Hound** (vlk + Frozen Echo Shard, uhryznutie spomalí, cesta za ním primŕza); **Glacier Heart** (veľmi zriedka v blue ice ľadovcov,
+  Ice Wisp z neho spraví ďalšie Cloud Boots); **Mason sklenár** (piesok + uhlie z truhly → sklo); **Echo Pearl ako kompas** (ukáže portál);
+  **Colossus pri behu (charge)** rozbíja sculk v ceste a nechá za sebou brázdu.
+- Sculk Realm (návrhy 2026-11-12, Lonzi rozhoduje; môj odporúčaný mix = 1 + 2 + 3):
+  1. **Veže s poschodiami**: 2–3 poschodia, na každom **trial spawner** (je dátový – vlastné moby, počet podľa hráčov, 30 min cooldown,
+     pustí kľúč). Loot vo veži ostáva v klasických truhliciach (už vyvážené: 3 % Warden Heart…).
+  2. **Echo Key + vaulty**: trial spawner veže pustí „Echo Key“; vault (vanilla blok, loot aj kľúč sú dáta) dá každému hráčovi vlastný loot
+     a ten istý hráč ho neotvorí 2× → férové pre 2 hráčov na LAN a nedá sa farmiť. Vaulty iba vo vzácnej štruktúre, nie vo vežiach.
+  3. **Vzácna štruktúra „Sculk Reliquary“**: podzemná krypta pod povrchom Realmu (~1 na 80 chunkov, `/locate` v pro knihe), vchod skrytý v sculku,
+     chodba plná shriekerov (treba sa zakrádať), v strede 3–4 vaulty + 1 vzácny (Warden Heart, Music Disc, materiál na Cloud Boots).
+  4. Lacnejšia alternatíva: **Pozostatky Colossa** – obrovský rebrový kôš (ako fosília) na povrchu, truhlica v lebke.
+- **Potion of Silence** (sculk ťa nepočuje) – Lonzi ho nahradil Potion of Satiation (spravené v1.3), Silence len ako nápad.
+- **Frozen Echo / zamrznutý Warden v igloo** – nahradené Ice Wispom (v1.3).
+- **Dripstone** – Lonzi: „asi necháme tak“.
+- **UX**: wisp by mohol ukázať počet rúd aj textom nad hotbarom; pri Colossovom údere kruh častíc na zemi (kam dopadne);
+  dym z klobúka vyčerpanej čarodejnice; hum Sentinela pri sledovaní (Lonzi chcel len pri otvorení/zatvorení očí → spravené).
+- Ďalšie nápady z konverzácie 2026-11-12 (Lonzi vyberie): pozri sekciu „Verzia v1.3 – pridané“ a odpoveď v chate.
+
+## Opravy 2026-11-12 (Lonziho pripomienky po teste) – napísané, test v hre bežal naposledy po nich
+- Chýbajúce `item.wardenheart.*` v lang (siphoning_table, ancient_portal, rosite_ore, sculk_digester) → v creative tabe bol surový kľúč. Pri každom novom bloku treba aj `item.` kľúč!
+- Wishing Witch: požiadavku má **každá čarodejnica svoju** (náhodný item uložený na nej, `WishWitch.getRequest`), nie na hráčovi. Okno: klik na našepkávaný názov ho vyplní, pred názvom ikonka.
+- `/wardenprobook` (`GuideBook.proPages`): kniha tajomstiev, `requires(hasPermission GAMEMASTERS)` → pre ne-opov sa nenaponúka ani v autocomplete. `/wardenbook` ostáva pre všetkých.
+- Rosite infuzia prepisuje **základné riadky** itemu (`base_attack_damage` +10, `base_attack_speed` ×0,5) → tooltip ukáže zelené súčty; názov itemu RARE (modrý), ak bol common/uncommon.
+- Rosite Ore: `RositeOreBlock.getDestroyProgress` – iba netherite/Warden krumpáč; slabší = 0,0002/tick (~4 min) a loot table (`match_tool`) nič nedá. Mason-baník ho tiež len s takým krumpáčom.
+- Colossus: rýchlosť 0,21, pauza 55 tickov po každej akcii, hlava sa otáča (LookControl 30°/tick + idle rozhliadanie v modeli).
+- Echo Sentinel: textúra sensora bola z polovice priesvitná (preto „dutá“ hlava) → nepriehľadné; model = telo 14³ (tmavne k vrchu) + golier + hlava 13×12×13; hlava sa otáča za cieľom (`createBodyControl` bez otáčania tela, `getMaxHeadYRot` 130), `canBeCollidedWith` → nedá sa cez neho prejsť. Textúra 64×80.
+- Divé wispy ukazujú rudy, keď je hráč do 24 blokov (`hasAudience`).
+- Balík jaru: `Downloads\Projects\wardenMod\build\distributions\` (Lonzi tam založil priečinok).
 
 ## Sculk Realm – dimenzia v1.1 (nahradila plochý reinforced_deepslate „pocket“)
 - **Všetky worldgen dáta generuje `python3 tools/worldgen/gen_sculk_realm.py`** – meň čísla v skripte, nie JSON
@@ -27,7 +259,7 @@
 - Featury (wastes): cobblestone/cobbled deepslate „jazierka“ (disk), balvany tuff/cobbled deepslate (block_blob), osamelé brezy
   (Lonzi: kontrast so sculkom; mach pod kmeňom), sculk senzory/shriekery/katalyzátory, sculk_vein.
 - **Tma**: bez skylightu, ambient 0; obloha aj hmla **čisto čierne** – night vision (warden helma) zosvetlí farbu hmly, akákoľvek
-  tmavomodrá bola potom jasne modrá obloha. Moby sa prirodzene **nespawnujú** (Lonzi: „žiadne“, iba pri bossfighte).
+  tmavomodrá bola potom jasne modrá obloha. Monštrá sa prirodzene **nespawnujú** (Lonzi: „žiadne“, iba pri bossfighte), jediné prirodzené sú divé Sculk Wispy.
 - **Sculk Tower**: osemhranná veža 9×24×9 z deepslate bricks (štýl Ancient City), rebrík na severnej stene, hore 1 truhla
   (`loot_table/chests/sculk_tower`: echo shards 4–12, 2–4× diamanty/zlato/smaragdy, 10 % netherite ingot, 1–2 knihy na max úrovni –
   naše zvýšené stropy z `EnchantLevelCaps.java` majú dvojnásobnú váhu). Jigsaw, spacing 20 / separation 8 chunkov, degradácia ako Ancient City.
@@ -41,9 +273,45 @@
   Spawnujú sa okolo hráča najbližšie k bossovi (nie pri bossovi – warden by ich zabil), priamo cez `EntityType.create` (spawn pravidlá by pri fakľach zlyhali).
 - Po výhre `VictoryFireworks`: ~10 s náhodné rakety v kruhu 4–9 blokov okolo portálu.
 
-## Claw – SKRYTÝ bonus (nikde nepísať: kniha, lang, tooltip – Lonzi to chce ako tajomstvo)
-- Claw v oboch rukách = 6× dosah (survival 27 blokov / 18 na entity), jeden Claw = 3×. `item/ClawReach.java` (tick).
-- Ten istý tick opravuje vanilla chybu: dva Claws majú rovnaké ID modifikátora, takže pustenie jedného zrušilo bonus aj druhému.
+## Claw – SKRYTÉ veci (nikde nepísať: kniha, tooltip, creative tab – Lonzi to chce ako tajomstvo)
+- Claw aj Double Claw sa stackujú do 16 (ako perly). 1 Claw = 300 %, Claw v oboch rukách = 600 %, **Double Claw** = 450 % v jednej ruke (druhá ostáva voľná). Double + Claw = stále 450 %.
+- Double Claw vznikne tajne: 2 Claws na zemi do 1,5 bloku od seba sa po chvíli spoja (`ClawReach.fuseClaws`; vanilla stackovanie má dosah len 0,5 a bolo by to náhodné). Nie je v creative tabe ani v knihe.
+- `item/ClawReach.java` každý tick nastaví modifikátory; opravuje aj vanilla chybu rovnakého ID z oboch rúk.
+- Textúra: `tools/texgen/gen_v12_art.py` (Claw + otočená tmavšia kópia za ním).
+
+## v1.2 funkcie
+- Art (textúry itemov, skiny mobov, item JSON): `python3 tools/texgen/gen_v12_art.py`. UV skinov musia sedieť s `TuffMasonModel`/`SculkWispModel`.
+- **Svätyne** `item/SherdShrines.java`: decorated pot so 4 rovnakými sherdmi. Blok priamo pod potom určuje tier, každý pot zvlášť (Lonziho tabuľka):
+  nič = I/12 blokov, iron/coal/copper = I/24, gold = II/12, diamond/emerald = II/24, netherite = plná sila/24. Plná sila: väčšina III, Absorption a Health Boost IV, Hero V.
+  Efekty s jednou úrovňou (Night Vision, Water Breathing…) majú od ironu 24 blokov, inak by gold bol krok späť. Copper cez tag `minecraft:copper`, aby oxidácia neoslabila svätyňu.
+  Častice: vlastné `shrine_orb` (`ModParticles`, klient `ShrineOrbParticle`), farba podľa efektu v tabuľke, stúpajú okolo a nad potom, vždy svietia, tier pridáva počet.
+  Enchant častice Lonzi nechcel. Premiestnenie netreba riešiť: holá ruka alebo Silk Touch pot nerozbije (vanilla).
+- **Builder's Wand** `item/BuilderWandItem.java`, módy cez G: fill / swap / rotate. Plocha 5×5 prepojených rovnakých blokov. Recept: `recipe/builder_wand.json`.
+  Swap: nový blok v off-hande, staré sa vrátia; nesiahne na block entity, reinforced deepslate (je gated Warden Pickaxe) ani bloky bežiacej boss fázy.
+- **Warden Horn** `WardenHornItem` + `WardenStun`: 16 blokov, 2,5 s, cooldown 20 s, iba `Enemy`, bosovia imúnni. Attachment `stunned` (sync, nie persistent, aby mob nezamrzol navždy):
+  `LivingEntityMixin.isImmobile` vypne AI, klientsky `LivingEntityRendererMixin` použije vanilla trasenie mrazu.
+- **Tuff Mason** `entity/TuffMason.java`: prepojený cez Mason's Plan (na chestku treba Shift + pravý klik, inak sa otvorí). Tiery:
+  1 stavia box z chestky, 2 (Golden Carrot) kŕmi zvieratá z chestky (max 16 kusov druhu), 3 (Diamond Hoe) zbiera/sadí plodiny + bone meal z chestky,
+  4 (Netherite Axe) rúbe stromy a sadí sapling **iba tam, kde strom stál** (najprv saplingy z jeho listov, potom z chestky).
+  Strom spozná `entity/MasonTrees.java`: známy druh dreva na hline, 1–4 korene, aspoň 6 *prirodzených* listov (hráčom položené sú persistent a nerátajú sa),
+  a nič postavené sa ho nedotýka (dosky, schody, fakle, block entity…). Listy: každý list patrí najbližšiemu kmeňu (BFS cez listy), remízu dostane sused.
+  Dosahy od chestky (Lonziho obava „aby nevybehol na lúku“): plodiny a zvieratá 16, stromy 32, nečinný sa túla max 10 (`setHomeTo`). 50 sme zamietli: väčšinu práce má pri dome.
+  Pokrývka hlavy podľa tieru (meď / zlato / diamant / netherite, synced). Dye = farebný opasok (vrstva `MasonBeltLayer`, tónovaná ako obojok vlka), nožnice ho zložia.
+  Chestka v titulku ukáže „Chest (Mason, Red)“ šedo: attachment `mason_chest` na block entity, dopĺňa `mixin/ServerPlayerMixin` (WrapOperation na getDisplayName v openMenu).
+  40 HP (2× hráč), lieči sa +0,5 srdca za 5 s. Shift + prázdna ruka = item (tier aj opasok ostávajú, chestka nie).
+- **Sculk Wisp** `entity/SculkWisp.java`: lieta ako Allay (rovnaké atribúty a `travelFlying`), za majiteľom, svieti, každých 5 s vibrácia k najbližšej rude do **8 blokov**; keď dorazí, ruda zažiari a zatrasie sa (`entity/WispOreGlow.java`, block display s tagom, po sebe sa upratuje).
+  Hľadá každých **30 s**. Zvuk: tichý Allay „smiech“ (pitch 0,7), keď vlna dorazí k rude, jemný XP ding. Pravý klik: krumpáč = pings off/on, prázdne vedro = chytí (jediný spôsob prenášania, `sculk_wisp_bucket`), Echo Shard = vypľuje dospelé dvojča (cooldown 30 s, aj novorodené dvojča ho má), lano = vanilla vodítko (nesleduje majiteľa).
+  Divé wispy sa spawnujú v Realme (biome `sculk_wastes`, `creature`, iba na sculku, 1 z 3 pokusov – Lonzi chcel „bežne poletuje“; monštrá tam stále nie sú). Nesleduje cez portál.
+- **Sculk Colossus** (`entity/SculkColossus.java`, vajíčko v Spawn Eggs): iba **náhľad modelu** nového bossa, stojí a pozerá sa. Do bossfightu zapojený nie je.
+  Model aj textúry generuje `python3 tools/texgen/gen_colossus.py` (tvar v `PARTS`, UV sa pakujú samy, Java model sa prepíše) – meň skript, nie Java.
+- Jemné efekty: svätyňa kreslí na zem tenkú prerušovanú čiaru dosahu vo farbe efektu (orb bez stúpania), orby blikajú a zmenšujú sa,
+  wand iskrí pri fill/swap, bloky fázy bossa majú sculk „pop“, štart fázy = kruhy sculku, smrť bossa = sonic boom + duše.
+- Recepty pridané: warden_horn, tuff_mason, mason_plan, sculk_wisp. `BOOK_VERSION` = 7.
+- Kniha: kapitoly majú ozdobnú titulnú stranu (glyph 224×240 v rozlíšení 2×, nadpis zapečený vanilla ascii fontom, generuje `gen_book_recipes.py` – `PLATES`),
+  nadpisy strán `**takto**` = tučné tyrkysové, názov knihy EPIC (fialový). `/wardenbook` dá novú kópiu (bez cheatov).
+  Test kontroluje, že žiadna strana nepresahuje 14 riadkov – pri zmene textu ho spusti.
+- `V12FeaturesTest` overuje všetko vyššie v hre (súčasť `runClientGameTest`).
+  Pozor v testoch: po dlhom teleporte počkať (~40 tickov) pred `/setblock`/`/fill` – server ešte nemá načítané chunky a príkaz potichu zlyhá.
 
 ## Cesta domov z Realmu
 - Lodestone + soul lantern na zadnom pravom rohu platformy portálu (2,64,-6). Kompas na lodestone → ukazuje k portálu (vanilla).
@@ -86,11 +354,3 @@
 - `gradlew.bat runClientGameTest` – spustí hru, postaví scénu (`src/gametest/.../VisualShowcaseTest.java`), overí `/enchant` stropy
   a lebku = helmu (pri chybe test spadne) a uloží 7 screenshotov (scéna + Siphoning UI)
   do `build/run/clientGameTest/screenshots`. Nastavené v `build.gradle` (`fabricApi.configureTests`), test mod nie je v jar-e.
-
-## Build a spustenie
-- JDK: `C:\Users\lonzi\.jdks\openjdk-26.0.2.1` (projekt kompiluje na Java 25, `release = 25`).
-- Build: `gradlew.bat build` → `build/libs/wardenheart_26.2_fabric-<verzia>.jar` (+ `INSTALL.txt` pre kamaráta).
-  Z WSL: `cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat build --no-daemon --console=plain'`.
-  Balík pre kamarátov: `Downloads\WardenHeart-v<verzia>\` = jar + `fabric-api-0.158.0+26.2.jar` (z gradle cache) + INSTALL.txt.
-- Hra z IntelliJ: run konfigurácia **Minecraft Client** (alebo `gradlew.bat runClient`). Testovacie svety sú v `run/saves`.
-- Mód potrebuje Fabric Loader ≥ 0.19.3 a Fabric API 0.158.0+26.2.

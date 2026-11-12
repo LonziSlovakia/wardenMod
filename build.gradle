@@ -103,3 +103,8 @@ publishing {
 		// retrieving dependencies.
 	}
 }
+
+// gradlew runClientGameTest -Ptests=wisp,colossus -> only those tests (see src/gametest/.../TestFilter.java)
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	systemProperty "wardenheart.tests", project.findProperty("tests") ?: ""
+}

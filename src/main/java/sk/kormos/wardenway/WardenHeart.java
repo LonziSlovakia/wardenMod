@@ -8,18 +8,28 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import sk.kormos.wardenway.block.BossFightEvents;
+import sk.kormos.wardenway.block.DiscFiveSecret;
 import sk.kormos.wardenway.block.ModBlocks;
 import sk.kormos.wardenway.block.ModMenuTypes;
 import sk.kormos.wardenway.block.VictoryFireworks;
 import sk.kormos.wardenway.command.BossCommands;
+import sk.kormos.wardenway.entity.MasonChestLabel;
+import sk.kormos.wardenway.entity.ModEntities;
+import sk.kormos.wardenway.entity.WispOreGlow;
 import sk.kormos.wardenway.item.ClawReach;
 import sk.kormos.wardenway.item.EchoShears;
 import sk.kormos.wardenway.item.GuideBook;
 import sk.kormos.wardenway.item.HoeHarvest;
 import sk.kormos.wardenway.item.ModDataComponents;
 import sk.kormos.wardenway.item.ModItems;
+import sk.kormos.wardenway.item.ModParticles;
+import sk.kormos.wardenway.item.RositeInfusion;
+import sk.kormos.wardenway.item.SherdShrines;
 import sk.kormos.wardenway.item.ToolModes;
 import sk.kormos.wardenway.item.WardenArmorEffects;
+import sk.kormos.wardenway.item.WardenStun;
+import sk.kormos.wardenway.effect.ModEffects;
+import sk.kormos.wardenway.item.CloudJump;
 
 public class WardenHeart implements ModInitializer {
 	public static final String MOD_ID = "wardenheart";
@@ -49,19 +59,32 @@ public class WardenHeart implements ModInitializer {
 		// However, some things (like resources) may still be uninitialized.
 		// Proceed with mild caution.
 
+		ModSounds.initialize();
 		ModDataComponents.initialize();
+		ModParticles.initialize();
 		ModBlocks.initialize();
+		ModEntities.initialize();
+		MasonChestLabel.initialize();
 		ModMenuTypes.initialize();
 		ModItems.initialize();
 		WardenArmorEffects.register();
 		ToolModes.register();
 		EchoShears.register();
 		ClawReach.register();
+		SherdShrines.register();
+		WardenStun.register();
+		RositeInfusion.register();
+		WispOreGlow.register();
+		DiscFiveSecret.register();
 		HoeHarvest.register();
 		BossFightEvents.register();
 		VictoryFireworks.register();
 		BossCommands.register();
 		GuideBook.register();
+		ModEffects.initialize();
+		CloudJump.register();
+		sk.kormos.wardenway.accessory.Accessories.register();
+		sk.kormos.wardenway.worldgen.ModWorldgen.initialize();
 
 		LOGGER.info("WardenHeart initialized");
 	}

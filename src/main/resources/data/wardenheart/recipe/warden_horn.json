@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": ["minecraft:goat_horn", "wardenheart:warden_heart", "minecraft:echo_shard"],
+  "result": { "id": "wardenheart:warden_horn" }
+}

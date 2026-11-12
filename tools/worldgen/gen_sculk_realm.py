@@ -25,6 +25,10 @@ GROUND_Y = 64        # first air block above flat ground (PocketDimensionSetup.F
 HILL_MATERIAL_Y = 70  # surface above this is a hill -> tuff/calcite instead of sculk
 
 # Tower: 1 per spacing x spacing chunks on average (20 chunks = 320 blocks).
+# Rosite is a tiny structure (not a feature) so that /locate structure wardenheart:rosite_vein finds it.
+# random_spread 7/2 = about one per 49 chunks (Lonzi: half as often as the first 5/2 = one per 25).
+ROSITE_SPACING = 7
+ROSITE_SEPARATION = 2
 TOWER_SPACING = 20
 TOWER_SEPARATION = 8
 
@@ -294,6 +298,9 @@ def biome(with_features):
         steps[6] = list(VANILLA_ORES)
         steps[7] = ["minecraft:sculk_vein"]
         steps[9] = [f"{NS}:sculk_realm/{n}" for n in VEGETAL]
+    spawners = {k: [] for k in ["ambient", "axolotls", "creature", "misc", "monster", "underground_water_creature", "water_ambient", "water_creature"]}
+    if with_features:  # no monsters on purpose (Lonzi), only wild Sculk Wisps; extra rarity in ModEntities.canWispSpawn
+        spawners["creature"] = [{"type": f"{NS}:sculk_wisp", "weight": 1, "minCount": 2, "maxCount": 3}]
     return {
         "attributes": {
             "minecraft:visual/sky_color": "#000000",
@@ -306,7 +313,7 @@ def biome(with_features):
         "features": steps,
         "has_precipitation": False,
         "spawn_costs": {},
-        "spawners": {k: [] for k in ["ambient", "axolotls", "creature", "misc", "monster", "underground_water_creature", "water_ambient", "water_creature"]},
+        "spawners": spawners,
         "temperature": 0.5,
     }
 
@@ -479,6 +486,56 @@ def tower_structure_set():
     }
 
 
+# --- rosite vein structure ----------------------------------------------------------------------
+
+# Rosite: always exactly ONE pink ore block (Lonzi), 1-3 blocks under the top block - the template's y 0..2 is
+# picked at random. Blocks not listed in a template are left as they are, so only the ore is placed.
+# The template is 1 block wide: the game reads the surface height in the template's middle column, so it must be the ore's column
+# (2x3x2 read the next column over and the ore landed up to 5 under the top on bumpy sculk).
+ROSITE_VEINS = {
+    "deep": ([(0, 0, 0)], 1),
+    "middle": ([(0, 1, 0)], 1),
+    "high": ([(0, 2, 0)], 1),
+}
+
+
+def rosite_vein_nbt(cells):
+    return {"DataVersion": DATA_VERSION, "size": [1, 3, 1], "palette": [{"Name": f"{NS}:rosite_ore"}],
+            "blocks": [{"pos": list(c), "state": 0} for c in cells], "entities": []}
+
+
+def rosite_structure():
+    return {
+        "type": "minecraft:jigsaw",
+        "biomes": f"#{NS}:has_structure/rosite_vein",
+        "max_distance_from_center": 16,
+        "project_start_to_heightmap": "OCEAN_FLOOR_WG",   # height = top solid block + 1
+        "size": 1,
+        "spawn_overrides": {},
+        "start_height": {"absolute": -3},                   # template y 0..2 = 3..1 blocks under the top block (the game itself moves a jigsaw start 1 down)
+        "start_pool": f"{NS}:rosite_vein/start",
+        "step": "underground_ores",
+        "terrain_adaptation": "none",
+        "use_expansion_hack": False,
+    }
+
+
+def rosite_pool():
+    return {
+        "fallback": "minecraft:empty",
+        "elements": [{"weight": weight, "element": {"element_type": "minecraft:single_pool_element", "location": f"{NS}:rosite_vein/{name}",
+                                                     "processors": "minecraft:empty", "projection": "rigid"}}
+                     for name, (_, weight) in ROSITE_VEINS.items()],
+    }
+
+
+def rosite_structure_set():
+    return {
+        "placement": {"type": "minecraft:random_spread", "salt": 734190265, "separation": ROSITE_SEPARATION, "spacing": ROSITE_SPACING},
+        "structures": [{"structure": f"{NS}:rosite_vein", "weight": 1}],
+    }
+
+
 # --- loot ----------------------------------------------------------------------------------------
 
 # Vanilla max level of every enchantment, read from the jar's data/minecraft/enchantment/*.json.
@@ -527,6 +584,14 @@ def tower_loot(max_levels, caps):
                 {"type": "minecraft:item", "name": "minecraft:netherite_ingot", "weight": 1},
                 {"type": "minecraft:empty", "weight": 9}]},
             {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 2}, "bonus_rolls": 0.0, "entries": books},
+            # Rare extras (Lonzi): 3 % a Warden Heart, 10 % 1-3 little piles of sculk, 20 % a cobweb or two.
+            {"rolls": 1, "bonus_rolls": 0.0, "entries": [
+                {"type": "minecraft:item", "name": f"{NS}:warden_heart", "weight": 3},
+                {"type": "minecraft:empty", "weight": 97}]},
+            {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 3}, "bonus_rolls": 0.0,
+             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.1}], "entries": [item("sculk", 1, 1, 6)]},
+            {"rolls": 1, "bonus_rolls": 0.0,
+             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.2}], "entries": [item("cobweb", 1, 1, 2)]},
         ],
         "random_sequence": f"{NS}:chests/sculk_tower",
     }
@@ -552,6 +617,12 @@ def main():
     write_json("worldgen/template_pool/sculk_tower/start.json", tower_pool())
     write_json("worldgen/structure_set/sculk_tower.json", tower_structure_set())
     write_json("tags/worldgen/biome/has_structure/sculk_tower.json", {"values": [WASTES]})
+    for name, (cells, _) in ROSITE_VEINS.items():
+        write_nbt(f"structure/rosite_vein/{name}.nbt", rosite_vein_nbt(cells))
+    write_json("worldgen/structure/rosite_vein.json", rosite_structure())
+    write_json("worldgen/template_pool/rosite_vein/start.json", rosite_pool())
+    write_json("worldgen/structure_set/rosite_vein.json", rosite_structure_set())
+    write_json("tags/worldgen/biome/has_structure/rosite_vein.json", {"values": [WASTES]})
 
     max_levels = vanilla_enchant_max_levels(MC_JAR)
     caps = raised_caps(CAPS_JAVA)

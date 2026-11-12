@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": ["wardenheart:warden_heart", "minecraft:echo_shard"],
+  "result": { "id": "wardenheart:sculk_wisp" }
+}

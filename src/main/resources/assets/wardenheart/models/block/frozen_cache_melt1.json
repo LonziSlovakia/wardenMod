@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "wardenheart:block/frozen_cache_melt1"
+  }
+}

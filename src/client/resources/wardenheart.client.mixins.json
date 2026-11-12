@@ -5,7 +5,12 @@
 	"client": [
 		"ExampleClientMixin",
 		"AnvilScreenMixin",
-		"HudMixin"
+		"HudMixin",
+		"LivingEntityRendererMixin",
+		"HudFoodMixin",
+		"ContainerScreenAccessor",
+		"InventoryScreenMixin",
+		"CreativeInventoryMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

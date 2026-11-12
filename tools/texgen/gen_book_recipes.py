@@ -4,6 +4,7 @@
 # data/wardenheart/recipe/*.json and item/block textures (ours + vanilla from the Loom-cached client jar).
 # Run: python3 tools/texgen/gen_book_recipes.py   then keep RECIPES order in sync with GuideBook.RECIPE_GLYPHS.
 import json
+import math
 import os
 import zipfile
 
@@ -27,6 +28,16 @@ RECIPES = [
     ("siphoning_table", "siphoning_table"),
     ("warden_gear", "warden_pickaxe_smithing"),
     ("warden_bow", "warden_bow_smithing"),
+    ("warden_horn", "warden_horn"),
+    ("tuff_mason", "tuff_mason"),
+    ("mason_plan", "mason_plan"),
+    ("sculk_wisp", "sculk_wisp"),
+    ("staff", "staff"),
+    ("builder_wand", "builder_wand"),
+    ("sculk_digester", "sculk_digester"),
+    ("echo_pearl", "echo_pearl"),
+    ("spore_honey", "spore_honey"),
+    ("cloud_boots", "cloud_boots"),
 ]
 
 SLOT = 18
@@ -155,6 +166,8 @@ def icon(item_id):
         return value
 
     pick = lambda *keys: load_texture(resolve(next(t[k] for k in keys if k in t)))
+    if not any(k in t for k in ("up", "top", "end", "all")):  # flowers and other flat "cross" blocks: their block texture as is
+        return load_texture(f"{ns}:block/{name}")
     return iso_cube(pick("up", "top", "end", "all"), pick("south", "front", "side", "all"), pick("east", "side", "all"))
 
 
@@ -235,6 +248,108 @@ def recipe_picture(recipe):
     return img
 
 
+# --- decorative chapter pages (full-page glyphs) ---------------------------------------------------
+
+PLATE_W, PLATE_H = 224, 240   # 2x resolution: shown at 112x120, so text can be 1.5x its normal size
+PLATE_INK = (11, 74, 85, 255)
+PLATE_LINE = (15, 110, 122, 255)
+PLATE_NODE = (32, 190, 204, 255)
+PLATE_GLYPH_START = 0xE040
+# (file, small line, title lines, icon item). Glyph i = chr(PLATE_GLYPH_START + i), order = GuideBook.PLATE_*.
+PLATES = [
+    ("cover", "A Field Guide", ["WardenHeart"], "wardenheart:warden_heart"),
+    ("chapter_1", "Chapter I", ["Special", "Items"], "wardenheart:warden_heart"),
+    ("chapter_2", "Chapter II", ["What You'll", "Need"], "minecraft:echo_shard"),
+    ("chapter_3", "Chapter III", ["The Rare", "Stuff"], "wardenheart:warden_upgrade_smithing_template"),
+    ("chapter_4", "Chapter IV", ["Every", "Recipe"], "minecraft:crafting_table"),
+    ("chapter_5", "Chapter V", ["What It", "All Does"], "wardenheart:resonant_igniter"),
+]
+
+
+# Vanilla's ASCII font: returns (sheet, per-character pixel widths).
+def load_ascii():
+    global _jar
+    if _jar is None:
+        _jar = zipfile.ZipFile(MC_JAR)
+    sheet = read_png(_jar.read("assets/minecraft/textures/font/ascii.png"))
+    widths = {}
+    for code in range(32, 127):
+        cx, cy = (code % 16) * 8, (code // 16) * 8
+        right = max((x for x in range(8) for y in range(8) if get(sheet, cx + x, cy + y)[3] > 0), default=2)
+        widths[code] = right + 2
+    return sheet, widths
+
+
+def text_width(text, widths, scale):
+    return sum(widths[ord(c)] for c in text) * scale
+
+
+# Draws text with its top-left at (x, y), each font pixel = scale image pixels.
+def draw_text(img, text, x, y, scale, color, font):
+    sheet, widths = font
+    for ch in text:
+        code = ord(ch)
+        cx, cy = (code % 16) * 8, (code // 16) * 8
+        for py in range(8):
+            for px in range(8):
+                if get(sheet, cx + px, cy + py)[3] > 0:
+                    for dy in range(scale):
+                        for dx in range(scale):
+                            put(img, x + px * scale + dx, y + py * scale + dy, color)
+        x += widths[code] * scale
+
+
+def draw_centered(img, text, y, scale, color, font):
+    draw_text(img, text, (PLATE_W - text_width(text, font[1], scale)) // 2, y, scale, color, font)
+
+
+def fill_rect(img, x, y, w, h, color):
+    for py in range(y, y + h):
+        for px in range(x, x + w):
+            put(img, px, py, color)
+
+
+# Frame with sculk-like wavy bands top and bottom and glowing nodes in the corners.
+def draw_frame(img):
+    for x in range(10, PLATE_W - 10):
+        wave = int(round(4 * math.sin(x * 0.11)))
+        for y0 in (14, PLATE_H - 16):
+            fill_rect(img, x, y0 + wave, 2, 2, PLATE_LINE)
+    for y in range(26, PLATE_H - 26):
+        if y % 10 < 6:
+            fill_rect(img, 6, y, 2, 2, PLATE_LINE)
+            fill_rect(img, PLATE_W - 8, y, 2, 2, PLATE_LINE)
+    for x in (6, PLATE_W - 12):
+        for y in (8, PLATE_H - 14):
+            fill_rect(img, x, y, 6, 6, PLATE_NODE)
+            fill_rect(img, x + 2, y + 2, 2, 2, (210, 255, 255, 255))
+    for x in range(40, PLATE_W - 40, 24):
+        fill_rect(img, x, 13 + int(round(4 * math.sin(x * 0.11))), 4, 4, PLATE_NODE)
+
+
+# Paints an icon scaled up, centered horizontally.
+def draw_icon(img, item, y, scale):
+    ic = icon(item)
+    x0 = (PLATE_W - 16 * scale) // 2
+    for j in range(16):
+        for i in range(16):
+            c = get(ic, i, j)
+            if c[3] > 0:
+                fill_rect(img, x0 + i * scale, y + j * scale, scale, scale, c)
+
+
+def plate_picture(small, title_lines, item, font):
+    img = new_image(PLATE_W, PLATE_H)
+    draw_frame(img)
+    draw_icon(img, item, 34, 6)
+    draw_centered(img, small, 138, 2, PLATE_LINE, font)
+    y = 162
+    for line in title_lines:
+        draw_centered(img, line, y, 3, PLATE_INK, font)
+        y += 30
+    return img
+
+
 def main():
     os.makedirs(FONT_TEX_OUT, exist_ok=True)
     os.makedirs(os.path.dirname(FONT_JSON_OUT), exist_ok=True)
@@ -246,6 +361,11 @@ def main():
         providers.append({"type": "bitmap", "file": f"wardenheart:font/recipe_{name}.png",
                           "height": img["h"], "ascent": GLYPH_ASCENT, "chars": [chr(0xE000 + i)]})
         print(f"U+{0xE000 + i:04X} recipe_{name}.png {img['w']}x{img['h']}")
+    font = load_ascii()
+    for i, (name, small, title, item) in enumerate(PLATES):
+        write_png(plate_picture(small, title, item, font), os.path.join(FONT_TEX_OUT, f"plate_{name}.png"))
+        providers.append({"type": "bitmap", "file": f"wardenheart:font/plate_{name}.png",
+                          "height": PLATE_H // 2, "ascent": GLYPH_ASCENT, "chars": [chr(PLATE_GLYPH_START + i)]})
     with open(FONT_JSON_OUT, "w", newline="\n") as f:
         json.dump({"providers": providers}, f, indent=2, ensure_ascii=True)
         f.write("\n")

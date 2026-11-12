@@ -15,7 +15,24 @@
 		"BlockItemMixin",
 		"LivingEntityMixin",
 		"SculkShriekerBlockEntityMixin",
-		"EnchantCommandMixin"
+		"EnchantCommandMixin",
+		"ServerPlayerMixin",
+		"SwampHutPieceMixin",
+		"AnvilRositeMixin",
+		"JukeboxBlockEntityMixin",
+		"WolfAccessor",
+		"CompoundContainerAccessor",
+		"VillagerTradesMixin",
+		"FoodExhaustionMixin",
+		"TemplateStructurePieceAccessor",
+		"IglooPieceMixin",
+		"PlayerAccessoryMixin",
+		"InventoryMenuMixin",
+		"TotemSlotMixin",
+		"RingSwimMixin",
+		"SlotAccessor",
+		"PiglinGoldRingMixin",
+		"AnvilTideRingMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "wardenheart:frozen_echo_shard",
+    "minecraft:gold_ingot",
+    "minecraft:feather",
+    "minecraft:leather_boots"
+  ],
+  "result": {
+    "id": "wardenheart:cloud_boots"
+  }
+}

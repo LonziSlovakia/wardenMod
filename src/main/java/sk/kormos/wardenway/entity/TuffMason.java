@@ -1,0 +1,1052 @@
+package sk.kormos.wardenway.entity;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BoneMealItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import sk.kormos.wardenway.block.ModBlocks;
+import sk.kormos.wardenway.block.RositeOreBlock;
+import sk.kormos.wardenway.item.MasonPlan;
+import sk.kormos.wardenway.item.ModDataComponents;
+import sk.kormos.wardenway.item.ModItems;
+
+/**
+ * Tuff Mason: a little helper linked to one chest through a Mason's Plan. Fresh from the item it does nothing
+ * on its own; every upgrade adds a job and keeps the earlier ones (Lonzi's order):
+ *   1 breeder (Golden Carrot, gold cap) - feeds adult animals from the chest.
+ *   2 lumberjack (Copper Axe, copper cap) - cuts natural trees, tall bamboo and sugar cane (MasonTrees), replants exactly where they stood.
+ *   3 farmer (Diamond Hoe, diamond cap) - harvests and replants ripe crops, uses Bone Meal from the chest.
+ *   4 builder (Sulfur, sulfur cap) - fills a Plan's box with blocks from the chest.
+ *   5 miner (Netherite Pickaxe, netherite cap) - digs a Plan's box out with a pickaxe from the chest,
+ *     only what that pickaxe can mine.
+ * Where it works: 20 blocks around the chest for animals and crops, 32 for trees - or the box of a Plan in
+ * that job's mode. Building and mining always need a Plan. Idle, it stays within 10 blocks of the chest.
+ * A dye gives it a colored belt (shears remove it); the pouch on its back swells with what it carries.
+ * 40 HP, heals slowly. Shift + empty hand picks it up as an item (tier and belt stay, chest and jobs don't).
+ */
+public class TuffMason extends PathfinderMob {
+	public static final int TIER_NONE = 0;
+	public static final int TIER_BREEDER = 1;
+	public static final int TIER_LUMBERJACK = 2;
+	public static final int TIER_FARMER = 3;
+	public static final int TIER_BUILDER = 4;
+	public static final int TIER_MINER = 5;
+
+	// Plan modes (ToolModes, G key): index = the tier it needs minus one.
+	public static final int PLAN_ANIMALS = 0;
+	public static final int PLAN_TREES = 1;
+	public static final int PLAN_FARM = 2;
+	public static final int PLAN_BUILD = 3;
+	public static final int PLAN_MINE = 4;
+
+	// How far from its chest it may work, by job (Lonzi's worry: running out onto the meadow). Crops and
+	// animals belong to one farm, trees need more room. IDLE_RADIUS keeps it home when there is nothing to do.
+	private static final int WORK_RADIUS = 20;
+	private static final int TREE_RADIUS = 32;
+	private static final int TREE_HEIGHT_RANGE = 10;
+	private static final int IDLE_RADIUS = 10;
+	private static final int TREE_CHORE_ROUNDS = 2; // a tree scan is the expensive one: every 2nd round (~10 s)
+	private static final int LEAVES_PER_TICK = 3;
+	private static final double TREE_REACH = 3.2;
+	private static final int FARM_HEIGHT = 3;
+	private static final int ANIMAL_CAP = 16; // per kind near the chest - no endless breeding
+	private static final int SCAN_TICKS = 100;
+	private static final int HEAL_EVERY_TICKS = 100; // +0.5 heart every 5 s: full health in ~3 minutes
+	private static final int BONE_MEAL_BATCH = 8;
+	private static final int CHORE_POLLS = 50; // ~5 s of goal polls
+	private static final int PLACE_DELAY_TICKS = 6;
+	private static final int STUCK_TICKS = 120;
+	private static final double CHEST_REACH = 2.6;
+	private static final double BUILD_REACH = 4.0;
+	private static final double ANIMAL_REACH = 2.4;
+	private static final double CROP_REACH = 2.4;
+	private static final int HARVEST_BATCH = 8;
+	private static final int ANIMAL_HEIGHT = 4;
+	private static final int BLOCKS_PER_SWING = 2;   // mining: two blocks at a time (Lonzi)
+	private static final int MINE_DELAY_TICKS = 8;
+	private static final int FULL_LOAD_STACKS = 12;  // a miner walks back to the chest with this many stacks
+	private static final int LOAD_UPDATE_TICKS = 20;
+	private static final int BIG_LOAD_ITEMS = 48;
+
+	private static final EntityDataAccessor<Integer> DATA_TIER = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_BELT = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> DATA_LOAD = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
+	// What it is doing right now, shown as a small item above its head (TuffMasonRenderer). PROBLEM = it
+	// told its owner something is missing (no blocks, saplings, pickaxe...) - shown for PROBLEM_TICKS.
+	private static final EntityDataAccessor<Integer> DATA_ACTIVITY = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
+	public static final int ACT_NONE = 0;
+	public static final int ACT_MINE = 1;
+	public static final int ACT_BUILD = 2;
+	public static final int ACT_FARM = 3;
+	public static final int ACT_CUT = 4;
+	public static final int ACT_PLANT = 5;
+	public static final int ACT_CARRY = 6;
+	public static final int ACT_BONE_MEAL = 7;
+	public static final int ACT_FEED = 8;
+	public static final int ACT_PROBLEM = 9;
+	private static final int PROBLEM_TICKS = 20 * 8;
+	private int problemTicks;
+
+	private @Nullable UUID owner;
+	private @Nullable BlockPos chest;
+	private @Nullable BlockPos cornerA;
+	private @Nullable BlockPos cornerB;
+	private ItemStack carried = ItemStack.EMPTY;           // blocks for building or food for animals
+	private final List<ItemStack> harvest = new ArrayList<>(); // crops on the way to the chest
+
+	private final Deque<Animal> feedQueue = new ArrayDeque<>();
+	private final Deque<BlockPos> cropQueue = new ArrayDeque<>();
+	private final Deque<BlockPos> boneMealQueue = new ArrayDeque<>();
+	private final Deque<BlockPos> cutQueue = new ArrayDeque<>();
+	private final Deque<BlockPos> replantQueue = new ArrayDeque<>();
+	private @Nullable BlockPos treeBase;
+	private @Nullable Block saplingBlock;
+	private boolean atTree;
+	private int treeChoreRound;
+	private int workDelay;
+	private int choreDelay;
+	private int stuckTicks;
+	private boolean warnedNoBlocks;
+	private @Nullable BlockPos mineA;
+	private @Nullable BlockPos mineB;
+	private ItemStack tool = ItemStack.EMPTY;              // the miner's pickaxe, borrowed from the chest
+	private boolean warnedNoPickaxe;
+	private @Nullable MasonArea animalArea;
+	private @Nullable MasonArea treeArea;
+	private @Nullable MasonArea farmArea;
+
+	public TuffMason(final EntityType<? extends TuffMason> type, final Level level) {
+		super(type, level);
+		this.setPersistenceRequired();
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return Mob.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, 40.0)
+				.add(Attributes.MOVEMENT_SPEED, 0.28)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 0.5);
+	}
+
+	@Override
+	protected void registerGoals() {
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(1, new WorkGoal(this));
+		this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
+		this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
+	}
+
+	public void setOwner(final UUID owner) {
+		this.owner = owner;
+	}
+
+	public void setTier(final int tier) {
+		this.entityData.set(DATA_TIER, tier);
+	}
+
+	public int getTier() {
+		return this.entityData.get(DATA_TIER);
+	}
+
+	// How full the pouch is: 0 empty, 1 some, 2 a lot.
+	public int getLoad() {
+		return this.entityData.get(DATA_LOAD);
+	}
+
+	// Belt color id, MasonChestLabel.NO_BELT without one.
+	public int getBelt() {
+		return this.entityData.get(DATA_BELT);
+	}
+
+	public void setBelt(final int belt) {
+		this.entityData.set(DATA_BELT, belt);
+		if (this.level() instanceof ServerLevel level) {
+			markChest(level);
+		}
+	}
+
+	@Override
+	protected void defineSynchedData(final SynchedEntityData.Builder entityData) {
+		super.defineSynchedData(entityData);
+		entityData.define(DATA_TIER, TIER_NONE); // synced: the head cover shows the tier on the client
+		entityData.define(DATA_LOAD, 0);
+		entityData.define(DATA_ACTIVITY, ACT_NONE);
+		entityData.define(DATA_BELT, MasonChestLabel.NO_BELT);
+	}
+
+	private void markChest(final ServerLevel level) {
+		if (this.chest != null && level.getBlockEntity(this.chest) instanceof BaseContainerBlockEntity container) {
+			MasonChestLabel.mark(container, getBelt());
+		}
+	}
+
+	private void unmarkChest(final ServerLevel level) {
+		if (this.chest != null && level.getBlockEntity(this.chest) instanceof BaseContainerBlockEntity container) {
+			MasonChestLabel.clear(container);
+		}
+	}
+
+	@Override
+	protected void customServerAiStep(final ServerLevel level) {
+		super.customServerAiStep(level);
+		if (this.tickCount % HEAL_EVERY_TICKS == 0 && this.getHealth() < this.getMaxHealth()) {
+			this.heal(1.0F);
+		}
+		if (this.problemTicks > 0) {
+			this.problemTicks--;
+		} else if (!hasWork() || this.chest == null) {
+			setActivity(ACT_NONE);
+		}
+		if (this.tickCount % LOAD_UPDATE_TICKS == 0) {
+			int items = this.carried.getCount() + this.harvest.stream().mapToInt(ItemStack::getCount).sum();
+			this.entityData.set(DATA_LOAD, items == 0 ? 0 : items < BIG_LOAD_ITEMS ? 1 : 2);
+		}
+	}
+
+	public @Nullable BlockPos getChest() {
+		return this.chest;
+	}
+
+	public boolean hasBuildJob() {
+		return this.cornerA != null && this.cornerB != null;
+	}
+
+	// The Plan's job, also the entry point for tests.
+	public void assignJob(final @Nullable BlockPos chest, final @Nullable BlockPos cornerA, final @Nullable BlockPos cornerB) {
+		if (chest != null) {
+			if (this.level() instanceof ServerLevel level) {
+				unmarkChest(level);
+			}
+			this.chest = chest;
+			this.setHomeTo(chest, IDLE_RADIUS);
+			if (this.level() instanceof ServerLevel level) {
+				markChest(level);
+			}
+		}
+		if (cornerA != null && cornerB != null) {
+			this.cornerA = cornerA;
+			this.cornerB = cornerB;
+		}
+		this.warnedNoBlocks = false;
+	}
+
+	public boolean hasMineJob() {
+		return this.mineA != null && this.mineB != null;
+	}
+
+	// What a Plan's box means depends on the Plan's mode. Also the entry point for tests.
+	public void assignArea(final int mode, final BlockPos a, final BlockPos b) {
+		switch (mode) {
+			case PLAN_ANIMALS -> this.animalArea = MasonArea.of(a, b);
+			case PLAN_TREES -> this.treeArea = MasonArea.of(a, b);
+			case PLAN_FARM -> this.farmArea = MasonArea.of(a, b);
+			case PLAN_MINE -> {
+				this.mineA = a;
+				this.mineB = b;
+			}
+			default -> {
+				this.cornerA = a;
+				this.cornerB = b;
+			}
+		}
+		this.warnedNoBlocks = false;
+		this.warnedNoPickaxe = false;
+	}
+
+	// --- interaction ---
+
+	@Override
+	protected InteractionResult mobInteract(final Player player, final InteractionHand hand) {
+		if (hand != InteractionHand.MAIN_HAND) {
+			return InteractionResult.PASS;
+		}
+		if (this.level().isClientSide()) {
+			return InteractionResult.SUCCESS;
+		}
+
+		ItemStack held = player.getItemInHand(hand);
+		if (held.is(ModItems.MASON_PLAN)) {
+			takePlan(player, held);
+		} else if (held.is(Items.GOLDEN_CARROT) && getTier() == TIER_NONE) {
+			upgrade(player, held, TIER_BREEDER);
+		} else if (held.is(Items.COPPER_AXE) && getTier() == TIER_BREEDER) {
+			upgrade(player, held, TIER_LUMBERJACK);
+		} else if (held.is(Items.DIAMOND_HOE) && getTier() == TIER_LUMBERJACK) {
+			upgrade(player, held, TIER_FARMER);
+		} else if (held.is(Items.SULFUR) && getTier() == TIER_FARMER) {
+			upgrade(player, held, TIER_BUILDER);
+		} else if (held.is(Items.NETHERITE_PICKAXE) && getTier() == TIER_BUILDER) {
+			upgrade(player, held, TIER_MINER);
+		} else if (held.has(DataComponents.DYE) && held.get(DataComponents.DYE).getId() != getBelt()) {
+			setBelt(held.get(DataComponents.DYE).getId());
+			this.playSound(SoundEvents.DYE_USE, 1.0F, 1.0F);
+			if (!player.hasInfiniteMaterials()) {
+				held.shrink(1);
+			}
+		} else if (held.is(Items.SHEARS) && getBelt() != MasonChestLabel.NO_BELT) {
+			setBelt(MasonChestLabel.NO_BELT);
+			this.playSound(SoundEvents.SHEARS_SNIP, 1.0F, 1.0F);
+		} else if (held.isEmpty() && player.isShiftKeyDown()) {
+			pickUp(player, hand);
+		} else {
+			tell(player, Component.translatable("entity.wardenheart.tuff_mason.status", getTier(),
+					this.chest == null ? "-" : this.chest.toShortString(), (hasBuildJob() ? 1 : 0) + (hasMineJob() ? 1 : 0)));
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private void takePlan(final Player player, final ItemStack planStack) {
+		MasonPlan plan = planStack.getOrDefault(ModDataComponents.MASON_PLAN, MasonPlan.EMPTY);
+		if (plan.isEmpty()) {
+			tell(player, Component.translatable("item.wardenheart.mason_plan.empty"));
+			return;
+		}
+
+		int mode = planStack.getOrDefault(ModDataComponents.TOOL_MODE, 0);
+		boolean hasBox = plan.cornerA().isPresent() && plan.cornerB().isPresent();
+		if (hasBox && getTier() < mode + 1) {
+			tell(player, Component.translatable("entity.wardenheart.tuff_mason.tier_too_low"));
+			return;
+		}
+		if (hasBox && MasonArea.of(plan.cornerA().get(), plan.cornerB().get()).isTooBig()) {
+			tell(player, Component.translatable("entity.wardenheart.tuff_mason.plan_too_big", MasonArea.MAX_SIDE));
+			return;
+		}
+
+		assignJob(plan.chest().orElse(null), null, null);
+		if (hasBox) {
+			assignArea(mode, plan.cornerA().get(), plan.cornerB().get());
+		}
+		this.owner = player.getUUID();
+		planStack.set(ModDataComponents.MASON_PLAN, plan.withoutCorners());
+		tell(player, Component.translatable("entity.wardenheart.tuff_mason.plan_taken"));
+	}
+
+	private void upgrade(final Player player, final ItemStack item, final int newTier) {
+		setTier(newTier);
+		if (!player.hasInfiniteMaterials()) {
+			item.shrink(1);
+		}
+		this.playSound(SoundEvents.SMITHING_TABLE_USE, 1.0F, 1.0F);
+		if (this.level() instanceof ServerLevel level) {
+			level.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.7, getZ(), 12, 0.3, 0.4, 0.3, 0.0);
+		}
+		tell(player, Component.translatable("entity.wardenheart.tuff_mason.tier_" + newTier));
+	}
+
+	private void pickUp(final Player player, final InteractionHand hand) {
+		ItemStack item = new ItemStack(ModItems.TUFF_MASON);
+		item.set(ModDataComponents.MASON_TIER, getTier());
+		item.set(ModDataComponents.MASON_BELT, getBelt());
+		if (this.level() instanceof ServerLevel level) {
+			unmarkChest(level);
+		}
+		player.setItemInHand(hand, item);
+		dropCarried();
+		this.discard();
+	}
+
+	private static void tell(final Player player, final Component message) {
+		if (player instanceof ServerPlayer serverPlayer) {
+			serverPlayer.sendOverlayMessage(message);
+		}
+	}
+
+	private void tellOwner(final Component message) {
+		// "no_blocks", "no_saplings", "no_pickaxe", "pickaxe_broke"...: something is missing -> a barrier above its head.
+		if (message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents key
+				&& (key.getKey().contains(".no_") || key.getKey().endsWith("_broke"))) {
+			setActivity(ACT_PROBLEM);
+			this.problemTicks = PROBLEM_TICKS;
+		}
+		Player player = this.owner == null ? null : this.level().getPlayerByUUID(this.owner);
+		if (player != null) {
+			tell(player, message);
+		}
+	}
+
+	// --- work ---
+
+	private boolean hasWork() {
+		return canBuild() || canMine() || !this.harvest.isEmpty() || !this.feedQueue.isEmpty() || !this.cropQueue.isEmpty() || !this.boneMealQueue.isEmpty()
+				|| !this.cutQueue.isEmpty() || !this.replantQueue.isEmpty()
+				|| (!this.carried.isEmpty() && this.chest != null);
+	}
+
+	private boolean canBuild() {
+		return hasBuildJob() && getTier() >= TIER_BUILDER;
+	}
+
+	private boolean canMine() {
+		return hasMineJob() && getTier() >= TIER_MINER;
+	}
+
+	private void workTick(final ServerLevel level) {
+		if (this.workDelay > 0) {
+			this.workDelay--;
+		} else if (canMine()) {
+			setActivity(ACT_MINE);
+			mineTick(level);
+		} else if (canBuild()) {
+			setActivity(ACT_BUILD);
+			buildTick(level);
+		} else if (!this.cropQueue.isEmpty()) {
+			setActivity(ACT_FARM);
+			farmTick(level);
+		} else if (!this.cutQueue.isEmpty()) {
+			setActivity(ACT_CUT);
+			cutTick(level);
+		} else if (!this.replantQueue.isEmpty()) {
+			setActivity(ACT_PLANT);
+			replantTick(level);
+		} else if (!this.harvest.isEmpty()) {
+			setActivity(ACT_CARRY);
+			depositTick(level);
+		} else if (!this.boneMealQueue.isEmpty()) {
+			setActivity(ACT_BONE_MEAL);
+			boneMealTick(level);
+		} else if (!this.feedQueue.isEmpty()) {
+			setActivity(ACT_FEED);
+			feedTick(level);
+		} else if (!this.carried.isEmpty()) {
+			setActivity(ACT_CARRY);
+			depositTick(level);
+		}
+	}
+
+	public int getActivity() {
+		return this.entityData.get(DATA_ACTIVITY);
+	}
+
+	// A problem stays on show for a while, whatever it does meanwhile.
+	private void setActivity(final int activity) {
+		if (this.problemTicks <= 0 || activity == ACT_PROBLEM) {
+			this.entityData.set(DATA_ACTIVITY, activity);
+		}
+	}
+
+	// Called while idle: looks for something to do around the chest.
+	private void findChores(final ServerLevel level) {
+		// A countdown, not tickCount % N: goals are polled every 2nd tick, and which tick depends on the
+		// entity id - with an odd id "tickCount % 100 == 0" would never come up.
+		if (this.chest == null || --this.choreDelay > 0) {
+			return;
+		}
+		this.choreDelay = CHORE_POLLS;
+		if (getTier() >= TIER_FARMER) {
+			this.cropQueue.addAll(findRipeCrops(level));
+			if (this.cropQueue.isEmpty()) {
+				planBoneMeal(level);
+			}
+		}
+		if (getTier() >= TIER_BREEDER && this.cropQueue.isEmpty() && this.boneMealQueue.isEmpty()) {
+			planFeeding(level);
+		}
+		if (getTier() >= TIER_LUMBERJACK && !hasWork() && ++this.treeChoreRound >= TREE_CHORE_ROUNDS) {
+			this.treeChoreRound = 0;
+			MasonArea area = this.treeArea != null ? this.treeArea : MasonArea.around(this.chest, TREE_RADIUS);
+			MasonTrees.findNearest(level, area.from(TREE_HEIGHT_RANGE), area.to(TREE_HEIGHT_RANGE), this.blockPosition()).ifPresent(this::startTree);
+		}
+	}
+
+	// Walks toward pos, true once within reach. A long time without arriving = hop right next to it.
+	private boolean walkTo(final BlockPos pos, final double reach) {
+		Vec3 center = Vec3.atCenterOf(pos);
+		if (this.distanceToSqr(center) <= reach * reach) {
+			this.getNavigation().stop();
+			this.stuckTicks = 0;
+			return true;
+		}
+
+		if (this.getNavigation().isDone()) {
+			this.getNavigation().moveTo(center.x, center.y, center.z, 1.0);
+		}
+		if (++this.stuckTicks > STUCK_TICKS) {
+			this.stuckTicks = 0;
+			this.teleportTo(center.x, pos.getY() + 1.0, center.z);
+		}
+		return false;
+	}
+
+	private @Nullable Container chestContainer(final ServerLevel level) {
+		return this.chest == null ? null : HopperBlockEntity.getContainerAt(level, this.chest);
+	}
+
+	private MasonArea farmland() {
+		return this.farmArea != null ? this.farmArea : MasonArea.around(this.chest, WORK_RADIUS);
+	}
+
+	// Mining: from the first corner, top layer first, two blocks a swing. The pickaxe comes from the chest and
+	// decides what can be dug: anything it can't mine (or that holds things, like a chest) stays.
+	private void mineTick(final ServerLevel level) {
+		if (this.harvest.size() >= FULL_LOAD_STACKS) {
+			depositTick(level);
+			return;
+		}
+		if (this.tool.isEmpty()) {
+			fetchPickaxe(level);
+			return;
+		}
+
+		BlockPos target = nextMinePos(level);
+		if (target == null) {
+			this.mineA = null;
+			this.mineB = null;
+			this.harvest.add(this.tool);
+			this.tool = ItemStack.EMPTY;
+			tellOwner(Component.translatable("entity.wardenheart.tuff_mason.mine_done"));
+		} else if (walkTo(target, BUILD_REACH)) {
+			for (int i = 0; i < BLOCKS_PER_SWING && target != null && !this.tool.isEmpty(); i++) {
+				mineBlock(level, target);
+				target = nextMinePos(level);
+			}
+			this.swing(InteractionHand.MAIN_HAND);
+			this.workDelay = MINE_DELAY_TICKS;
+		}
+	}
+
+	private void fetchPickaxe(final ServerLevel level) {
+		if (!this.carried.isEmpty()) {
+			depositTick(level);
+		} else if (this.chest == null || walkTo(this.chest, CHEST_REACH)) {
+			this.tool = this.chest == null ? ItemStack.EMPTY : takeFromChest(level, stack -> stack.is(ItemTags.PICKAXES), 1);
+			if (this.tool.isEmpty()) {
+				if (!this.warnedNoPickaxe) {
+					this.warnedNoPickaxe = true;
+					tellOwner(Component.translatable("entity.wardenheart.tuff_mason.no_pickaxe"));
+				}
+				this.workDelay = SCAN_TICKS;
+			}
+		}
+	}
+
+	private @Nullable BlockPos nextMinePos(final ServerLevel level) {
+		int stepX = this.mineB.getX() >= this.mineA.getX() ? 1 : -1;
+		int stepZ = this.mineB.getZ() >= this.mineA.getZ() ? 1 : -1;
+		int top = Math.max(this.mineA.getY(), this.mineB.getY());
+		int bottom = Math.min(this.mineA.getY(), this.mineB.getY());
+		for (int y = top; y >= bottom; y--) {
+			for (int x = this.mineA.getX(); x != this.mineB.getX() + stepX; x += stepX) {
+				for (int z = this.mineA.getZ(); z != this.mineB.getZ() + stepZ; z += stepZ) {
+					BlockPos pos = new BlockPos(x, y, z);
+					if (canMineBlock(level, pos)) {
+						return pos;
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	private boolean canMineBlock(final ServerLevel level, final BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return !state.isAir() && state.getFluidState().isEmpty() && !state.hasBlockEntity()
+				&& (!state.is(ModBlocks.ROSITE_ORE) || RositeOreBlock.canMine(this.tool))
+				&& state.getDestroySpeed(level, pos) >= 0.0F
+				&& (!state.requiresCorrectToolForDrops() || this.tool.isCorrectToolForDrops(state));
+	}
+
+	private void mineBlock(final ServerLevel level, final BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		Block.getDrops(state, level, pos, null, this, this.tool).stream().filter(stack -> !stack.isEmpty()).forEach(this.harvest::add);
+		level.destroyBlock(pos, false);
+		this.tool.hurtAndBreak(1, level, null, item -> tellOwner(Component.translatable("entity.wardenheart.tuff_mason.pickaxe_broke")));
+	}
+
+	// Building: bottom layer first, so walls grow upward and the mason can stand on what it built.
+	private void buildTick(final ServerLevel level) {
+		BlockPos target = nextBuildPos(level);
+		if (target == null) {
+			this.cornerA = null;
+			this.cornerB = null;
+			tellOwner(Component.translatable("entity.wardenheart.tuff_mason.job_done"));
+			return;
+		}
+
+		if (!this.carried.isEmpty() && !(this.carried.getItem() instanceof BlockItem)) {
+			depositTick(level); // left-over food or bone meal goes back first
+		} else if (this.carried.isEmpty()) {
+			fetchBlocks(level);
+		} else if (walkTo(target, BUILD_REACH)) {
+			placeBlock(level, target);
+		}
+	}
+
+	private @Nullable BlockPos nextBuildPos(final ServerLevel level) {
+		BlockPos min = BlockPos.min(this.cornerA, this.cornerB);
+		BlockPos max = BlockPos.max(this.cornerA, this.cornerB);
+		for (int y = min.getY(); y <= max.getY(); y++) {
+			for (int x = min.getX(); x <= max.getX(); x++) {
+				for (int z = min.getZ(); z <= max.getZ(); z++) {
+					BlockPos pos = new BlockPos(x, y, z);
+					if (level.getBlockState(pos).canBeReplaced()) {
+						return pos;
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	private void fetchBlocks(final ServerLevel level) {
+		if (this.chest == null) {
+			warnNoBlocks();
+		} else if (walkTo(this.chest, CHEST_REACH)) {
+			this.carried = takeFromChest(level, TuffMason::isBuildingBlock, Integer.MAX_VALUE);
+			if (this.carried.isEmpty()) {
+				warnNoBlocks();
+				this.workDelay = SCAN_TICKS;
+			}
+		}
+	}
+
+	private void warnNoBlocks() {
+		if (!this.warnedNoBlocks) {
+			this.warnedNoBlocks = true;
+			tellOwner(Component.translatable("entity.wardenheart.tuff_mason.no_blocks"));
+		}
+	}
+
+	private static boolean isBuildingBlock(final ItemStack stack) {
+		return stack.getItem() instanceof BlockItem item && !(item.getBlock() instanceof EntityBlock);
+	}
+
+	private void placeBlock(final ServerLevel level, final BlockPos target) {
+		Block block = ((BlockItem) this.carried.getItem()).getBlock();
+		BlockState state = block.defaultBlockState();
+		level.setBlock(target, state, 3);
+		level.playSound(null, target, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+		this.swing(InteractionHand.MAIN_HAND);
+		this.carried.shrink(1);
+		this.workDelay = PLACE_DELAY_TICKS;
+		if (this.getBoundingBox().intersects(new AABB(target))) {
+			this.setPos(getX(), target.getY() + 1.0, getZ()); // built under its own feet: step up
+		}
+	}
+
+	// Takes up to max of the first matching stack in the chest.
+	private ItemStack takeFromChest(final ServerLevel level, final java.util.function.Predicate<ItemStack> filter, final int max) {
+		Container container = chestContainer(level);
+		if (container == null) {
+			return ItemStack.EMPTY;
+		}
+
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			ItemStack stack = container.getItem(slot);
+			if (!stack.isEmpty() && filter.test(stack)) {
+				ItemStack taken = container.removeItem(slot, Math.min(max, stack.getCount()));
+				container.setChanged();
+				return taken;
+			}
+		}
+		return ItemStack.EMPTY;
+	}
+
+	// Feeding: pairs of the same kind, food from the chest, as a player would hand-feed them.
+	private void planFeeding(final ServerLevel level) {
+		AABB area = (this.animalArea != null ? this.animalArea : MasonArea.around(this.chest, WORK_RADIUS)).box(ANIMAL_HEIGHT, ANIMAL_HEIGHT);
+		List<Animal> animals = level.getEntitiesOfClass(Animal.class, area, Animal::isAlive);
+		for (Animal animal : animals) {
+			List<Animal> kind = animals.stream().filter(other -> other.getType() == animal.getType()).toList();
+			List<Animal> ready = kind.stream().filter(TuffMason::isReadyToBreed).limit(2).toList();
+			if (ready.size() == 2 && kind.size() < ANIMAL_CAP && hasFoodFor(level, animal)) {
+				this.feedQueue.addAll(ready);
+				return;
+			}
+		}
+	}
+
+	private static boolean isReadyToBreed(final Animal animal) {
+		return animal.getAge() == 0 && animal.canFallInLove();
+	}
+
+	private boolean hasFoodFor(final ServerLevel level, final Animal animal) {
+		Container container = chestContainer(level);
+		if (container == null) {
+			return false;
+		}
+
+		int food = 0;
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			ItemStack stack = container.getItem(slot);
+			food += animal.isFood(stack) ? stack.getCount() : 0;
+		}
+		return food >= 2;
+	}
+
+	private void feedTick(final ServerLevel level) {
+		Animal animal = this.feedQueue.peek();
+		if (animal == null || !animal.isAlive() || !isReadyToBreed(animal)) {
+			this.feedQueue.poll();
+		} else if (this.carried.isEmpty() || !animal.isFood(this.carried)) {
+			fetchFood(level, animal);
+		} else if (walkTo(animal.blockPosition(), ANIMAL_REACH)) {
+			animal.setInLove(null);
+			this.carried.shrink(1);
+			this.swing(InteractionHand.MAIN_HAND);
+			this.feedQueue.poll();
+		}
+	}
+
+	private void fetchFood(final ServerLevel level, final Animal animal) {
+		if (!this.carried.isEmpty()) {
+			depositTick(level); // left-over food of another kind goes back first
+		} else if (walkTo(this.chest, CHEST_REACH)) {
+			this.carried = takeFromChest(level, animal::isFood, this.feedQueue.size());
+			if (this.carried.isEmpty()) {
+				this.feedQueue.clear();
+			}
+		}
+	}
+
+	// Farming: ripe crops around the chest, replanted from their own drops.
+	private List<BlockPos> findRipeCrops(final ServerLevel level) {
+		List<BlockPos> crops = new ArrayList<>();
+		BlockPos from = farmland().from(FARM_HEIGHT);
+		BlockPos to = farmland().to(FARM_HEIGHT);
+		for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+			BlockState state = level.getBlockState(pos);
+			if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state) && crops.size() < HARVEST_BATCH) {
+				crops.add(pos.immutable());
+			}
+		}
+		return crops;
+	}
+
+	// Bone meal from the chest on crops that are still growing. Only when nothing is ripe.
+	private void planBoneMeal(final ServerLevel level) {
+		if (!chestHas(level, Items.BONE_MEAL)) {
+			return;
+		}
+
+		BlockPos from = farmland().from(FARM_HEIGHT);
+		BlockPos to = farmland().to(FARM_HEIGHT);
+		for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+			BlockState state = level.getBlockState(pos);
+			if (state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state) && this.boneMealQueue.size() < BONE_MEAL_BATCH) {
+				this.boneMealQueue.add(pos.immutable());
+			}
+		}
+	}
+
+	private boolean chestHas(final ServerLevel level, final Item item) {
+		Container container = chestContainer(level);
+		if (container == null) {
+			return false;
+		}
+
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			if (container.getItem(slot).is(item)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void boneMealTick(final ServerLevel level) {
+		BlockPos pos = this.boneMealQueue.peek();
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof CropBlock crop) || crop.isMaxAge(state)) {
+			this.boneMealQueue.poll();
+		} else if (!this.carried.isEmpty() && !this.carried.is(Items.BONE_MEAL)) {
+			depositTick(level);
+		} else if (this.carried.isEmpty()) {
+			fetchBoneMeal(level);
+		} else if (walkTo(pos, CROP_REACH)) {
+			if (BoneMealItem.growCrop(this.carried, level, pos)) {
+				level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, pos, 15);
+				this.swing(InteractionHand.MAIN_HAND);
+			}
+			this.boneMealQueue.poll();
+			this.workDelay = PLACE_DELAY_TICKS;
+		}
+	}
+
+	private void fetchBoneMeal(final ServerLevel level) {
+		if (walkTo(this.chest, CHEST_REACH)) {
+			this.carried = takeFromChest(level, stack -> stack.is(Items.BONE_MEAL), this.boneMealQueue.size());
+			if (this.carried.isEmpty()) {
+				this.boneMealQueue.clear();
+			}
+		}
+	}
+
+	private void startTree(final MasonTrees.Tree tree) {
+		this.cutQueue.addAll(tree.cuttingOrder());
+		this.replantQueue.addAll(tree.roots());
+		this.treeBase = tree.roots().getFirst();
+		this.saplingBlock = tree.sapling();
+		this.atTree = false;
+	}
+
+	private void cutTick(final ServerLevel level) {
+		if (!this.atTree) {
+			this.atTree = walkTo(this.treeBase, TREE_REACH);
+			return;
+		}
+
+		BlockPos first = this.cutQueue.peek();
+		boolean leaves = level.getBlockState(first).is(BlockTags.LEAVES);
+		for (int i = 0; i < (leaves ? LEAVES_PER_TICK : 1) && !this.cutQueue.isEmpty(); i++) {
+			breakForHarvest(level, this.cutQueue.poll());
+		}
+		this.swing(InteractionHand.MAIN_HAND);
+		this.workDelay = leaves ? 0 : PLACE_DELAY_TICKS / 2;
+	}
+
+	private void breakForHarvest(final ServerLevel level, final BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.BAMBOO) || state.is(Blocks.SUGAR_CANE)) {
+			Block.getDrops(state, level, pos, null).stream().filter(stack -> !stack.isEmpty()).forEach(this.harvest::add);
+			level.destroyBlock(pos, false);
+		}
+	}
+
+	// Only where a tree was just cut, never anywhere else. Saplings from its own leaves first, then the chest.
+	private void replantTick(final ServerLevel level) {
+		BlockPos pos = this.replantQueue.peek();
+		Item sapling = MasonTrees.plantItem(this.saplingBlock);
+		if (!level.getBlockState(pos).canBeReplaced() || !this.saplingBlock.defaultBlockState().canSurvive(level, pos)) {
+			this.replantQueue.poll();
+		} else if (this.carried.is(sapling)) {
+			if (walkTo(pos, TREE_REACH)) {
+				level.setBlock(pos, this.saplingBlock.defaultBlockState(), 3);
+				level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
+				this.swing(InteractionHand.MAIN_HAND);
+				this.carried.shrink(1);
+				this.replantQueue.poll();
+				this.workDelay = PLACE_DELAY_TICKS;
+			}
+		} else if (!this.carried.isEmpty()) {
+			depositTick(level);
+		} else if (!takeSaplingFromHarvest(sapling)) {
+			fetchSapling(level, sapling);
+		}
+	}
+
+	private boolean takeSaplingFromHarvest(final Item sapling) {
+		for (ItemStack stack : this.harvest) {
+			if (stack.is(sapling)) {
+				this.carried = stack.split(this.replantQueue.size());
+				this.harvest.removeIf(ItemStack::isEmpty);
+				return !this.carried.isEmpty();
+			}
+		}
+		return false;
+	}
+
+	private void fetchSapling(final ServerLevel level, final Item sapling) {
+		if (walkTo(this.chest, CHEST_REACH)) {
+			this.carried = takeFromChest(level, stack -> stack.is(sapling), this.replantQueue.size());
+			if (this.carried.isEmpty()) {
+				this.replantQueue.clear();
+				tellOwner(Component.translatable("entity.wardenheart.tuff_mason.no_saplings"));
+			}
+		}
+	}
+
+	private void farmTick(final ServerLevel level) {
+		BlockPos pos = this.cropQueue.peek();
+		BlockState state = level.getBlockState(pos);
+		if (!(state.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(state)) {
+			this.cropQueue.poll();
+		} else if (walkTo(pos, CROP_REACH)) {
+			harvestCrop(level, pos, state, crop);
+			this.cropQueue.poll();
+		}
+	}
+
+	private void harvestCrop(final ServerLevel level, final BlockPos pos, final BlockState state, final CropBlock crop) {
+		List<ItemStack> drops = new ArrayList<>(Block.getDrops(state, level, pos, null));
+		boolean replanted = useSeed(drops, state.getBlock().asItem().getDefaultInstance());
+		level.setBlock(pos, replanted ? crop.getStateForAge(0) : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+		level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
+		this.swing(InteractionHand.MAIN_HAND);
+		drops.stream().filter(stack -> !stack.isEmpty()).forEach(this.harvest::add);
+		this.workDelay = PLACE_DELAY_TICKS;
+	}
+
+	// Takes one seed out of the drops; false when the crop dropped none.
+	private static boolean useSeed(final List<ItemStack> drops, final ItemStack seed) {
+		for (ItemStack drop : drops) {
+			if (ItemStack.isSameItem(drop, seed)) {
+				drop.shrink(1);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// Empties everything it carries into the chest; what doesn't fit lands next to it.
+	private void depositTick(final ServerLevel level) {
+		if (this.chest == null) {
+			dropCarried();
+		} else if (walkTo(this.chest, CHEST_REACH)) {
+			Container container = chestContainer(level);
+			List<ItemStack> load = new ArrayList<>(this.harvest);
+			load.add(this.carried);
+			this.harvest.clear();
+			this.carried = ItemStack.EMPTY;
+			for (ItemStack stack : load) {
+				ItemStack rest = container == null ? stack : HopperBlockEntity.addItem(null, container, stack, null);
+				if (!rest.isEmpty()) {
+					level.addFreshEntity(new ItemEntity(level, getX(), getY() + 0.5, getZ(), rest));
+				}
+			}
+		}
+	}
+
+	private void dropCarried() {
+		if (this.level() instanceof ServerLevel level) {
+			List<ItemStack> load = new ArrayList<>(this.harvest);
+			load.add(this.carried);
+			load.add(this.tool);
+			this.tool = ItemStack.EMPTY;
+			this.harvest.clear();
+			this.carried = ItemStack.EMPTY;
+			load.stream().filter(stack -> !stack.isEmpty())
+					.forEach(stack -> level.addFreshEntity(new ItemEntity(level, getX(), getY() + 0.5, getZ(), stack)));
+		}
+	}
+
+	@Override
+	protected void dropCustomDeathLoot(final ServerLevel level, final net.minecraft.world.damagesource.DamageSource source, final boolean killedByPlayer) {
+		super.dropCustomDeathLoot(level, source, killedByPlayer);
+		dropCarried();
+		unmarkChest(level);
+	}
+
+	// --- saving ---
+
+	@Override
+	protected void addAdditionalSaveData(final ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putInt("Tier", getTier());
+		output.putInt("Belt", getBelt());
+		output.storeNullable("MineA", BlockPos.CODEC, this.mineA);
+		output.storeNullable("MineB", BlockPos.CODEC, this.mineB);
+		output.storeNullable("AnimalArea", MasonArea.CODEC, this.animalArea);
+		output.storeNullable("TreeArea", MasonArea.CODEC, this.treeArea);
+		output.storeNullable("FarmArea", MasonArea.CODEC, this.farmArea);
+		if (!this.tool.isEmpty()) {
+			output.store("Tool", ItemStack.CODEC, this.tool);
+		}
+		output.storeNullable("Owner", UUIDUtil.CODEC, this.owner);
+		output.storeNullable("Chest", BlockPos.CODEC, this.chest);
+		output.storeNullable("CornerA", BlockPos.CODEC, this.cornerA);
+		output.storeNullable("CornerB", BlockPos.CODEC, this.cornerB);
+		if (!this.carried.isEmpty()) {
+			output.store("Carried", ItemStack.CODEC, this.carried);
+		}
+		output.store("Harvest", ItemStack.CODEC.listOf(), this.harvest);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(final ValueInput input) {
+		super.readAdditionalSaveData(input);
+		setTier(input.getIntOr("Tier", TIER_NONE));
+		this.mineA = input.read("MineA", BlockPos.CODEC).orElse(null);
+		this.mineB = input.read("MineB", BlockPos.CODEC).orElse(null);
+		this.animalArea = input.read("AnimalArea", MasonArea.CODEC).orElse(null);
+		this.treeArea = input.read("TreeArea", MasonArea.CODEC).orElse(null);
+		this.farmArea = input.read("FarmArea", MasonArea.CODEC).orElse(null);
+		this.tool = input.read("Tool", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+		this.entityData.set(DATA_BELT, input.getIntOr("Belt", MasonChestLabel.NO_BELT));
+		this.owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
+		this.chest = input.read("Chest", BlockPos.CODEC).orElse(null);
+		if (this.chest != null) {
+			this.setHomeTo(this.chest, IDLE_RADIUS);
+		}
+		this.cornerA = input.read("CornerA", BlockPos.CODEC).orElse(null);
+		this.cornerB = input.read("CornerB", BlockPos.CODEC).orElse(null);
+		this.carried = input.read("Carried", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+		this.harvest.clear();
+		input.read("Harvest", ItemStack.CODEC.listOf()).ifPresent(this.harvest::addAll);
+	}
+
+	private static final class WorkGoal extends Goal {
+		private final TuffMason mason;
+
+		private WorkGoal(final TuffMason mason) {
+			this.mason = mason;
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (this.mason.level() instanceof ServerLevel level && !this.mason.hasWork()) {
+				this.mason.findChores(level);
+			}
+			return this.mason.hasWork();
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return this.mason.hasWork();
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			if (this.mason.level() instanceof ServerLevel level) {
+				this.mason.workTick(level);
+			}
+		}
+	}
+}

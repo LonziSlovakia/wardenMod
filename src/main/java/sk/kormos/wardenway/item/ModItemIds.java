@@ -15,6 +15,9 @@ public class ModItemIds {
 
 	public static final ResourceKey<Item> WARDEN_HEART = create("warden_heart");
 	public static final ResourceKey<Item> SIPHONING_TABLE = create("siphoning_table");
+	public static final ResourceKey<Item> SCULK_DIGESTER = create("sculk_digester");
+	public static final ResourceKey<Item> ROSITE_ORE = create("rosite_ore");
+	public static final ResourceKey<Item> ROSITE = create("rosite");
 	public static final ResourceKey<Item> WARDEN_PICKAXE = create("warden_pickaxe");
 	public static final ResourceKey<Item> WARDEN_UPGRADE_SMITHING_TEMPLATE = create("warden_upgrade_smithing_template");
 	public static final ResourceKey<Item> WARDEN_AXE = create("warden_axe");
@@ -29,8 +32,26 @@ public class ModItemIds {
 	public static final ResourceKey<Item> WARDEN_SPEAR = create("warden_spear");
 	public static final ResourceKey<Item> ECHO_SHEARS = create("echo_shears");
 	public static final ResourceKey<Item> CLAW = create("claw");
+	public static final ResourceKey<Item> DOUBLE_CLAW = create("double_claw");
+	public static final ResourceKey<Item> BUILDER_WAND = create("builder_wand");
+	public static final ResourceKey<Item> STAFF = create("staff");
+	public static final ResourceKey<Item> WARDEN_HORN = create("warden_horn");
+	public static final ResourceKey<Item> TUFF_MASON = create("tuff_mason");
+	public static final ResourceKey<Item> MASON_PLAN = create("mason_plan");
+	public static final ResourceKey<Item> SCULK_WISP = create("sculk_wisp");
+	public static final ResourceKey<Item> SCULK_WISP_BUCKET = create("sculk_wisp_bucket");
+	public static final ResourceKey<Item> SCULK_COLOSSUS_SPAWN_EGG = create("sculk_colossus_spawn_egg");
 	public static final ResourceKey<Item> VOID_SHARD = create("void_shard");
 	public static final ResourceKey<Item> ANCIENT_FLINT = create("ancient_flint");
 	public static final ResourceKey<Item> RESONANT_IGNITER = create("resonant_igniter");
 	public static final ResourceKey<Item> WARDEN_SKULL = create("warden_skull");
+	public static final ResourceKey<Item> ECHO_PEARL = create("echo_pearl");
+	public static final ResourceKey<Item> SPORE_HONEY = create("spore_honey");
+	public static final ResourceKey<Item> FROZEN_ECHO_SHARD = create("frozen_echo_shard");
+	public static final ResourceKey<Item> CLOUD_BOOTS = create("cloud_boots");
+	public static final ResourceKey<Item> PEARL = create("pearl");
+	public static final ResourceKey<Item> TIDE_RING = create("tide_ring");
+	public static final ResourceKey<Item> PEARL_CLAM = create("pearl_clam");
+	public static final ResourceKey<Item> DEEP_ICE = create("deep_ice");
+	public static final ResourceKey<Item> FROZEN_CACHE = create("frozen_cache");
 }

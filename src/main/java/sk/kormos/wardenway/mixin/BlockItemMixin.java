@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.Blocks;
 
 import sk.kormos.wardenway.block.BossAltar;
 import sk.kormos.wardenway.block.PocketDimensionBoss;
+import sk.kormos.wardenway.entity.EchoSentinel;
 
 /**
  * Hooks two roadmap step 10 (follow-up) mechanics off the same event, since both need "a block
@@ -50,6 +51,8 @@ public class BlockItemMixin {
 		BlockPos pos = placeContext.getClickedPos();
 		if (serverLevel.getBlockState(pos).is(Blocks.SCULK)) {
 			BossAltar.tryActivate(serverLevel, pos);
+		} else if (serverLevel.getBlockState(pos).is(Blocks.SCULK_SENSOR) && placeContext.getPlayer() != null) {
+			EchoSentinel.tryBuild(serverLevel, pos, placeContext.getPlayer());
 		} else if (serverLevel.getBlockState(pos).is(Blocks.WHEAT)) {
 			Player player = placeContext.getPlayer();
 			if (player instanceof ServerPlayer serverPlayer) {

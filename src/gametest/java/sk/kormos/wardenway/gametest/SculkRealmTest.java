@@ -37,6 +37,9 @@ public class SculkRealmTest implements FabricClientGameTest {
 
 	@Override
 	public void runTest(final ClientGameTestContext context) {
+		if (!TestFilter.on("SculkRealmTest", "rosite")) {
+			return; // not picked with -Ptests=...
+		}
 		// Consistent test settings turn "Generate Structures" off - the towers need it on (normal worlds have it on).
 		try (TestSingleplayerContext world = context.worldBuilder().adjustSettings(settings -> settings.setGenerateStructures(true)).create()) {
 			world.getConnection().waitForChunksRender();
@@ -56,6 +59,7 @@ public class SculkRealmTest implements FabricClientGameTest {
 			shot(context, world, "realm_3_terrain_a", "tp @a 260 110 260 45 20");
 			shot(context, world, "realm_4_terrain_b", "tp @a -400 100 120 -60 15");
 			towerShots(context, world);
+			V12FeaturesTest.rositeVein(world);
 			bossShots(context, world);
 			clawReach(context, world);
 			bookShots(context, world);
@@ -204,21 +208,21 @@ public class SculkRealmTest implements FabricClientGameTest {
 		context.waitTicks(20);
 		world.getServer().runOnServer(server -> {
 			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
-			if (realm.getEntity(PocketDimensionBoss.getBossId()) instanceof net.minecraft.world.entity.monster.warden.Warden warden) {
+			if (realm.getEntity(PocketDimensionBoss.getBossId()) instanceof net.minecraft.world.entity.Mob warden) {
 				PocketDimensionBoss.startPhase(realm, PocketDimensionBoss.Phase.HOE, warden);
 			}
 		});
 		context.waitTicks(10);
 		int mobs = world.getServer().computeOnServer(server -> server.getLevel(ModDimensions.POCKET)
 				.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(net.minecraft.world.entity.monster.Monster.class),
-						e -> !(e instanceof net.minecraft.world.entity.monster.warden.Warden)).size());
+						e -> true).size());
 		check(mobs >= 5, "HOE wave spawned 5 mobs (found " + mobs + ")");
 		context.waitTicks(10);
 		context.takeScreenshot("realm_7_hoe_phase_wave");
 
 		world.getServer().runOnServer(server -> {
 			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
-			if (realm.getEntity(PocketDimensionBoss.getBossId()) instanceof net.minecraft.world.entity.monster.warden.Warden warden) {
+			if (realm.getEntity(PocketDimensionBoss.getBossId()) instanceof net.minecraft.world.entity.Mob warden) {
 				// kill() is blocked while phase blocks stand (boss is immune) - go straight to the victory path.
 				PocketDimensionBoss.onBossDefeated(realm, warden);
 				warden.discard();

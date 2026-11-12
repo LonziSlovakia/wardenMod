@@ -20,6 +20,39 @@ public class ModDataComponents {
 			WardenHeart.id("tool_mode"),
 			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+	public static final DataComponentType<Integer> MASON_TIER = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			WardenHeart.id("mason_tier"),
+			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
+	public static final DataComponentType<Integer> MASON_BELT = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			WardenHeart.id("mason_belt"),
+			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
+	// Set once Rosite was worked into a weapon or tool (RositeInfusion); it can't be done twice.
+	public static final DataComponentType<Boolean> ROSITE_INFUSED = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			WardenHeart.id("rosite_infused"),
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+
+	// v1.5: the charm on a Tide Ring ("copper", "iron", "gold", "diamond" - accessory.RingCharm).
+	public static final DataComponentType<String> RING_CHARM = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			WardenHeart.id("ring_charm"),
+			DataComponentType.<String>builder().persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8).build());
+
+	// A Wisp in a bucket remembers whether its pings were switched off.
+	public static final DataComponentType<Boolean> WISP_PINGS_OFF = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			WardenHeart.id("wisp_pings_off"),
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+
+	public static final DataComponentType<MasonPlan> MASON_PLAN = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			WardenHeart.id("mason_plan"),
+			DataComponentType.<MasonPlan>builder().persistent(MasonPlan.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(MasonPlan.CODEC)).build());
+
 	public static void initialize() {
 		// Nothing to do here beyond forcing this class (and its static TOOL_MODE field) to load.
 	}

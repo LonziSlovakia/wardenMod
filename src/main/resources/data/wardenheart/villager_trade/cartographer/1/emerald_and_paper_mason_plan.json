@@ -1,0 +1,16 @@
+{
+  "wants": {
+    "id": "minecraft:emerald",
+    "count": 4.0
+  },
+  "gives": {
+    "id": "wardenheart:mason_plan"
+  },
+  "max_uses": 8.0,
+  "reputation_discount": 0.05,
+  "xp": 2.0,
+  "additional_wants": {
+    "id": "minecraft:paper",
+    "count": 2.0
+  }
+}

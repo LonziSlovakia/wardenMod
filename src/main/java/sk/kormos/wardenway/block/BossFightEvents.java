@@ -13,7 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -76,7 +76,7 @@ public class BossFightEvents {
 
 	private static void afterDamage(
 			final LivingEntity entity, final DamageSource source, final float amount, final float actualAmount, final boolean blocked) {
-		if (blocked || !isBoss(entity) || !(entity instanceof Warden warden) || !(entity.level() instanceof ServerLevel pocket)) {
+		if (blocked || !isBoss(entity) || !(entity instanceof Mob warden) || !(entity.level() instanceof ServerLevel pocket)) {
 			return;
 		}
 
@@ -108,7 +108,7 @@ public class BossFightEvents {
 	// ran first: that call clears bossId via clearFight(), so isBoss() here would then see bossId
 	// == null and correctly no-op.
 	private static void afterDeath(final LivingEntity entity, final DamageSource damageSource) {
-		if (isBoss(entity) && entity instanceof Warden warden && entity.level() instanceof ServerLevel pocket) {
+		if (isBoss(entity) && entity instanceof Mob warden && entity.level() instanceof ServerLevel pocket) {
 			PocketDimensionBoss.onBossDefeated(pocket, warden);
 		}
 	}
@@ -149,7 +149,8 @@ public class BossFightEvents {
 			return;
 		}
 
-		if (pocket.getEntity(PocketDimensionBoss.getBossId()) instanceof Warden warden) {
+		PocketDimensionBoss.markPhaseBlocks(pocket);
+		if (pocket.getEntity(PocketDimensionBoss.getBossId()) instanceof Mob warden) {
 			PocketDimensionBoss.spawnShieldParticles(pocket, warden);
 		}
 	}

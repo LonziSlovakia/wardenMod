@@ -39,6 +39,8 @@ import net.minecraft.world.level.block.entity.SculkShriekerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import sk.kormos.wardenway.entity.ModEntities;
+import sk.kormos.wardenway.entity.SculkColossus;
 import sk.kormos.wardenway.item.ModItems;
 import sk.kormos.wardenway.item.WardenArmorEffects;
 
@@ -185,6 +187,9 @@ public class PocketDimensionBoss {
 	private static final int BACKUP_WARDEN_SPAWN_ATTEMPTS = 30;
 
 	private static final int PLACEMENT_ATTEMPTS = 30;
+	private static final int SHOCKWAVE_RINGS = 4;
+	private static final double SHOCKWAVE_RING_STEP = 3.0;
+	private static final double SHOCKWAVE_POINTS_PER_BLOCK = 3.0;
 
 	// Mob waves, one per phase, escalating (Lonzi's pick): 2 zombies, then 2 skeletons, then
 	// 2 zombies + 2 skeletons + 1 spider. Spawned around the player closest to the boss (not around
@@ -222,32 +227,19 @@ public class PocketDimensionBoss {
 		return ARENA_CENTER;
 	}
 
+	// The boss is the Sculk Colossus (v1.2; before that a scaled-up Warden). Everything below works on any Mob.
 	public static void spawn(final ServerLevel pocket) {
-		SpawnUtil.trySpawnMob(
-						EntityTypes.WARDEN,
-						EntitySpawnReason.TRIGGERED,
-						pocket,
-						ARENA_CENTER,
-						SPAWN_ATTEMPTS,
-						SPAWN_RANGE_XZ,
-						SPAWN_RANGE_Y,
-						SpawnUtil.Strategy.ON_TOP_OF_COLLIDER,
-						false)
-				.ifPresent(warden -> setUpBoss(pocket, warden));
+		BlockPos at = new BlockPos(ARENA_CENTER.getX(), PocketDimensionSetup.surfaceY(pocket, ARENA_CENTER.getX(), ARENA_CENTER.getZ()), ARENA_CENTER.getZ());
+		SculkColossus colossus = ModEntities.SCULK_COLOSSUS.create(pocket, null, at, EntitySpawnReason.TRIGGERED, false, false);
+		if (colossus != null) {
+			pocket.addFreshEntity(colossus);
+			setUpBoss(pocket, colossus);
+		}
 
 		placeShriekers(pocket);
 	}
 
-	private static void setUpBoss(final ServerLevel pocket, final Warden warden) {
-		if (warden.getAttribute(Attributes.MAX_HEALTH) != null) {
-			warden.getAttribute(Attributes.MAX_HEALTH).setBaseValue(MAX_HEALTH);
-		}
-		if (warden.getAttribute(Attributes.MOVEMENT_SPEED) != null) {
-			warden.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(MOVEMENT_SPEED);
-		}
-		if (warden.getAttribute(Attributes.SCALE) != null) {
-			warden.getAttribute(Attributes.SCALE).setBaseValue(SCALE);
-		}
+	private static void setUpBoss(final ServerLevel pocket, final Mob warden) {
 		warden.setHealth(warden.getMaxHealth());
 		warden.setCustomName(Component.translatable("entity.wardenheart.pocket_boss"));
 		warden.setCustomNameVisible(true);
@@ -420,7 +412,7 @@ public class PocketDimensionBoss {
 	// Called by BossFightEvents once a phase's HP threshold is crossed. Picks a fresh set of phase
 	// blocks matching the given phase, scattered around the boss (NOT wrapped around its body), and
 	// announces the count to every player in the dimension.
-	public static void startPhase(final ServerLevel pocket, final Phase newPhase, final Warden warden) {
+	public static void startPhase(final ServerLevel pocket, final Phase newPhase, final Mob warden) {
 		phase = newPhase;
 		remainingPhaseBlocks.clear();
 		phaseUnits.clear();
@@ -442,9 +434,10 @@ public class PocketDimensionBoss {
 		}
 
 		spawnWave(pocket, newPhase, warden);
+		spawnPhaseShockwave(pocket, warden);
 	}
 
-	private static void spawnWave(final ServerLevel pocket, final Phase newPhase, final Warden warden) {
+	private static void spawnWave(final ServerLevel pocket, final Phase newPhase, final Mob warden) {
 		List<EntityType<? extends Mob>> wave = switch (newPhase) {
 			case PICKAXE -> List.of(EntityTypes.ZOMBIE, EntityTypes.ZOMBIE);
 			case AXE -> List.of(EntityTypes.SKELETON, EntityTypes.SKELETON);
@@ -462,7 +455,7 @@ public class PocketDimensionBoss {
 		announce(pocket, Component.translatable("block.wardenheart.pocket_boss.wave"));
 	}
 
-	private static @Nullable ServerPlayer nearestPlayer(final ServerLevel pocket, final Warden warden) {
+	private static @Nullable ServerPlayer nearestPlayer(final ServerLevel pocket, final Mob warden) {
 		ServerPlayer nearest = null;
 		for (ServerPlayer player : pocket.players()) {
 			if (player.isSpectator()) {
@@ -651,7 +644,34 @@ public class PocketDimensionBoss {
 		}
 	}
 
-	public static void spawnShieldParticles(final ServerLevel pocket, final Warden warden) {
+	// A small sculk pop on every block still to be broken, so they can be found in the dark.
+	public static void markPhaseBlocks(final ServerLevel pocket) {
+		for (BlockPos pos : remainingPhaseBlocks) {
+			pocket.sendParticles(ParticleTypes.SCULK_CHARGE_POP, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 1, 0.45, 0.45, 0.45, 0.0);
+		}
+	}
+
+	// Rings of sculk rolling out from the boss when a phase begins.
+	private static void spawnPhaseShockwave(final ServerLevel pocket, final Mob warden) {
+		for (int ring = 1; ring <= SHOCKWAVE_RINGS; ring++) {
+			double radius = ring * SHOCKWAVE_RING_STEP;
+			int points = (int) (radius * SHOCKWAVE_POINTS_PER_BLOCK);
+			for (int i = 0; i < points; i++) {
+				double angle = Math.PI * 2.0 * i / points;
+				pocket.sendParticles(ParticleTypes.SCULK_CHARGE_POP, warden.getX() + Math.cos(angle) * radius, warden.getY() + 0.2,
+						warden.getZ() + Math.sin(angle) * radius, 1, 0.0, 0.05, 0.0, 0.0);
+			}
+		}
+		pocket.playSound(null, warden.blockPosition(), SoundEvents.SCULK_CATALYST_BLOOM, SoundSource.HOSTILE, 3.0F, 0.6F);
+	}
+
+	private static void spawnDeathBurst(final ServerLevel pocket, final Mob warden) {
+		double y = warden.getY() + warden.getBbHeight() / 2.0;
+		pocket.sendParticles(ParticleTypes.SONIC_BOOM, warden.getX(), y, warden.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+		pocket.sendParticles(ParticleTypes.SCULK_SOUL, warden.getX(), y, warden.getZ(), 60, 1.2, 1.8, 1.2, 0.08);
+	}
+
+	public static void spawnShieldParticles(final ServerLevel pocket, final Mob warden) {
 		pocket.sendParticles(
 				ParticleTypes.SCULK_SOUL,
 				warden.getX(),
@@ -692,7 +712,7 @@ public class PocketDimensionBoss {
 		}
 
 		phaseUnits.remove(unit);
-		if (pocket.getEntity(bossId) instanceof Warden warden) {
+		if (pocket.getEntity(bossId) instanceof Mob warden) {
 			applyBonusDamage(pocket, warden, damageForCurrentPhase());
 		}
 
@@ -711,7 +731,7 @@ public class PocketDimensionBoss {
 
 		nudgeNearbyShrieker(pocket, pos, player);
 
-		if (pocket.getEntity(bossId) instanceof Warden warden) {
+		if (pocket.getEntity(bossId) instanceof Mob warden) {
 			applyBonusDamage(pocket, warden, CROP_DAMAGE);
 		}
 
@@ -747,7 +767,7 @@ public class PocketDimensionBoss {
 	// a hit. Bypassing that pipeline also means AFTER_DAMAGE never fires for this damage, so it
 	// can't itself trigger a phase transition or double-count towards one - only real combat damage
 	// (dealt once the boss is vulnerable again) does that.
-	private static void applyBonusDamage(final ServerLevel pocket, final Warden warden, final float amount) {
+	private static void applyBonusDamage(final ServerLevel pocket, final Mob warden, final float amount) {
 		float newHealth = Math.max(0.0F, warden.getHealth() - amount);
 		warden.setHealth(newHealth);
 		pocket.playSound(null, warden.blockPosition(), SoundEvents.WARDEN_HURT, SoundSource.HOSTILE, 1.0F, 1.0F);
@@ -768,12 +788,13 @@ public class PocketDimensionBoss {
 	// Called on every path that ends the fight with the boss actually dead (either a real combat
 	// hit dropping it to 0 via BossFightEvents.afterDamage, or - rarer - bonus damage itself
 	// finishing it off above). Drops the rewards once, then resets all fight-tracking state.
-	public static void onBossDefeated(final ServerLevel pocket, final Warden warden) {
+	public static void onBossDefeated(final ServerLevel pocket, final Mob warden) {
 		dropRewards(pocket, warden);
+		spawnDeathBurst(pocket, warden);
 		clearFight();
 	}
 
-	private static void dropRewards(final ServerLevel pocket, final Warden warden) {
+	private static void dropRewards(final ServerLevel pocket, final Mob warden) {
 		Vec3 pos = warden.position();
 		dropStack(pocket, pos, new ItemStack(ModItems.WARDEN_HEART, WARDEN_HEART_DROP_COUNT));
 		dropStack(pocket, pos, new ItemStack(Items.ECHO_SHARD, ECHO_SHARD_DROP_COUNT));

@@ -35,6 +35,9 @@ import sk.kormos.wardenway.item.WardenArmorEffects;
 public class VisualShowcaseTest implements FabricClientGameTest {
 	@Override
 	public void runTest(final ClientGameTestContext context) {
+		if (!TestFilter.on("VisualShowcaseTest")) {
+			return; // not picked with -Ptests=...
+		}
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			buildScene(world);
