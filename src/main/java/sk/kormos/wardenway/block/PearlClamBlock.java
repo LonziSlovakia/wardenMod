@@ -50,7 +50,7 @@ public class PearlClamBlock extends Block implements SimpleWaterloggedBlock {
 	public static final int PEARL_LIGHT = 6;
 	// a random tick comes about every 68 s; 1 in 18 = about one Minecraft day (20 min) to grow a new Pearl
 	private static final int REGROW_CHANCE = 18;
-	private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 5.0, 13.0);
+	private static final VoxelShape SHAPE = Block.box(3.0, 0.0, 3.0, 13.0, 4.5, 13.0);
 
 	public PearlClamBlock(final BlockBehaviour.Properties properties) {
 		super(properties);

@@ -217,6 +217,11 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.2 (2026-11-12 noc)
+- Oprava pádu v creative inventári (záložka inventára): v creative je slot zabalený a `getContainerSlot()` vracia index menu (46/47),
+  nie 0/1 → `CreativeInventoryMixin` priraďuje totem/náramok podľa poradia. Test v `v151` otvorí creative inventár a skontroluje pozície.
+- Pearl Clam ako miska (Lonzi): dno 1 px, okolo okraj o 1,5 px vyšší (bunky okraja osemuholníka, 18 elementov), veko s vyvýšeným stredom.
+
 ## Verzia v1.5.1 (2026-11-12 noc) – Lonziho pripomienky po teste v1.5
 Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkRealmTest`. V hre ručne NEOVERENÉ.
 - **Pearl Clam**: iba ≥ 20 blokov pod hladinou (`surface_relative_threshold_filter` −20 → ďalej od brehu), `rarity_filter` 12 (bolo 3).

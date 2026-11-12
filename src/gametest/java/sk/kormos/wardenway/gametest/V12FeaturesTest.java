@@ -1284,12 +1284,51 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		check(anvil, "Tide Bracelet on the anvil the other way round too (Pearl left, kelp block right), one of each used");
 
+		// Creative inventory tab: the totem and bracelet slots to the right of the armor (it crashed in 1.5.1 before the fix).
+		cmd(world, "gamemode creative @a");
+		context.waitTicks(5);
+		int[] creative = context.computeOnClient(mc -> {
+			var screen = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false);
+			mc.gui.setScreen(screen);
+			try {
+				java.lang.reflect.Method select = net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+				select.setAccessible(true);
+				select.invoke(screen, net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(net.minecraft.world.item.CreativeModeTabs.INVENTORY));
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+			int[] at = { -1, -1, -1, -1 };
+			int n = 0;
+			for (net.minecraft.world.inventory.Slot slot : screen.getMenu().slots) {
+				if (slot.container instanceof sk.kormos.wardenway.accessory.AccessoryContainer && n < 2) {
+					at[n * 2] = slot.x;
+					at[n * 2 + 1] = slot.y;
+					n++;
+				}
+			}
+			return at;
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("v151_creative_slots");
+		context.runOnClient(mc -> mc.gui.setScreen(null));
+		cmd(world, "gamemode survival @a");
+		check(creative[0] == 142 && creative[1] == 11 && creative[2] == 142 && creative[3] == 29, "Creative inventory: totem slot at " + creative[0] + "," + creative[1]
+				+ " and bracelet slot at " + creative[2] + "," + creative[3] + " (142,11 / 142,29)");
+
 		// Pearl Clam: the Pearl goes at once, then the lid sinks 4 -> 0 over ~20 ticks.
 		BlockPos clamPos = new BlockPos(1604, Y, 1600);
 		world.getServer().runOnServer(server -> {
 			ServerLevel level = server.overworld();
 			level.setBlock(clamPos, ModBlocks.PEARL_CLAM.defaultBlockState().setValue(sk.kormos.wardenway.block.PearlClamBlock.HAS_PEARL, true)
 					.setValue(sk.kormos.wardenway.block.PearlClamBlock.LID, 4), 3);
+		});
+		cmd(world, "time set noon");
+		cmd(world, "tp @a 1604.5 -59.4 1598.6 0 52");
+		context.waitTicks(20);
+		context.takeScreenshot("v151_pearl_clam");
+		cmd(world, "time set midnight");
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
 			level.getBlockState(clamPos).useWithoutItem(level, player(server), new BlockHitResult(Vec3.atCenterOf(clamPos), Direction.UP, clamPos, false));
 		});
 		int[] lids = new int[6];

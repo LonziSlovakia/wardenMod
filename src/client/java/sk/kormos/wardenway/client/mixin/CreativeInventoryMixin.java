@@ -31,10 +31,12 @@ public abstract class CreativeInventoryMixin {
 
 	@Inject(method = "selectTab", at = @At("TAIL"))
 	private void wardenheart$placeAccessories(final CreativeModeTab tab, final CallbackInfo ci) {
+		// in creative every slot is wrapped and getContainerSlot() gives the menu index (46, 47) - so go by their order: totem, bracelet
+		int next = 0;
 		for (Slot slot : ((AbstractContainerScreen<?>) (Object) this).getMenu().slots) {
-			if (slot.container instanceof AccessoryContainer) {
+			if (slot.container instanceof AccessoryContainer && next < Y.length) {
 				((SlotAccessor) slot).wardenheart$setX(X);
-				((SlotAccessor) slot).wardenheart$setY(Y[slot.getContainerSlot()]);
+				((SlotAccessor) slot).wardenheart$setY(Y[next++]);
 			}
 		}
 	}
