@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class CreativeAccessorySlotMixin {
 	private static final int FIRST = 46;
-	private static final int LAST = 47;
+	private static final int LAST = 48;
 
 	@Shadow
 	public ServerPlayer player;
@@ -32,7 +32,7 @@ public abstract class CreativeAccessorySlotMixin {
 		}
 		Slot slot = this.player.inventoryMenu.getSlot(index);
 		ItemStack stack = packet.itemStack();
-		if (stack.isEmpty() || slot.mayPlace(stack) && stack.getCount() == 1) {
+		if (stack.isEmpty() || slot.mayPlace(stack) && slot.isActive() && stack.getCount() == 1) {
 			slot.setByPlayer(stack);
 			this.player.inventoryMenu.setRemoteSlot(index, stack);
 			this.player.inventoryMenu.broadcastChanges();

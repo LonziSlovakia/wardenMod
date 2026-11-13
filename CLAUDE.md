@@ -217,6 +217,22 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.6 (2026-11-13)
+- **Frozen Cache aj inde** (`FrozenCacheFeature.Kind`): ICEBERG (frozen ocean, ice spikes, frozen peaks; `rarity_filter` 8, bolo 5),
+  RIVER (frozen_river, 6: na dne pod ľadom, prezradí ju iba Deep Ice v ľade rieky nad ňou), GROUND (snowy plains/taiga/slopes, grove,
+  ice spikes, frozen/jagged peaks, snowy beach; 40: polovica zahrabaná 3–5 pod zemou so žilou a škvrnou, polovica v stene jaskyne).
+  Deep Ice nahrádza iba „miesto samé“ (ľad, resp. kameň/hlina/sneh/štrk – `isBuriable`), nikdy vzduch ani vodu.
+- Deep Ice odtieň medzi v1.5.4 a v1.5.5 (odtieň 32 % k modrej, sýtosť ×1.5, jas −0.10).
+- **Colossus shriek**: pri 90 % aj 40 % HP (Lonzi kvôli testovaniu; neskôr nechať iba 40 % – `SHRIEK_AT_HEALTH`), spustí sa sám
+  (`tryShriek`) hneď, keď je voľný – nečaká na výber akcie ani na cieľ (creative hráč nie je cieľ, preto predtým nikdy nezareval).
+- Veže: 5 % **Enchanted Golden Apple** (pool v `chests/sculk_tower.json` + v `gen_sculk_realm.tower_loot`).
+  Recept: gold blocky okolo jablka, glow berries hore v strede (`recipe/enchanted_golden_apple.json`).
+- **Smaragdový náramok** (string + emerald): tretí accessory slot (menu 48, x 77 / y 44, creative 142 / 47) iba pre Claw / Double Claw,
+  viditeľný a aktívny len kým je náramok nasadený (`AccessorySlot.isActive`); zložíš ho → claw vypadne pred teba. Claw v slote sa ráta
+  ako v ruke (`ClawReach`, aj tajný bonus za dva).
+- **Rosite náramok** (string + rosite, TAJNÉ – iba pro kniha): +10 damage iba päsťou (prázdna hlavná ruka).
+- Ikony smaragd/rosite rovnako ako ostatné (skutočný item), prázdny Claw slot = silueta Claw.
+
 ## v1.5.5 (2026-11-13)
 - „Wardenom znížiť shriek o tretinu a HP o 20 %“ = **vanilla Warden** (Lonzi upresnil): `VanillaWardenMixin` 500 → 400 HP, `SonicBoomMixin`
   sonic boom od vanilla Wardena ×2/3 (10 → 6.67; Colossov lúč je tiež sonic boom, ale útočník je Colossus → bez zmeny).

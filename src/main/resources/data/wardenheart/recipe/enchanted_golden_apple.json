@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GBG",
+    "GAG",
+    "GGG"
+  ],
+  "key": {
+    "G": "minecraft:gold_block",
+    "B": "minecraft:glow_berries",
+    "A": "minecraft:apple"
+  },
+  "result": {
+    "id": "minecraft:enchanted_golden_apple"
+  }
+}

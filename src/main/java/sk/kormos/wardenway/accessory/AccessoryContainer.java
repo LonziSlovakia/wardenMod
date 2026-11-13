@@ -13,9 +13,10 @@ import sk.kormos.wardenway.item.ModItems;
 public class AccessoryContainer extends SimpleContainer {
 	public static final int TOTEM = 0;
 	public static final int RING = 1;
+	public static final int CLAW = 2; // v1.5.6: only with an emerald bracelet
 
 	public AccessoryContainer() {
-		super(2);
+		super(3);
 	}
 
 	public static AccessoryContainer of(final Player player) {
@@ -24,7 +25,11 @@ public class AccessoryContainer extends SimpleContainer {
 
 	// What may go into each slot.
 	public static boolean fits(final int slot, final ItemStack stack) {
-		return slot == TOTEM ? stack.is(Items.TOTEM_OF_UNDYING) : stack.is(ModItems.TIDE_RING);
+		return switch (slot) {
+			case TOTEM -> stack.is(Items.TOTEM_OF_UNDYING);
+			case RING -> stack.is(ModItems.TIDE_RING);
+			default -> stack.is(ModItems.CLAW) || stack.is(ModItems.DOUBLE_CLAW);
+		};
 	}
 
 	public boolean hasRing() {

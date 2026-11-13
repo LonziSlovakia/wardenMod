@@ -12,11 +12,22 @@ public class AccessorySlot extends Slot {
 	public static final int X = 77;
 	public static final int TOTEM_Y = 8;
 	public static final int RING_Y = 26;
+	public static final int CLAW_Y = 44;
+	public static final int[] YS = { TOTEM_Y, RING_Y, CLAW_Y };
 	private static final Identifier EMPTY_TOTEM = WardenHeart.id("container/slot/totem");
 	private static final Identifier EMPTY_RING = WardenHeart.id("container/slot/ring");
+	private static final Identifier EMPTY_CLAW = WardenHeart.id("container/slot/claw");
+	private final net.minecraft.world.entity.player.Player owner;
 
-	public AccessorySlot(final AccessoryContainer container, final int slot) {
-		super(container, slot, X, slot == AccessoryContainer.TOTEM ? TOTEM_Y : RING_Y);
+	public AccessorySlot(final AccessoryContainer container, final int slot, final net.minecraft.world.entity.player.Player owner) {
+		super(container, slot, X, YS[slot]);
+		this.owner = owner;
+	}
+
+	// the Claw slot is there only while an emerald bracelet is worn
+	@Override
+	public boolean isActive() {
+		return getContainerSlot() != AccessoryContainer.CLAW || Accessories.hasClawSlot(this.owner);
 	}
 
 	@Override
@@ -31,6 +42,10 @@ public class AccessorySlot extends Slot {
 
 	@Override
 	public @Nullable Identifier getNoItemIcon() {
-		return getContainerSlot() == AccessoryContainer.TOTEM ? EMPTY_TOTEM : EMPTY_RING;
+		return switch (getContainerSlot()) {
+			case AccessoryContainer.TOTEM -> EMPTY_TOTEM;
+			case AccessoryContainer.RING -> EMPTY_RING;
+			default -> EMPTY_CLAW;
+		};
 	}
 }

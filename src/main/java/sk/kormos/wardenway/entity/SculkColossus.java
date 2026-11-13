@@ -73,7 +73,8 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	public static final int DAZED_TICKS = 20;
 	public static final int SHRIEK_TICKS = 60;
 	public static final int SHRIEK_BOOM_TICK = 30;
-	private static final float SHRIEK_AT_HEALTH = 0.4F;
+	// v1.5.6 Lonzi (to test it easily): it shrieks at 90 % and again at 40 % health - later only 40 % (drop the 0.9)
+	private static final float[] SHRIEK_AT_HEALTH = { 0.9F, 0.4F };
 	// v1.5.2 Lonzi: the roar (the one that shakes the screen) takes turns - Nausea 5 s + Hunger 10 s, then Darkness 10 s;
 	// the slam does only damage; a charge that hits slows for 6 s
 	private static final int ROAR_NAUSEA_TICKS = 100;
@@ -135,7 +136,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> CANNOT_DIG =
 			net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, WardenHeart.id("colossus_cannot_dig"));
 	private int lastAction = IDLE;
-	private boolean shrieked;
+	private int shrieks; // how many of SHRIEK_AT_HEALTH it has done
 	private int roars;
 	private int boomShowTicks;
 	private int reinforceTimer;
@@ -252,6 +253,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 				level.sendParticles(ParticleTypes.SONIC_BOOM, this.getX(), this.getY() + HEART_HEIGHT + 4.0 + i * 1.6, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
 			}
 		}
+		tryShriek(level);
 		if (target != null && ++this.reinforceTimer >= REINFORCE_TICKS) {
 			this.reinforceTimer = 0;
 			spawnReinforcements(level, target);
@@ -293,10 +295,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 
 	private void chooseAction(final Player target) {
 		double distance = this.distanceTo(target);
-		if (!this.shrieked && this.getHealth() <= this.getMaxHealth() * SHRIEK_AT_HEALTH) {
-			startAction(SHRIEK, target);
-			this.shrieked = true;
-		} else if (this.roarCooldown == 0) {
+		if (this.roarCooldown == 0) {
 			startAction(ROAR, target);
 			this.roarCooldown = ROAR_COOLDOWN;
 		} else if (distance < SLAM_RANGE && this.slamCooldown == 0) {
@@ -491,6 +490,21 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 				|| sk.kormos.wardenway.block.PocketDimensionBoss.getShriekerPositions().contains(pos);
 	}
 
+	// The shriek doesn't wait for its turn among the actions (nor for a target it would attack - a creative player is none):
+	// as soon as it is idle below the next mark, it shrieks if any player is near. Returns true when it started.
+	private boolean tryShriek(final ServerLevel level) {
+		if (getAction() != IDLE || this.shrieks >= SHRIEK_AT_HEALTH.length || this.getHealth() > this.getMaxHealth() * SHRIEK_AT_HEALTH[this.shrieks]) {
+			return false;
+		}
+		Player near = level.getNearestPlayer(this, TARGET_RANGE);
+		if (near == null || near.isSpectator()) {
+			return false;
+		}
+		startAction(SHRIEK, near);
+		this.shrieks++;
+		return true;
+	}
+
 	// v1.5.1: head back, arms up, a long shriek - then a sonic boom shoots straight up and silences every bow around (ColossusShriek).
 	private int shriekTick(final ServerLevel level, final int tick) {
 		// v1.5.2 Lonzi: scarier - a dinosaur's scream: the Warden's roar pitched up, layered with a Ravager and the Ender Dragon
@@ -591,13 +605,13 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	@Override
 	protected void addAdditionalSaveData(final net.minecraft.world.level.storage.ValueOutput output) {
 		super.addAdditionalSaveData(output);
-		output.putBoolean("Shrieked", this.shrieked);
+		output.putInt("Shrieks", this.shrieks);
 	}
 
 	@Override
 	protected void readAdditionalSaveData(final net.minecraft.world.level.storage.ValueInput input) {
 		super.readAdditionalSaveData(input);
-		this.shrieked = input.getBooleanOr("Shrieked", false);
+		this.shrieks = input.getIntOr("Shrieks", input.getBooleanOr("Shrieked", false) ? SHRIEK_AT_HEALTH.length : 0);
 	}
 
 	// A second of standing still, head reeling, after the charge.

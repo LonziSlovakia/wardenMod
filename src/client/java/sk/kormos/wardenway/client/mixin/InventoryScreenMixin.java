@@ -18,8 +18,11 @@ public abstract class InventoryScreenMixin {
 	@Inject(method = "extractBackground", at = @At("TAIL"))
 	private void wardenheart$accessoryFrames(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a, final CallbackInfo ci) {
 		ContainerScreenAccessor screen = (ContainerScreenAccessor) this;
-		for (int y : new int[] { AccessorySlot.TOTEM_Y, AccessorySlot.RING_Y }) {
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, screen.wardenheart$leftPos() + AccessorySlot.X - 1, screen.wardenheart$topPos() + y - 1, 18, 18);
+		for (int i = 0; i < AccessorySlot.YS.length; i++) {
+			if (i == sk.kormos.wardenway.accessory.AccessoryContainer.CLAW && !sk.kormos.wardenway.accessory.Accessories.hasClawSlot(net.minecraft.client.Minecraft.getInstance().player)) {
+				continue; // the Claw slot only with an emerald bracelet
+			}
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, screen.wardenheart$leftPos() + AccessorySlot.X - 1, screen.wardenheart$topPos() + AccessorySlot.YS[i] - 1, 18, 18);
 		}
 	}
 }

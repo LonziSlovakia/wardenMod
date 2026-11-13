@@ -38,6 +38,20 @@
           "type": "minecraft:model",
           "model": "wardenheart:item/tide_ring_netherite"
         }
+      },
+      {
+        "when": "emerald",
+        "model": {
+          "type": "minecraft:model",
+          "model": "wardenheart:item/tide_ring_emerald"
+        }
+      },
+      {
+        "when": "rosite",
+        "model": {
+          "type": "minecraft:model",
+          "model": "wardenheart:item/tide_ring_rosite"
+        }
       }
     ],
     "fallback": {

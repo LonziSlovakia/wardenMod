@@ -30,8 +30,9 @@ public abstract class InventoryMenuMixin extends AbstractCraftingMenu {
 	@Inject(method = "<init>", at = @At("TAIL"))
 	private void wardenheart$addAccessorySlots(final Inventory inventory, final boolean active, final Player owner, final CallbackInfo ci) {
 		AccessoryContainer accessories = AccessoryContainer.of(owner);
-		this.addSlot(new AccessorySlot(accessories, AccessoryContainer.TOTEM));
-		this.addSlot(new AccessorySlot(accessories, AccessoryContainer.RING));
+		this.addSlot(new AccessorySlot(accessories, AccessoryContainer.TOTEM, owner));
+		this.addSlot(new AccessorySlot(accessories, AccessoryContainer.RING, owner));
+		this.addSlot(new AccessorySlot(accessories, AccessoryContainer.CLAW, owner));
 	}
 
 	@Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
@@ -48,8 +49,9 @@ public abstract class InventoryMenuMixin extends AbstractCraftingMenu {
 			to = 45;
 		} else if (slotIndex >= 9 && slotIndex <= 45) {
 			int target = -1;
-			for (int i = 0; i < 2; i++) {
-				if (AccessoryContainer.fits(i, stack) && !this.slots.get(FIRST_ACCESSORY + i).hasItem()) {
+			for (int i = 0; i < 3; i++) {
+				Slot accessory = this.slots.get(FIRST_ACCESSORY + i);
+				if (AccessoryContainer.fits(i, stack) && !accessory.hasItem() && accessory.isActive()) {
 					target = FIRST_ACCESSORY + i;
 				}
 			}

@@ -726,6 +726,10 @@ def tower_loot(max_levels, caps):
                 {"type": "minecraft:item", "name": "minecraft:netherite_ingot", "weight": 1},
                 {"type": "minecraft:empty", "weight": 9}]},
             {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 2}, "bonus_rolls": 0.0, "entries": books},
+            # v1.5.6 Lonzi: 5 % an Enchanted Golden Apple
+            {"rolls": 1, "bonus_rolls": 0.0, "entries": [
+                {"type": "minecraft:item", "name": "minecraft:enchanted_golden_apple", "weight": 5},
+                {"type": "minecraft:empty", "weight": 95}]},
             # Rare extras (Lonzi): 3 % a Warden Heart, 10 % 1-3 little piles of sculk, 20 % a cobweb or two.
             {"rolls": 1, "bonus_rolls": 0.0, "entries": [
                 {"type": "minecraft:item", "name": f"{NS}:warden_heart", "weight": 3},

@@ -19,14 +19,18 @@ public enum RingCharm {
 	IRON("iron", Attributes.ARMOR, 2.0, AttributeModifier.Operation.ADD_VALUE),
 	GOLD("gold", Attributes.LUCK, 1.0, AttributeModifier.Operation.ADD_VALUE),
 	DIAMOND("diamond", Attributes.MAX_HEALTH, 4.0, AttributeModifier.Operation.ADD_VALUE),
-	NETHERITE("netherite", Attributes.ATTACK_DAMAGE, 2.0, AttributeModifier.Operation.ADD_VALUE); // v1.5.4 Lonzi
+	NETHERITE("netherite", Attributes.ATTACK_DAMAGE, 2.0, AttributeModifier.Operation.ADD_VALUE), // v1.5.4 Lonzi
+	// v1.5.6 Lonzi: a slot of its own for a Claw / Double Claw while worn (no attribute - see AccessorySlot, Accessories)
+	EMERALD("emerald", null, 0.0, AttributeModifier.Operation.ADD_VALUE),
+	// v1.5.6 Lonzi (secret, like Rosite itself): +10 damage, but only for a punch - with the main hand empty (Accessories.tick)
+	ROSITE("rosite", Attributes.ATTACK_DAMAGE, 10.0, AttributeModifier.Operation.ADD_VALUE);
 
 	public final String id;
-	public final Holder<Attribute> attribute;
+	public final @Nullable Holder<Attribute> attribute;
 	public final double amount;
 	public final AttributeModifier.Operation operation;
 
-	RingCharm(final String id, final Holder<Attribute> attribute, final double amount, final AttributeModifier.Operation operation) {
+	RingCharm(final String id, final @Nullable Holder<Attribute> attribute, final double amount, final AttributeModifier.Operation operation) {
 		this.id = id;
 		this.attribute = attribute;
 		this.amount = amount;

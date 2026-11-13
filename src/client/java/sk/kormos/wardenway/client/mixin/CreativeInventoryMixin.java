@@ -23,7 +23,7 @@ import sk.kormos.wardenway.mixin.SlotAccessor;
 @Mixin(CreativeModeInventoryScreen.class)
 public abstract class CreativeInventoryMixin {
 	private static final int X = 142;
-	private static final int[] Y = { 11, 29 };
+	private static final int[] Y = { 11, 29, 47 };
 	private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
 
 	@Shadow
@@ -47,8 +47,11 @@ public abstract class CreativeInventoryMixin {
 			return;
 		}
 		ContainerScreenAccessor screen = (ContainerScreenAccessor) this;
-		for (int y : Y) {
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, screen.wardenheart$leftPos() + X - 1, screen.wardenheart$topPos() + y - 1, 18, 18);
+		for (int i = 0; i < Y.length; i++) {
+			if (i == sk.kormos.wardenway.accessory.AccessoryContainer.CLAW && !sk.kormos.wardenway.accessory.Accessories.hasClawSlot(net.minecraft.client.Minecraft.getInstance().player)) {
+				continue; // the Claw slot only with an emerald bracelet
+			}
+			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, screen.wardenheart$leftPos() + X - 1, screen.wardenheart$topPos() + Y[i] - 1, 18, 18);
 		}
 	}
 }

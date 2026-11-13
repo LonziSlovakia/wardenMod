@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import sk.kormos.wardenway.WardenHeart;
 
 /**
@@ -41,8 +42,22 @@ public final class Accessories {
 		toggle(player, Attributes.OXYGEN_BONUS, AIR_ID, 1.0, AttributeModifier.Operation.ADD_VALUE, ring);
 		RingCharm worn = ring ? RingCharm.of(AccessoryContainer.of(player).getItem(AccessoryContainer.RING)) : null;
 		for (RingCharm charm : RingCharm.values()) {
-			toggle(player, charm.attribute, WardenHeart.id("tide_ring_charm_" + charm.id), charm.amount, charm.operation, charm == worn);
+			if (charm.attribute != null) {
+				boolean on = charm == worn && (charm != RingCharm.ROSITE || player.getMainHandItem().isEmpty()); // Rosite: bare fist only
+				toggle(player, charm.attribute, WardenHeart.id("tide_ring_charm_" + charm.id), charm.amount, charm.operation, on);
+			}
 		}
+		// the Claw slot exists only with an emerald bracelet - take that off and the claw in it falls out in front of you
+		ItemStack claw = AccessoryContainer.of(player).getItem(AccessoryContainer.CLAW);
+		if (!claw.isEmpty() && !hasClawSlot(player) && !player.level().isClientSide()) {
+			AccessoryContainer.of(player).setItem(AccessoryContainer.CLAW, ItemStack.EMPTY);
+			player.drop(claw, false);
+		}
+	}
+
+	public static boolean hasClawSlot(final Player player) {
+		AccessoryContainer accessories = AccessoryContainer.of(player);
+		return accessories.hasRing() && RingCharm.of(accessories.getItem(AccessoryContainer.RING)) == RingCharm.EMERALD;
 	}
 
 	public static boolean hasGoldCharm(final Player player) {

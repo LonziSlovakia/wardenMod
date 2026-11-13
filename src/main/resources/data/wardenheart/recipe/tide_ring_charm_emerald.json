@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "wardenheart:tide_ring",
+    "minecraft:string",
+    "minecraft:emerald"
+  ],
+  "result": {
+    "id": "wardenheart:tide_ring",
+    "components": {
+      "wardenheart:ring_charm": "emerald",
+      "minecraft:rarity": "epic"
+    }
+  }
+}

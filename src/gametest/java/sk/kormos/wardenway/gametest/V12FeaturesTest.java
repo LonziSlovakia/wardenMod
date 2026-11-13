@@ -124,13 +124,14 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("v15", () -> v15(context, world));
 			part("v151", () -> v151(context, world));
 			part("bracelet", () -> bracelet(context, world));
+			part("v156", () -> v156(context, world));
 			part("wishWitch", () -> wishWitch(context, world));
 			part("bookPages", () -> bookPages(context));
 		}
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "wishWitch", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -1261,6 +1262,105 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				+ " ore blocks, sides touching air " + ore[2] + ", not 1-3 under the top " + ore[3]);
 	}
 
+	// v1.5.6: Frozen Caches under a frozen river and buried in the ground, the emerald bracelet's Claw slot, the rosite fist,
+	// the Enchanted Golden Apple recipe.
+	private static void v156(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "tp @a 1800.5 -60 1800.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(40);
+
+		// a little frozen river: stone bed at -61, water -60..-58, ice on top at -57
+		cmd(world, "fill 1810 -61 1810 1819 -61 1819 minecraft:stone");
+		cmd(world, "fill 1810 -60 1810 1819 -58 1819 minecraft:water");
+		cmd(world, "fill 1810 -57 1810 1819 -57 1819 minecraft:ice");
+		cmd(world, "place feature wardenheart:frozen_cache_river 1814 -57 1814");
+		// a block of ground: 9x9x9 of stone, 3 blocks of dirt on top; ground caches are buried or in a cave wall (half and half),
+		// so it gets a little cave too and a few tries
+		for (int i = 0; i < 4; i++) {
+			int x = 1830 + i * 12;
+			cmd(world, "fill " + x + " -60 1830 " + (x + 8) + " -52 1838 minecraft:stone");
+			cmd(world, "fill " + x + " -51 1830 " + (x + 8) + " -49 1838 minecraft:dirt");
+			cmd(world, "place feature wardenheart:frozen_cache_ground " + (x + 4) + " -49 1834");
+		}
+		context.waitTicks(2);
+		int[] places = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			int riverCache = 0;
+			int riverMark = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(1810, -62, 1810, 1819, -56, 1819)) {
+				BlockState state = level.getBlockState(pos);
+				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -61 ? 1 : 0;
+				riverMark += state.is(ModBlocks.DEEP_ICE) && pos.getY() == -57 ? 1 : 0;
+			}
+			int ground = 0;
+			int groundDeep = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(1828, -62, 1828, 1880, -47, 1840)) {
+				BlockState state = level.getBlockState(pos);
+				ground += state.is(ModBlocks.FROZEN_CACHE) ? 1 : 0;
+				groundDeep += state.is(ModBlocks.DEEP_ICE) ? 1 : 0;
+			}
+			return new int[] { riverCache, riverMark, ground, groundDeep };
+		});
+		check(places[0] == 1 && places[1] >= 1 && places[2] >= 1 && places[3] >= 4, "Frozen Cache: on the frozen river's bed=" + places[0] + " with Deep Ice in the river ice "
+				+ places[1] + "; buried in the ground " + places[2] + " (of 4 tries) with " + places[3] + " Deep Ice");
+
+		// emerald bracelet: a Claw slot - a claw in it gives the reach, taking the bracelet off drops the claw
+		double[] claw = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			var accessories = sk.kormos.wardenway.accessory.AccessoryContainer.of(player);
+			double reach = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE);
+			ItemStack emerald = new ItemStack(ModItems.TIDE_RING);
+			emerald.set(sk.kormos.wardenway.item.ModDataComponents.RING_CHARM, "emerald");
+			boolean hiddenBefore = !player.inventoryMenu.getSlot(48).isActive();
+			accessories.setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, emerald);
+			boolean shown = player.inventoryMenu.getSlot(48).isActive() && player.inventoryMenu.getSlot(48).mayPlace(new ItemStack(ModItems.CLAW))
+					&& !player.inventoryMenu.getSlot(48).mayPlace(new ItemStack(Items.DIAMOND));
+			accessories.setItem(sk.kormos.wardenway.accessory.AccessoryContainer.CLAW, new ItemStack(ModItems.CLAW));
+			return new double[] { reach, hiddenBefore && shown ? 1 : 0 };
+		});
+		context.waitTicks(3);
+		double withClaw = world.getServer().computeOnServer(server -> player(server).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE));
+		world.getServer().runOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, ItemStack.EMPTY));
+		context.waitTicks(3);
+		boolean dropped = world.getServer().computeOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).getItem(sk.kormos.wardenway.accessory.AccessoryContainer.CLAW).isEmpty()
+				&& !server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), e -> e.getItem().is(ModItems.CLAW)).isEmpty());
+		check(claw[1] == 1 && withClaw > claw[0] * 2.5 && dropped, "emerald bracelet: Claw slot appears=" + claw[1] + ", reach " + claw[0] + " -> " + withClaw
+				+ " with a claw in it, bracelet off -> the claw falls out=" + dropped);
+		cmd(world, "kill @e[type=item]");
+
+		// rosite bracelet: +10 damage with a bare fist, nothing with a sword in hand
+		double[] fist = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			var accessories = sk.kormos.wardenway.accessory.AccessoryContainer.of(player);
+			ItemStack rosite = new ItemStack(ModItems.TIDE_RING);
+			rosite.set(sk.kormos.wardenway.item.ModDataComponents.RING_CHARM, "rosite");
+			accessories.setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, rosite);
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			double bare = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			double holding = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			accessories.clearContent();
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			return new double[] { bare, holding };
+		});
+		check(fist[0] == 11.0 && fist[1] == 1.0, "rosite bracelet: bare fist " + fist[0] + " (11), holding something " + fist[1] + " (1)");
+
+		boolean apple = world.getServer().computeOnServer(server -> {
+			ItemStack g = new ItemStack(Items.GOLD_BLOCK);
+			var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(g, new ItemStack(Items.GLOW_BERRIES), g, g, new ItemStack(Items.APPLE), g, g, g, g));
+			return server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, server.overworld())
+					.map(r -> r.value().assemble(input).is(Items.ENCHANTED_GOLDEN_APPLE)).orElse(false);
+		});
+		check(apple, "Enchanted Golden Apple: gold blocks around an apple, glow berries on top");
+		cmd(world, "clear @a");
+	}
+
 	// The Tide Bracelet on the wrist: the client learns who wears it (BraceletSync), screenshots in third and first person.
 	private static void bracelet(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=!player]");
@@ -1437,11 +1537,22 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				roar.invoke(colossus, level, 6); // the next one: Darkness 10 s
 				var dark = player.getEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
 				darkness = dark != null && dark.getDuration() > 150;
+				// at 90 % it shrieks (even for a creative player - it needs no target), and again at 40 %
+				java.lang.reflect.Method tryShriek = SculkColossus.class.getDeclaredMethod("tryShriek", ServerLevel.class);
+				tryShriek.setAccessible(true);
+				player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+				colossus.setHealth(colossus.getMaxHealth() * 0.89F);
+				boolean first = (boolean) tryShriek.invoke(colossus, level) && colossus.getAction() == SculkColossus.SHRIEK;
+				player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+				java.lang.reflect.Field actionField = SculkColossus.class.getDeclaredField("DATA_ACTION");
+				actionField.setAccessible(true);
+				@SuppressWarnings("unchecked")
+				var action = (net.minecraft.network.syncher.EntityDataAccessor<Integer>) actionField.get(null);
+				colossus.getEntityData().set(action, SculkColossus.IDLE);
+				boolean notYet = !(boolean) tryShriek.invoke(colossus, level); // still at 89 %: no second one
 				colossus.setHealth(colossus.getMaxHealth() * 0.39F);
-				java.lang.reflect.Method choose = SculkColossus.class.getDeclaredMethod("chooseAction", net.minecraft.world.entity.player.Player.class);
-				choose.setAccessible(true);
-				choose.invoke(colossus, player);
-				shriek = colossus.getAction() == SculkColossus.SHRIEK;
+				boolean second = (boolean) tryShriek.invoke(colossus, level) && colossus.getAction() == SculkColossus.SHRIEK;
+				shriek = first && notYet && second;
 				java.lang.reflect.Method shriekTick = SculkColossus.class.getDeclaredMethod("shriekTick", ServerLevel.class, int.class);
 				shriekTick.setAccessible(true);
 				shriekTick.invoke(colossus, level, SculkColossus.SHRIEK_BOOM_TICK);
@@ -1463,7 +1574,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			return new boolean[] { darkness, quake, shriek, bowBlocked, adds > 0 && addsAlive == 0, unlocked };
 		});
 		check(boss[0] && boss[1] && boss[2] && boss[3] && boss[4] && boss[5], "Colossus: 2nd roar darkness 10 s=" + boss[0] + ", 1st roar hunger+nausea=" + boss[1]
-				+ ", shriek at 40 %=" + boss[2] + ", bows blocked after it=" + boss[3] + ", reinforcements die with it=" + boss[4] + ", bows free again=" + boss[5]);
+				+ ", shriek at 90 % (creative too) and again at 40 %=" + boss[2] + ", bows blocked after it=" + boss[3] + ", reinforcements die with it=" + boss[4] + ", bows free again=" + boss[5]);
 		// the vanilla Warden: 400 health (was 500), its sonic boom 6.67 (was 10); the Colossus' own beam stays
 		float[] warden = world.getServer().computeOnServer(server -> {
 			ServerLevel level = server.overworld();
@@ -1628,7 +1739,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			sk.kormos.wardenway.accessory.Accessories.tick(player);
 			double without = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
 			var slots = player.inventoryMenu.slots;
-			boolean menu = slots.size() == 48 && slots.get(46).mayPlace(new ItemStack(Items.TOTEM_OF_UNDYING)) && !slots.get(46).mayPlace(new ItemStack(Items.DIRT))
+			boolean menu = slots.size() == 49 && slots.get(46).mayPlace(new ItemStack(Items.TOTEM_OF_UNDYING)) && !slots.get(46).mayPlace(new ItemStack(Items.DIRT))
 					&& slots.get(47).mayPlace(new ItemStack(ModItems.TIDE_RING)) && !slots.get(47).mayPlace(new ItemStack(Items.TOTEM_OF_UNDYING));
 			sk.kormos.wardenway.accessory.AccessoryContainer.of(player).setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, charmed);
 			sk.kormos.wardenway.accessory.Accessories.tick(player);

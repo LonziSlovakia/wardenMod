@@ -130,3 +130,12 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Shriek pri 40 % HP vyskúšaj v survivale (v creative ťa Colossus nevidí ako cieľ).
 - [ ] Frozen Cache po roztopení dá trochu XP. Deep Ice je o kúsok modrejší.
 - [ ] Kniha: kapitola 3 iba nápovedy, kapitola 5 začína stranou SPOILERS.
+
+## v1.5.6
+- [ ] Frozen Cache pod zamrznutou riekou (Deep Ice v ľade rieky), zahrabaná v zemi a v stene jaskyne v studených biómoch.
+- [ ] Na ľadovcoch je skrýš menej.
+- [ ] Deep Ice má odtieň medzi poslednými dvoma verziami.
+- [ ] Colossus zareve (shriek) pri 90 % aj pri 40 % HP, aj keď si v creative.
+- [ ] Vo vežiach občas padne enchanted golden apple. Recept: zlaté bloky okolo jablka, glow berries hore v strede.
+- [ ] Smaragdový náramok pridá slot na Claw a Claw v ňom dá dosah. Po zložení náramku Claw vypadne.
+- [ ] Rosite náramok: päsť dá +10, so zbraňou nič navyše.

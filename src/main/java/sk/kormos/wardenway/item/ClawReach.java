@@ -65,10 +65,15 @@ public class ClawReach {
 	}
 
 	private static void update(final ServerPlayer player) {
+		// v1.5.6: a claw in the Claw slot (emerald bracelet) counts as if held
+		ItemStack slot = sk.kormos.wardenway.accessory.Accessories.hasClawSlot(player)
+				? sk.kormos.wardenway.accessory.AccessoryContainer.of(player).getItem(sk.kormos.wardenway.accessory.AccessoryContainer.CLAW) : ItemStack.EMPTY;
 		boolean main = player.getMainHandItem().is(ModItems.CLAW);
 		boolean off = player.getOffhandItem().is(ModItems.CLAW);
-		boolean anyDouble = player.getMainHandItem().is(ModItems.DOUBLE_CLAW) || player.getOffhandItem().is(ModItems.DOUBLE_CLAW);
-		boolean pair = main && off;
+		boolean inSlot = slot.is(ModItems.CLAW);
+		boolean anyDouble = player.getMainHandItem().is(ModItems.DOUBLE_CLAW) || player.getOffhandItem().is(ModItems.DOUBLE_CLAW) || slot.is(ModItems.DOUBLE_CLAW);
+		boolean pair = (main ? 1 : 0) + (off ? 1 : 0) + (inSlot ? 1 : 0) >= 2;
+		main |= inSlot;
 
 		double amount = anyDouble ? DOUBLE_CLAW_AMOUNT : (main || off) ? CLAW_AMOUNT : 0.0;
 		setModifier(player, Attributes.BLOCK_INTERACTION_RANGE, CLAW_BLOCK, amount);

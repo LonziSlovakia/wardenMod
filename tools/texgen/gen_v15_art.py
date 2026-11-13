@@ -162,9 +162,9 @@ def deep_ice(packed):
         for x in range(packed["w"]):
             r, g, b, a = get(packed, x, y)
             h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-            l = min(1.0, max(0.0, 0.5 + (l - 0.5) * 1.3 - 0.11))
-            h = h + (0.62 - h) * 0.4  # v1.5.2 Lonzi: a little bluer, so it can be told apart from Packed Ice
-            nr, ng, nb = colorsys.hls_to_rgb(h, l, min(1.0, sat * 1.6))  # v1.5.5: a touch more again
+            l = min(1.0, max(0.0, 0.5 + (l - 0.5) * 1.3 - 0.10))
+            h = h + (0.62 - h) * 0.32  # v1.5.6 Lonzi: between the v1.5.4 and v1.5.5 shades  # v1.5.2 Lonzi: a little bluer, so it can be told apart from Packed Ice
+            nr, ng, nb = colorsys.hls_to_rgb(h, l, min(1.0, sat * 1.5))
             put(out, x, y, (int(nr * 255), int(ng * 255), int(nb * 255), a))
     return out
 
@@ -322,8 +322,12 @@ def main():
         f.write("\n")
     ring = tide_ring_item()
     write_png(bracelet_entity(None), os.path.join(TEX, "entity/bracelet.png"))
-    for charm, item in (("copper", "copper_nugget"), ("iron", "iron_nugget"), ("gold", "gold_nugget"), ("diamond", "diamond"), ("netherite", "netherite_scrap")):
+    for charm, item in (("copper", "copper_nugget"), ("iron", "iron_nugget"), ("gold", "gold_nugget"), ("diamond", "diamond"), ("netherite", "netherite_scrap"),
+                        ("emerald", "emerald")):
         write_png(charmed(ring, vanilla(f"item/{item}")), os.path.join(TEX, f"item/tide_ring_{charm}.png"))
+    rosite = read_png(os.path.join(TEX, "item/rosite.png"))  # ours
+    write_png(charmed(ring, rosite), os.path.join(TEX, "item/tide_ring_rosite.png"))
+    write_png(silhouette(read_png(os.path.join(TEX, "item/claw.png"))), os.path.join(TEX, "gui/sprites/container/slot/claw.png"))
     skin, glow = frost_hound(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png")))
     write_png(skin, os.path.join(TEX, "entity/frost_hound.png"))
     write_png(glow, os.path.join(TEX, "entity/frost_hound_glow.png"))
