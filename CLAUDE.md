@@ -35,10 +35,27 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - **Generované súbory** (štruktúry, worldgen, textúry) sa menia v skriptoch `tools/worldgen/*.py`, `tools/texgen/*.py`, nie ručne.
 - **Tento CLAUDE.md**: čo sa zmenilo a prečo, najmä Lonziho rozhodnutia a zamietnutia.
 
-## Stav (2026-11-06)
+## AKTUÁLNY STAV (2026-11-13) – začni tu
+- Verzia **1.5.8 = finálna 1.5** (commit `e047597`), ďalšia bude **1.6** (Lonzi povie čo). Balík: `build/distributions/WardenHeart-v1.5/`.
+- Git: `main` = v1.0, branch `v1.1` = Sculk Realm, branch **`v1.2`** = všetko od v1.2 po v1.5.8 (commity `v1.5.0` … `v1.5.8`), **nepushnuté**.
+- Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
+- Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
+- Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
+
+## Tipy pre agenta (z doterajšej práce)
+- **Zdrojáky Minecraftu 26.2** (overiť API pred písaním mixinu): `.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.2/*-sources.jar`
+  a `minecraft-clientOnly-*…-sources.jar`, napr. `unzip -p <jar> net/minecraft/world/entity/LivingEntity.java | grep -n …`.
+  Fabric API zdrojáky: `~/.gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api/<modul>/…-sources.jar` (cez `/mnt/c/Users/lonzi/.gradle`).
+- **Generátory prepisujú súbory**: `gen_sculk_realm.py main()` prepíše celú dimenziu a loot veží – na zmenu jednej veci volaj len jej funkciu
+  (napr. `write_remains()`, alebo `write_nbt(...)` pre rosite). `gen_v15_art.py` po `gen_colossus.py` spusti znova (rozdelenie žiary).
+  `items/tide_ring.json` je ručný (select podľa šperku) – generátor ho už neprepisuje.
+- **Testovací svet** je plochý (y −60 povrch, končí na −64, more −63) a bez štruktúr (okrem `SculkRealmTest`). Hráča v teste nedávaj do
+  vzduchu v survivale (pád ho zabije a vyprázdni sloty) – na fotky `gamemode spectator`. Creative hráč nie je cieľ Colossa.
+- Pred „hotovo“ vizuálne veci over screenshotom z testu (`context.takeScreenshot`) a náhľadom textúr (zväčšený PNG v scratchpade).
+- Na konci dávky Lonzi chce **jedno** okno hry (`runClient` na pozadí) – skontroluj, či už nebeží iné (nie dve naraz).
+
+## Stav (2026-11-06, staršie)
 - Projekt: `C:\Users\lonzi\Downloads\Projects\wardenMod` (bol omylom v koši, obnovený). Textúry vedľa v `Downloads\Projects\wardenheart_textures`.
-- Git: `main` = v1.0 (`821fde8`), branch `v1.1` = Sculk Realm (`e41e6c7`, jar v `Downloads\WardenHeart-v1.1\`),
-  branch **`v1.2`** = aktuálna práca (necommitnuté, Lonzi pozerá v IntelliJ). Verzia v `gradle.properties` = 1.2.0.
 - Builder's Wand MÁ recept (staff + torchflower, pitcher plant, torchflower seeds, rabbit foot – všetko zo snifferov). Lodestone siete nerobíme, Lonzi skôr použije mód Waystones (má Fabric build pre 26.2, potrebuje knižnicu Balm; spolu s naším módom netestované).
   Testovací build v1.2 je v `Downloads\WardenHeart-v1.2\`.
 - `runClientGameTest` na batérii padá v `atio6axx.dll` (AMD OpenGL ovládač z 2022) pri `glfwCreateWindow`, pred kódom módu.
@@ -46,7 +63,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Commit e-mail v repozitári nastavený na `72870876+LonziSlovakia@users.noreply.github.com` (predtým tam bol osobný gmail).
 - Run konfigurácie v `.idea/runConfigurations` boli prepísané na novú cestu (Loom ich sám neprepíše, keď existujú).
 
-## ROZPRACOVANÉ (2026-11-11) – dve veľké Lonziho zadania, pokračuj odtiaľto
+## História 2026-11-11 (v1.2 zadania – hotové)
 Hotové a otestované v hre (`V12FeaturesTest`, 63 kontrol):
 - Svätyne: dosah je **kocka**, nie guľa; čiara dosahu je štvorec.
 - Recepty: `staff` (diamanty + emerald + stick), `builder_wand` (staff + torchflower, pitcher plant, torchflower seeds, rabbit foot), mason má v strede creaking heart.
