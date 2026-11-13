@@ -41,11 +41,12 @@ public class BraceletLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		super(renderer);
 	}
 
-	// v1.5.2: a thin band (1 px) right at the wrist, just around the arm, in the arm's own coordinates; the charm's stone sticks out on
-	// the outer side of the arm, each material its own shape (GEMS: width along the arm's side, height, depth).
-	private static final String[] CHARMS = { "copper", "iron", "gold", "diamond" };
-	private static final float[][] GEMS = { { 1.6F, 0.8F, 1.0F }, { 1.0F, 1.0F, 1.0F }, { 1.0F, 1.4F, 0.8F }, { 1.2F, 1.2F, 1.2F } };
-	private static final float WRIST_Y = 9.0F;
+	// v1.5.4 Lonzi: a thin band (1 px) on the forearm, 2 px above the hand (at the hand it looked like a boxer's wrap), just around
+	// the arm, in the arm's own coordinates. The stone is the very item it was made with (nugget, diamond, scrap) as a tiny 3D model
+	// on the outer side of the arm (submitOn).
+	private static final float BAND_Y = 7.0F;
+	private static final float STONE_SCALE = 0.2F;
+	private static final net.minecraft.client.renderer.item.ItemStackRenderState STONE = new net.minecraft.client.renderer.item.ItemStackRenderState();
 
 	public static LayerDefinition createLayer() {
 		MeshDefinition mesh = new MeshDefinition();
@@ -55,15 +56,8 @@ public class BraceletLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 			for (boolean slim : new boolean[] { false, true }) {
 				float width = slim ? 3.0F : 4.0F;
 				float x0 = right ? -(width - 1.0F) : -1.0F;
-				String name = (right ? "right" : "left") + (slim ? "_slim" : "");
-				root.addOrReplaceChild(name, CubeListBuilder.create().texOffs(0, 0).addBox(x0, WRIST_Y, -2.0F, width, 1.0F, 4.0F, snug), PartPose.ZERO);
-				float outer = right ? x0 - 0.18F : x0 + width + 0.18F; // the outer face of the band
-				for (int i = 0; i < CHARMS.length; i++) {
-					float[] g = GEMS[i];
-					float gx = right ? outer - g[2] : outer;
-					root.addOrReplaceChild(name + "_" + CHARMS[i], CubeListBuilder.create().texOffs(0, 6)
-							.addBox(gx, WRIST_Y + 0.5F - g[1] / 2.0F, -g[0] / 2.0F, g[2], g[1], g[0]), PartPose.ZERO);
-				}
+				root.addOrReplaceChild((right ? "right" : "left") + (slim ? "_slim" : ""),
+						CubeListBuilder.create().texOffs(0, 0).addBox(x0, BAND_Y, -2.0F, width, 1.0F, 4.0F, snug), PartPose.ZERO);
 			}
 		}
 		return LayerDefinition.create(mesh, 16, 8);
@@ -99,19 +93,42 @@ public class BraceletLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		return parts.getChild(name);
 	}
 
-	// Draws the band on the given arm (its pose as it is now) - used by the layer and by the first-person hand.
+	// the item each charm was made with
+	private static net.minecraft.world.item.ItemStack stoneOf(final String charm) {
+		return new net.minecraft.world.item.ItemStack(switch (charm) {
+			case "copper" -> net.minecraft.world.item.Items.COPPER_NUGGET;
+			case "iron" -> net.minecraft.world.item.Items.IRON_NUGGET;
+			case "gold" -> net.minecraft.world.item.Items.GOLD_NUGGET;
+			case "diamond" -> net.minecraft.world.item.Items.DIAMOND;
+			case "netherite" -> net.minecraft.world.item.Items.NETHERITE_SCRAP;
+			default -> net.minecraft.world.item.Items.AIR;
+		});
+	}
+
+	// Draws the band on the given arm (its pose as it is now) and the charm's item on its outer side - used by the layer and by
+	// the first-person hand.
 	public static void submitOn(final ModelPart arm, final boolean right, final boolean slim, final String charm, final PoseStack poseStack,
 			final SubmitNodeCollector collector, final int lightCoords) {
-		String name = (right ? "right" : "left") + (slim ? "_slim" : "");
-		var type = RenderTypes.entityCutout(texture(charm));
-		ModelPart band = part(name);
+		ModelPart band = part((right ? "right" : "left") + (slim ? "_slim" : ""));
 		band.loadPose(arm.storePose());
-		collector.submitModelPart(band, poseStack, type, lightCoords, OverlayTexture.NO_OVERLAY, null);
-		if (!charm.isEmpty()) {
-			ModelPart gem = part(name + "_" + charm);
-			gem.loadPose(arm.storePose());
-			collector.submitModelPart(gem, poseStack, type, lightCoords, OverlayTexture.NO_OVERLAY, null);
+		collector.submitModelPart(band, poseStack, RenderTypes.entityCutout(texture("")), lightCoords, OverlayTexture.NO_OVERLAY, null);
+		if (charm.isEmpty()) {
+			return;
 		}
+		Minecraft minecraft = Minecraft.getInstance();
+		minecraft.getItemModelResolver().updateForTopItem(STONE, stoneOf(charm), net.minecraft.world.item.ItemDisplayContext.FIXED, minecraft.level, null, 0);
+		if (STONE.isEmpty()) {
+			return;
+		}
+		float width = slim ? 3.0F : 4.0F;
+		float outer = right ? -(width - 1.0F) - 0.25F : width - 1.0F + 0.25F;
+		poseStack.pushPose();
+		arm.translateAndRotate(poseStack);
+		poseStack.translate(outer / 16.0F, (BAND_Y + 0.5F) / 16.0F, 0.0F);
+		poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(right ? -90.0F : 90.0F)); // facing out from the arm
+		poseStack.scale(STONE_SCALE, STONE_SCALE, STONE_SCALE);
+		STONE.submit(poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
+		poseStack.popPose();
 	}
 
 	@Override

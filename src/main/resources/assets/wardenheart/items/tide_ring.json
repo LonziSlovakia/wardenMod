@@ -1,6 +1,48 @@
 {
   "model": {
-    "type": "minecraft:model",
-    "model": "wardenheart:item/tide_ring"
+    "type": "minecraft:select",
+    "property": "minecraft:component",
+    "component": "wardenheart:ring_charm",
+    "cases": [
+      {
+        "when": "copper",
+        "model": {
+          "type": "minecraft:model",
+          "model": "wardenheart:item/tide_ring_copper"
+        }
+      },
+      {
+        "when": "iron",
+        "model": {
+          "type": "minecraft:model",
+          "model": "wardenheart:item/tide_ring_iron"
+        }
+      },
+      {
+        "when": "gold",
+        "model": {
+          "type": "minecraft:model",
+          "model": "wardenheart:item/tide_ring_gold"
+        }
+      },
+      {
+        "when": "diamond",
+        "model": {
+          "type": "minecraft:model",
+          "model": "wardenheart:item/tide_ring_diamond"
+        }
+      },
+      {
+        "when": "netherite",
+        "model": {
+          "type": "minecraft:model",
+          "model": "wardenheart:item/tide_ring_netherite"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "wardenheart:item/tide_ring"
+    }
   }
 }

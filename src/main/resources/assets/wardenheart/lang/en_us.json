@@ -151,5 +151,6 @@
   "hint.wardenheart.pearl_clam": "%s - take the Pearl",
   "entity.wardenheart.sculk_colossus.shriek": "The Colossus' sonic shriek silenced your bows, crossbows and tridents!",
   "entity.wardenheart.sculk_colossus.shriek_over": "Your ranged weapons work again.",
-  "entity.wardenheart.sculk_colossus.ranged_locked": "Silenced by the Colossus' shriek"
+  "entity.wardenheart.sculk_colossus.ranged_locked": "Silenced by the Colossus' shriek",
+  "charm.wardenheart.netherite": "Netherite - +2 attack damage"
 }

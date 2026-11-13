@@ -3,6 +3,7 @@
 # (skin + glowing eyes), the empty-slot icons of the totem and ring slots.
 # Run: python3 tools/texgen/gen_v15_art.py
 import colorsys
+import json
 import os
 import random
 import zipfile
@@ -110,36 +111,30 @@ def tide_ring_item():
     return out
 
 
-# The stone on the front of the band, its shape from the material (Lonzi: not just a colour - an emerald cut is a long octagon,
-# a diamond rounder): copper a long octagon, iron a square cushion, gold an upright oval, diamond a round brilliant.
-GEM_SHAPES = {
-    "copper": [".####.", "######", "######", ".####."],
-    "iron": ["####", "####", "####", "####"],
-    "gold": [".##.", "####", "####", "####", ".##."],
-    "diamond": [".###.", "#####", "#####", ".###."],
-}
-
-
-def charmed(ring, color, charm):
+# v1.5.4 Lonzi: the stone is the very item the bracelet was made with - the vanilla nugget / diamond / scrap texture, shrunk to
+# 9x9 and set on the front of the band with an outline.
+def charmed(ring, item):
     out = new_image(16, 16)
     out["px"] = list(ring["px"])
-    shape = GEM_SHAPES[charm]
-    h, w = len(shape), len(shape[0])
-    x0, y0 = 8 - w // 2, 13 - h // 2 - (1 if h > 4 else 0)
-    dark = tuple(int(c * 0.5) for c in color)
-    light = tuple(min(255, int(c * 1.2) + 40) for c in color)
-    cells = {(x0 + i, y0 + j) for j, row in enumerate(shape) for i, ch in enumerate(row) if ch == "#"}
-    for x, y in cells:
-        edge = any((x + dx, y + dy) not in cells for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        put(out, x, y, (*(dark if edge else color), 255))
-    hx, hy = min(cells)                                        # a highlight near the top left
-    put(out, hx + 1, hy + (1 if (hx + 1, hy) not in cells else 0), (*light, 255))
-    for x, y in cells:                                         # the outline around the stone too
+    size, x0, y0 = 9, 4, 7
+    cells = {}
+    for j in range(size):
+        for i in range(size):
+            best = None
+            for sy in range(j * 16 // size, (j + 1) * 16 // size):
+                for sx in range(i * 16 // size, (i + 1) * 16 // size):
+                    c = get(item, sx, sy)
+                    if c[3] > 0 and (best is None or sum(c[:3]) > sum(best[:3])):
+                        best = c
+            if best is not None:
+                cells[(x0 + i, y0 + j)] = best
+    for (x, y), c in cells.items():
+        put(out, x, y, (c[0], c[1], c[2], 255))
+    for (x, y) in cells:
         for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n = (x + dx, y + dy)
-            if n not in cells and 0 <= n[0] < 16 and 0 <= n[1] < 16 and get(out, *n)[:3] in [p for p in PEARLY] + [(0, 0, 0)] and get(out, *n)[3] in (0, 255):
-                if get(out, *n)[3] == 0:
-                    put(out, n[0], n[1], (*OUTLINE, 255))
+            if n not in cells and 0 <= n[0] < 16 and 0 <= n[1] < 16:
+                put(out, n[0], n[1], (*OUTLINE, 255))
     return out
 
 
@@ -321,12 +316,14 @@ def main():
     write_png(pearl_item(), os.path.join(TEX, "item/pearl.png"))
     write_png(tide_ring_item(), os.path.join(TEX, "item/tide_ring.png"))
     write_item_json("pearl")
-    write_item_json("tide_ring")
+    # tide_ring's items/*.json picks the model by its charm - written below, not by write_item_json (which once overwrote it)
+    with open(os.path.join(ASSETS, "models/item/tide_ring.json"), "w", newline="\n") as f:
+        json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": "wardenheart:item/tide_ring"}}, f, indent=2)
+        f.write("\n")
     ring = tide_ring_item()
     write_png(bracelet_entity(None), os.path.join(TEX, "entity/bracelet.png"))
-    for charm, color in (("copper", (204, 112, 64)), ("iron", (160, 170, 182)), ("gold", (252, 204, 36)), ("diamond", (64, 230, 220))):
-        write_png(charmed(ring, color, charm), os.path.join(TEX, f"item/tide_ring_{charm}.png"))
-        write_png(bracelet_entity(color), os.path.join(TEX, f"entity/bracelet_{charm}.png"))
+    for charm, item in (("copper", "copper_nugget"), ("iron", "iron_nugget"), ("gold", "gold_nugget"), ("diamond", "diamond"), ("netherite", "netherite_scrap")):
+        write_png(charmed(ring, vanilla(f"item/{item}")), os.path.join(TEX, f"item/tide_ring_{charm}.png"))
     skin, glow = frost_hound(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png")))
     write_png(skin, os.path.join(TEX, "entity/frost_hound.png"))
     write_png(glow, os.path.join(TEX, "entity/frost_hound_glow.png"))

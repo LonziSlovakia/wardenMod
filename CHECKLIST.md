@@ -118,3 +118,8 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Pri charge sa už nezasekáva a beží nad jamou.
 - [ ] Warden Skull má farby ako Warden brnenie.
 - [ ] Remains: parohy ako Colossus, truhlica iba niekedy.
+
+## v1.5.4
+- [ ] Nabité náramky majú na ikone nuget, diamant alebo scrap.
+- [ ] Na ruke je malý 3D item šperku a obruč je na predlaktí, nie pri dlani.
+- [ ] Netherite Scrap + string + náramok = +2 damage.

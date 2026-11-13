@@ -56,7 +56,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 15;
+	private static final int BOOK_VERSION = 16;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -268,7 +268,7 @@ public class GuideBook {
 			recipe("Echo Pearl", ECHO_PEARL, GRID_LINES, "Ender Pearl + Echo Shard"),
 			recipe("Spore Honey", SPORE_HONEY, GRID_LINES, "Honey Bottle + Spore Blossom"),
 			recipe("Cloud Boots", CLOUD_BOOTS, GRID_LINES, "Frozen Echo Shard, Gold Ingot, Feather, Leather Boots"),
-			text("**Tide Bracelet**\nAnvil: a Dried Kelp Block and a Pearl, either way round, 3 levels.\n\n**Ring charms**\nCrafting table: the bracelet + String + a Copper, Iron or Gold Nugget or a Diamond. A new charm replaces the old one."),
+			text("**Tide Bracelet**\nAnvil: a Dried Kelp Block and a Pearl, either way round, 3 levels.\n\n**Ring charms**\nCrafting table: the bracelet + String + a Copper, Iron or Gold Nugget, a Diamond or Netherite Scrap. A new charm replaces the old one."),
 			text("**Potion of Satiation**\nBrewing Stand: Thick Potion + Spore Honey = 4 minutes.\nAdd Redstone = 20 minutes.\n\n**Echo Shard**\nFurnace: a Frozen Echo Shard melts into a plain Echo Shard."),
 
 			// --- Chapter 5: everything, fully spoiled ---
@@ -315,7 +315,7 @@ public class GuideBook {
 			text("**Wishing Witch**\nIn half of all swamp huts. She asks for one random item; pay it and wish for almost anything by name.\n\nEach player gets one wish ever, and each witch grants only one - then the stone on her hat goes out."),
 			text("**Accessory slots**\nNext to you in the inventory, above the off-hand: a slot for a Totem of Undying - it saves you just like one in your hand - and a slot for a bracelet."),
 			text("**Tide Bracelet**\nWear it in the bracelet slot - you see it on your wrist. Sprinting is half again as fast, on land and swimming in water; walking stays the same. Under water your air lasts twice as long."),
-			text("**Ring charms**\nCopper: mining 15 % faster.\nIron: +2 armor.\nGold: piglins take you for gold, and a little luck.\nDiamond: +2 hearts.\n\nOnly while the bracelet is in its slot. The stone shows on the bracelet."),
+			text("**Ring charms**\nCopper: mining 15 % faster.\nIron: +2 armor.\nGold: piglins take you for gold, and a little luck.\nDiamond: +2 hearts.\nNetherite Scrap: +2 attack damage.\nOnly while the bracelet is in its slot. The stone shows on the bracelet."),
 			text("**Frozen Cache**\nYou can see what is frozen inside. Too hard for a pickaxe - melt it. Torches, lanterns, a campfire or a lit furnace within 3 blocks, or just a torch in your hand: the closer, the faster. The sun does it too, very slowly. The item slowly comes out and drops."),
 			text("Silk Touch digs the Frozen Cache out whole, with the item still inside, to melt it at home."),
 			text("**Frost Hound**\nDrop a Frozen Echo Shard next to your tamed wolf. It hunts monsters, and its bite slows them and frosts them over.\n\nSnowballs heal it."),

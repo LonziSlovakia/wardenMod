@@ -12,13 +12,14 @@ import sk.kormos.wardenway.item.ModDataComponents;
  * v1.5: the charm on a Tide Ring - String + a material at the crafting table (data/wardenheart/recipe/tide_ring_charm_*.json).
  * One at a time, a new one replaces the old. Works only while the ring is in the ring slot (Accessories.tick).
  *   copper nugget: mining +15 %   iron nugget: +2 armor   gold nugget: piglins see gold (PiglinGoldRingMixin) and Luck +1
- *   diamond: +2 hearts
+ *   diamond: +2 hearts   netherite scrap: +2 attack damage
  */
 public enum RingCharm {
 	COPPER("copper", Attributes.BLOCK_BREAK_SPEED, 0.15, AttributeModifier.Operation.ADD_MULTIPLIED_BASE),
 	IRON("iron", Attributes.ARMOR, 2.0, AttributeModifier.Operation.ADD_VALUE),
 	GOLD("gold", Attributes.LUCK, 1.0, AttributeModifier.Operation.ADD_VALUE),
-	DIAMOND("diamond", Attributes.MAX_HEALTH, 4.0, AttributeModifier.Operation.ADD_VALUE);
+	DIAMOND("diamond", Attributes.MAX_HEALTH, 4.0, AttributeModifier.Operation.ADD_VALUE),
+	NETHERITE("netherite", Attributes.ATTACK_DAMAGE, 2.0, AttributeModifier.Operation.ADD_VALUE); // v1.5.4 Lonzi
 
 	public final String id;
 	public final Holder<Attribute> attribute;

@@ -1293,9 +1293,26 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				mc.gui.hud.toggle();
 			}
 		});
-		world.getServer().runOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).clearContent());
+		// netherite scrap + string + bracelet = +2 attack damage
+		double[] damage = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			var accessories = sk.kormos.wardenway.accessory.AccessoryContainer.of(player);
+			accessories.clearContent();
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			double before = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+			var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 1, List.of(new ItemStack(ModItems.TIDE_RING), new ItemStack(Items.STRING), new ItemStack(Items.NETHERITE_SCRAP)));
+			ItemStack scrap = server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, server.overworld())
+					.map(r -> r.value().assemble(input)).orElse(ItemStack.EMPTY);
+			accessories.setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, scrap);
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			double after = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+			accessories.clearContent();
+			sk.kormos.wardenway.accessory.Accessories.tick(player);
+			return new double[] { before, after };
+		});
 		cmd(world, "time set midnight");
-		check("diamond".equals(worn), "the client knows the player wears a bracelet with a diamond (" + worn + ")");
+		check("diamond".equals(worn) && damage[1] - damage[0] == 2.0, "the client knows the player wears a bracelet with a diamond (" + worn
+				+ "); a netherite charm adds attack damage " + damage[0] + " -> " + damage[1]);
 	}
 
 	// v1.5.1: the anvil the other way round, the clam shutting slowly, the Frozen Cache choosing its item at once, and the

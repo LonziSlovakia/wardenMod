@@ -217,6 +217,14 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.4 (2026-11-13)
+- Ikony nabitých náramkov nefungovali: `gen_v15_art.py` cez `write_item_json("tide_ring")` prepisoval `items/tide_ring.json` (select podľa
+  šperku) na obyčajný model. Opravené – generátor ho už neprepisuje, select je ručný súbor (5 šperkov).
+- Šperk = **skutočný item**, s ktorým bol náramok spojený (Lonzi): na ikone zmenšená vanilla textúra nugetu/diamantu/scrapu s obrysom,
+  na ruke ten item ako malý 3D model (`BraceletLayer.submitOn`, `ItemModelResolver`, mierka 0.2) na vonkajšej strane ruky.
+- Obruč o 2 px vyššie na predlaktí (y 7), pri dlani pôsobila „ako boxer“.
+- Nový šperk **Netherite Scrap** + String + náramok = +2 attack damage (`RingCharm.NETHERITE`, recept `tide_ring_charm_netherite`).
+
 ## v1.5.3 (2026-11-13) – Lonziho pripomienky po teste v1.5.2
 - **Náramok na ruke**: kreslil sa, ale v **creative** server o zmene v slotoch 46/47 nevedel (vanilla prijíma creative sloty iba 1–45) →
   `CreativeAccessorySlotMixin` ich prijme (len čo do slotu patrí). Model: tenká obruč 1 px na zápästí (y 9), kamienok vyčnieva z vonkajšej
