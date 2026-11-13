@@ -241,8 +241,7 @@ public class PocketDimensionBoss {
 
 	private static void setUpBoss(final ServerLevel pocket, final Mob warden) {
 		warden.setHealth(warden.getMaxHealth());
-		warden.setCustomName(Component.translatable("entity.wardenheart.pocket_boss"));
-		warden.setCustomNameVisible(true);
+		// v1.5.7 Lonzi: no name over its head - the boss bar at the top says who it is
 		// Same flag a name tag sets on any vanilla mob - never removed by distance/inactivity
 		// despawn. Note Warden already hardcodes removeWhenFarAway() to false (verified against
 		// decompiled source, so vanilla Wardens never used that path to begin with), but this is
@@ -259,7 +258,7 @@ public class PocketDimensionBoss {
 		hoePlotPositions.clear();
 		triggeredShriekers.clear();
 
-		bossBar = new ServerBossEvent(UUID.randomUUID(), warden.getDisplayName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+		bossBar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.wardenheart.pocket_boss"), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
 		bossBar.setProgress(1.0F);
 		for (ServerPlayer player : pocket.players()) {
 			bossBar.addPlayer(player);

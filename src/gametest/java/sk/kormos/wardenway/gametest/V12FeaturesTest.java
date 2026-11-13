@@ -1292,7 +1292,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			int riverMark = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(1810, -62, 1810, 1819, -56, 1819)) {
 				BlockState state = level.getBlockState(pos);
-				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -61 ? 1 : 0;
+				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -60 && enclosedIn(level, pos, ModBlocks.DEEP_ICE) ? 1 : 0;
 				riverMark += state.is(ModBlocks.DEEP_ICE) && pos.getY() == -57 ? 1 : 0;
 			}
 			int ground = 0;
@@ -1304,7 +1304,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			}
 			return new int[] { riverCache, riverMark, ground, groundDeep };
 		});
-		check(places[0] == 1 && places[1] >= 1 && places[2] >= 1 && places[3] >= 4, "Frozen Cache: on the frozen river's bed=" + places[0] + " with Deep Ice in the river ice "
+		check(places[0] == 1 && places[1] >= 1 && places[2] >= 1 && places[3] >= 4, "Frozen Cache: in a Deep Ice dome on the frozen river's bed=" + places[0] + ", Deep Ice in the river ice "
 				+ places[1] + "; buried in the ground " + places[2] + " (of 4 tries) with " + places[3] + " Deep Ice");
 
 		// emerald bracelet: a Claw slot - a claw in it gives the reach, taking the bracelet off drops the claw
@@ -1353,12 +1353,24 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 		boolean apple = world.getServer().computeOnServer(server -> {
 			ItemStack g = new ItemStack(Items.GOLD_BLOCK);
-			var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(g, new ItemStack(Items.GLOW_BERRIES), g, g, new ItemStack(Items.APPLE), g, g, g, g));
+			ItemStack b = new ItemStack(Items.GLOW_BERRIES);
+			var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(g, b, g, b, new ItemStack(Items.GOLDEN_APPLE), b, g, b, g));
 			return server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, input, server.overworld())
 					.map(r -> r.value().assemble(input).is(Items.ENCHANTED_GOLDEN_APPLE)).orElse(false);
 		});
-		check(apple, "Enchanted Golden Apple: gold blocks around an apple, glow berries on top");
+		check(apple, "Enchanted Golden Apple: gold blocks in the corners, glow berries on the sides, a golden apple in the middle");
 		cmd(world, "clear @a");
+	}
+
+	// true when every side of pos is `around` or solid ground (a cache wrapped in its Deep Ice)
+	private static boolean enclosedIn(final ServerLevel level, final BlockPos pos, final net.minecraft.world.level.block.Block around) {
+		for (Direction side : Direction.values()) {
+			BlockState next = level.getBlockState(pos.relative(side));
+			if (!next.is(around) && !(side == Direction.DOWN && next.isSolid())) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	// The Tide Bracelet on the wrist: the client learns who wears it (BraceletSync), screenshots in third and first person.
@@ -1537,21 +1549,23 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				roar.invoke(colossus, level, 6); // the next one: Darkness 10 s
 				var dark = player.getEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
 				darkness = dark != null && dark.getDuration() > 150;
-				// at 90 % it shrieks (even for a creative player - it needs no target), and again at 40 %
+				// only at 40 % (not at 89 %), and even for a creative player - it needs no target
 				java.lang.reflect.Method tryShriek = SculkColossus.class.getDeclaredMethod("tryShriek", ServerLevel.class);
 				tryShriek.setAccessible(true);
 				player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 				colossus.setHealth(colossus.getMaxHealth() * 0.89F);
-				boolean first = (boolean) tryShriek.invoke(colossus, level) && colossus.getAction() == SculkColossus.SHRIEK;
+				boolean first = !(boolean) tryShriek.invoke(colossus, level);
 				player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 				java.lang.reflect.Field actionField = SculkColossus.class.getDeclaredField("DATA_ACTION");
 				actionField.setAccessible(true);
 				@SuppressWarnings("unchecked")
 				var action = (net.minecraft.network.syncher.EntityDataAccessor<Integer>) actionField.get(null);
 				colossus.getEntityData().set(action, SculkColossus.IDLE);
-				boolean notYet = !(boolean) tryShriek.invoke(colossus, level); // still at 89 %: no second one
+				boolean notYet = true;
+				player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
 				colossus.setHealth(colossus.getMaxHealth() * 0.39F);
 				boolean second = (boolean) tryShriek.invoke(colossus, level) && colossus.getAction() == SculkColossus.SHRIEK;
+				player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
 				shriek = first && notYet && second;
 				java.lang.reflect.Method shriekTick = SculkColossus.class.getDeclaredMethod("shriekTick", ServerLevel.class, int.class);
 				shriekTick.setAccessible(true);
@@ -1574,7 +1588,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			return new boolean[] { darkness, quake, shriek, bowBlocked, adds > 0 && addsAlive == 0, unlocked };
 		});
 		check(boss[0] && boss[1] && boss[2] && boss[3] && boss[4] && boss[5], "Colossus: 2nd roar darkness 10 s=" + boss[0] + ", 1st roar hunger+nausea=" + boss[1]
-				+ ", shriek at 90 % (creative too) and again at 40 %=" + boss[2] + ", bows blocked after it=" + boss[3] + ", reinforcements die with it=" + boss[4] + ", bows free again=" + boss[5]);
+				+ ", shriek only at 40 % (creative too)=" + boss[2] + ", bows blocked after it=" + boss[3] + ", reinforcements die with it=" + boss[4] + ", bows free again=" + boss[5]);
 		// the vanilla Warden: 400 health (was 500), its sonic boom 6.67 (was 10); the Colossus' own beam stays
 		float[] warden = world.getServer().computeOnServer(server -> {
 			ServerLevel level = server.overworld();

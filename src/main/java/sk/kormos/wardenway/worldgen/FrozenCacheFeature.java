@@ -22,7 +22,8 @@ import sk.kormos.wardenway.block.ModBlocks;
  * never air or water - so the dark patch follows the place's own shape instead of being a ball (Lonzi). Three kinds (v1.5.6):
  *   ICEBERG - in the top of an iceberg or an icy peak: the highest ice of the chunk, 3-8 down where it is ice all around, and a
  *             crooked trail of Deep Ice up to a small dark patch on the surface;
- *   RIVER   - on the bed of a frozen river, right under its ice; only the Deep Ice in the river's ice above gives it away;
+ *   RIVER   - in a dome of Deep Ice hanging from a frozen river's ice down to its bed (v1.5.7, like a geode); from above only the
+ *             dark patch in the river's ice gives it away;
  *   GROUND  - buried 3-5 deep in the ground of a cold biome (trail + patch at the surface), or half the time in a cave wall.
  */
 public class FrozenCacheFeature extends Feature<NoneFeatureConfiguration> {
@@ -78,8 +79,24 @@ public class FrozenCacheFeature extends Feature<NoneFeatureConfiguration> {
 			if (water == 0 || !isBuriable(level.getBlockState(pos))) {
 				continue;
 			}
-			level.setBlock(pos.immutable(), ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
-			patch(level, ice, random, state -> state.is(Blocks.ICE)); // only the river's ice above shows it
+			// v1.5.7 Lonzi: like a geode hanging from the ice - a dome of Deep Ice from the river's ice down to the bed, the cache
+			// wrapped inside it, sticking out under the ice; only the dark patch in the ice above gives it away from the top
+			BlockPos cache = pos.above().immutable();
+			Predicate<BlockState> waterOrBed = state -> state.is(Blocks.WATER) || isBuriable(state) || state.is(Blocks.ICE);
+			for (int y = cache.getY() - 1; y < ice.getY(); y++) {
+				float radius = y <= cache.getY() + 1 ? 1.7F : 1.1F; // round around the cache, a thinner neck up to the ice
+				for (int dx = -2; dx <= 2; dx++) {
+					for (int dz = -2; dz <= 2; dz++) {
+						BlockPos at = new BlockPos(cache.getX() + dx, y, cache.getZ() + dz);
+						float dy = y < cache.getY() ? 1.0F : 0.0F;
+						if (dx * dx + dz * dz + dy <= radius * radius + random.nextFloat() * 0.8F && waterOrBed.test(level.getBlockState(at))) {
+							level.setBlock(at, ModBlocks.DEEP_ICE.defaultBlockState(), 2);
+						}
+					}
+				}
+			}
+			level.setBlock(cache, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
+			patch(level, ice, random, state -> state.is(Blocks.ICE)); // the dark patch in the river's ice
 			return true;
 		}
 		return false;

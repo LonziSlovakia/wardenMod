@@ -73,8 +73,8 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	public static final int DAZED_TICKS = 20;
 	public static final int SHRIEK_TICKS = 60;
 	public static final int SHRIEK_BOOM_TICK = 30;
-	// v1.5.6 Lonzi (to test it easily): it shrieks at 90 % and again at 40 % health - later only 40 % (drop the 0.9)
-	private static final float[] SHRIEK_AT_HEALTH = { 0.9F, 0.4F };
+	// once, at 40 % health (v1.5.6 had 90 % too, only to test it)
+	private static final float[] SHRIEK_AT_HEALTH = { 0.4F };
 	// v1.5.2 Lonzi: the roar (the one that shakes the screen) takes turns - Nausea 5 s + Hunger 10 s, then Darkness 10 s;
 	// the slam does only damage; a charge that hits slows for 6 s
 	private static final int ROAR_NAUSEA_TICKS = 100;

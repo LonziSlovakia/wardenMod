@@ -139,3 +139,9 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Vo vežiach občas padne enchanted golden apple. Recept: zlaté bloky okolo jablka, glow berries hore v strede.
 - [ ] Smaragdový náramok pridá slot na Claw a Claw v ňom dá dosah. Po zložení náramku Claw vypadne.
 - [ ] Rosite náramok: päsť dá +10, so zbraňou nič navyše.
+
+## v1.5.7
+- [ ] Enchanted golden apple: zlaté bloky v rohoch, glow berries na hranách, golden apple v strede.
+- [ ] Colossus nemá meno nad hlavou, iba boss bar.
+- [ ] Shriek je iba pri 40 %.
+- [ ] V rieke je skrýša zriedka (1–2 na rieku) a je obalená v kupole z Deep Ice, ktorá visí z ľadu.

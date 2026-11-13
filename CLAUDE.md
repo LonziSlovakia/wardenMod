@@ -217,13 +217,20 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.7 (2026-11-13)
+- Enchanted Golden Apple recept: gold blocky v rohoch, glow berries na hranách, golden apple v strede (`GBG/BAB/GBG`).
+- Colossus bez mena nad hlavou (Lonzi: stačí boss bar) – `PocketDimensionBoss` už nedáva custom name, boss bar má text priamo.
+- Shriek iba pri 40 % (90 % bolo len na test).
+- Rieky: `rarity_filter` 32 (bolo 6; Lonzi: 1–2 na rieku). Skrýša je v **kupole Deep Ice** visiacej od ľadu rieky k dnu (ako geóda),
+  skrýša obalená v nej, nad ňou tmavá škvrna v ľade. Hory/zem bez zmeny.
+
 ## v1.5.6 (2026-11-13)
 - **Frozen Cache aj inde** (`FrozenCacheFeature.Kind`): ICEBERG (frozen ocean, ice spikes, frozen peaks; `rarity_filter` 8, bolo 5),
   RIVER (frozen_river, 6: na dne pod ľadom, prezradí ju iba Deep Ice v ľade rieky nad ňou), GROUND (snowy plains/taiga/slopes, grove,
   ice spikes, frozen/jagged peaks, snowy beach; 40: polovica zahrabaná 3–5 pod zemou so žilou a škvrnou, polovica v stene jaskyne).
   Deep Ice nahrádza iba „miesto samé“ (ľad, resp. kameň/hlina/sneh/štrk – `isBuriable`), nikdy vzduch ani vodu.
 - Deep Ice odtieň medzi v1.5.4 a v1.5.5 (odtieň 32 % k modrej, sýtosť ×1.5, jas −0.10).
-- **Colossus shriek**: pri 90 % aj 40 % HP (Lonzi kvôli testovaniu; neskôr nechať iba 40 % – `SHRIEK_AT_HEALTH`), spustí sa sám
+- **Colossus shriek**: (v1.5.7 už iba 40 %) spustí sa sám
   (`tryShriek`) hneď, keď je voľný – nečaká na výber akcie ani na cieľ (creative hráč nie je cieľ, preto predtým nikdy nezareval).
 - Veže: 5 % **Enchanted Golden Apple** (pool v `chests/sculk_tower.json` + v `gen_sculk_realm.tower_loot`).
   Recept: gold blocky okolo jablka, glow berries hore v strede (`recipe/enchanted_golden_apple.json`).
