@@ -27,13 +27,26 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Balík pre kamarátov = jar + `fabric-api-0.158.0+26.2.jar` (z gradle cache) + `INSTALL.txt`. V IntelliJ je run konfigurácia **Minecraft Client**.
 - Ak padne okno v `atio6axx.dll` (AMD ovládač): zapojiť nabíjačku, prípadne reštart PC. Nie je to chyba módu.
 
-## Pri každej zmene funkcie (bez pripomínania)
-- **Kniha**: `item/GuideBook.java` – normálna kniha (strana + recept, zvýš `BOOK_VERSION`, aby sa hráčom obnovila) aj pro kniha (`proPages`, tajné veci a príkazy).
-  Strana má max 14 riadkov – overí to sekcia testu `bookPages`.
-- **Lang**: `assets/wardenheart/lang/en_us.json` – nový blok potrebuje `block.` aj `item.` kľúč.
-- **Test**: kontrola do `V12FeaturesTest` (sekcia `v13` alebo nová) a spustiť iba ju.
-- **Generované súbory** (štruktúry, worldgen, textúry) sa menia v skriptoch `tools/worldgen/*.py`, `tools/texgen/*.py`, nie ručne.
-- **Tento CLAUDE.md**: čo sa zmenilo a prečo, najmä Lonziho rozhodnutia a zamietnutia.
+## Pri každej zmene funkcie (bez pripomínania) – postup
+1. **Kód + test**: kontrola do `V12FeaturesTest` (nová sekcia `vXYZ` alebo existujúca), spusti **iba dotknuté sekcie** (`-Ptests=…`).
+   Celý beh (~7 min) iba pred finálnou verziou / balíkom. Vizuálne zmeny over screenshotom z testu alebo náhľadom textúry.
+2. **Kniha** (`item/GuideBook.java`), zvýš `BOOK_VERSION` (inak sa hráčom neobnoví):
+   - kapitoly 1–3 = **iba náznaky**, nič neprezrádzať (kde hľadať, nie ako to funguje) – Lonzi 2026-11-13;
+   - kapitola 4 = recepty (obrázky receptov: `tools/texgen/gen_book_recipes.py`, poradie = glyphy U+E000…);
+   - kapitola 5 = všetko podrobne, začína stranou **SPOILERS**;
+   - **tajné** veci (Double Claw a bonus 2 Claw, Rosite + rosite náramok, Disc 5) iba v pro knihe (`proPages`, `/wardenprobook`),
+     v normálnej najviac hint; strana max 14 riadkov – over sekciou `bookPages`.
+3. **Lang** `assets/wardenheart/lang/en_us.json` (nový blok: `block.` aj `item.` kľúč). Itemy **bez popisných tooltipov** (ako vanilla),
+   jediná výnimka je riadok so šperkom náramku.
+4. **Generované súbory** (štruktúry, worldgen, textúry) meň v `tools/worldgen/*.py`, `tools/texgen/*.py`, nie ručne – a pozor, čo prepisujú
+   (pozri „Tipy pre agenta“).
+5. **CHECKLIST.md**: na koniec pridaj sekciu `## vX.Y.Z` s bodmi, čo má Lonzi skúsiť v hre.
+6. **CLAUDE.md**: nová sekcia `## vX.Y.Z (dátum)` navrch bloku verzií (čo, prečo, Lonziho rozhodnutia a zamietnutia) a aktualizuj
+   „AKTUÁLNY STAV“ (verzia, commit). Neplatné veci zmaž.
+7. **Verzia + commit** (pravidlo hore): `gradle.properties` `version=` +1 v poslednej číslici, ak sú v dávke aspoň 2–3 zmeny; commit
+   `vX.Y.Z: …` (e-mail v repe je nastavený). Pri finálnej / hlavnej verzii alebo keď Lonzi povie „build“: `gradlew build`, jar do
+   `build/distributions/WardenHeart-vX.Y/` (starý jar zmaž), v `INSTALL.txt` názov jaru.
+8. **Na konci**: spusti **jedno** okno hry (`runClient` na pozadí) a povedz, čo je overené testom a čo nie.
 
 ## AKTUÁLNY STAV (2026-11-13) – začni tu
 - Verzia **1.5.8 = finálna 1.5** (commit `e047597`), ďalšia bude **1.6** (Lonzi povie čo). Balík: `build/distributions/WardenHeart-v1.5/`.
