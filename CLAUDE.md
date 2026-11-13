@@ -224,6 +224,7 @@ Celý `runClientGameTest` prešiel (124 kontrol).
 - Nový druh ICEBERG/stena: polovica skrýš v ľadovcoch je v **bočnej stene** (ako ruda v útese) – rovná tmavá škvrna na stene, dovnútra
   pologuľa so skrýšou (`FrozenCacheFeature.wall`).
 - Výskyt mierne vyšší: ľadovce/hory 1 na 7 chunkov, rieky 1 na 20, zem/jaskyne 1 na 28.
+- Frozen Cache loot (Lonzi, finál): + zlatý ingot 4 %, železný ingot 4 %, uhlie 5 %; diamanty 10 → 5, mapa 25 → 21, packed ice a snehové gule 6 → 4.
 - Test: fotenie steny je v spectatorovi (pád z výšky zabil hráča a vyprázdnil sloty – vyzeralo to ako chyba Claw slotu).
 
 ## v1.5.7 (2026-11-13)
