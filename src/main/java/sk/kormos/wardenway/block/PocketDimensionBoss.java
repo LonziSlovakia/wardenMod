@@ -136,7 +136,7 @@ public class PocketDimensionBoss {
 	private static final int SCULK_DROP_COUNT = 16;
 	private static final int SCULK_CATALYST_DROP_COUNT = 4;
 	private static final int TEMPLATE_DROP_MAX_COUNT = 4;
-	private static final int XP_REWARD = 625;
+	private static final int XP_REWARD = 625 * 3; // v1.5.5 Lonzi: 3x as much
 
 	// 20 minutes, user's own follow-up addition to the death rewards.
 	private static final int HERO_OF_THE_VILLAGE_DURATION_TICKS = 20 * 60 * 20;

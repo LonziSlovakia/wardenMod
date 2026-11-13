@@ -34,7 +34,9 @@
 		"PiglinGoldRingMixin",
 		"AnvilTideRingMixin",
 		"CreativeAccessorySlotMixin",
-		"CloudBootsSnowMixin"
+		"CloudBootsSnowMixin",
+		"VanillaWardenMixin",
+		"SonicBoomMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

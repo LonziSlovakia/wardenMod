@@ -1044,7 +1044,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "clear @a");
 	}
 
-	// The boss: 1000 HP (1250 until v1.5.2), walks at a survival player, uses all four actions, and each one does what it should.
+	// The boss: 1250 HP, walks at a survival player, uses all four actions, and each one does what it should.
 	// The Colossus walks to a player who stands still: it should head straight at them, not spin around on the way.
 	private static void colossusWalk(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=!player]");
@@ -1114,12 +1114,12 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		double[] health = world.getServer().computeOnServer(server -> {
 			SculkColossus colossus = anyColossus(server);
-			colossus.hurtServer(server.overworld(), server.overworld().damageSources().magic(), 100.0F);
+			colossus.hurtServer(server.overworld(), server.overworld().damageSources().magic(), 125.0F);
 			double left = colossus.getHealth();
 			colossus.setHealth(colossus.getMaxHealth());
 			return new double[] { colossus.getMaxHealth(), left };
 		});
-		check(health[0] == 1024.0 && Math.abs(health[1] - 921.6) < 0.1, "Colossus lasts as if it had 1000 HP: 100 damage takes a tenth (" + health[0] + " -> " + health[1] + ")");
+		check(health[0] == 1024.0 && Math.abs(health[1] - 921.6) < 0.1, "Colossus lasts as if it had 1250 HP: 125 damage takes a tenth (" + health[0] + " -> " + health[1] + ")");
 
 		cmd(world, "gamemode survival @a"); // only now it has a target - the roar comes first and the loop below must see it
 		java.util.Set<Integer> seen = new java.util.TreeSet<>();
@@ -1464,6 +1464,21 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		check(boss[0] && boss[1] && boss[2] && boss[3] && boss[4] && boss[5], "Colossus: 2nd roar darkness 10 s=" + boss[0] + ", 1st roar hunger+nausea=" + boss[1]
 				+ ", shriek at 40 %=" + boss[2] + ", bows blocked after it=" + boss[3] + ", reinforcements die with it=" + boss[4] + ", bows free again=" + boss[5]);
+		// the vanilla Warden: 400 health (was 500), its sonic boom 6.67 (was 10); the Colossus' own beam stays
+		float[] warden = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			var w = net.minecraft.world.entity.EntityTypes.WARDEN.create(level, null, new BlockPos(1620, Y, 1620), EntitySpawnReason.EVENT, false, false);
+			level.addFreshEntity(w);
+			var zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, null, new BlockPos(1622, Y, 1620), EntitySpawnReason.EVENT, false, false);
+			level.addFreshEntity(zombie);
+			float before = zombie.getHealth();
+			zombie.hurtServer(level, level.damageSources().sonicBoom(w), 10.0F);
+			float result[] = { w.getMaxHealth(), before - zombie.getHealth() };
+			w.discard();
+			zombie.discard();
+			return result;
+		});
+		check(warden[0] == 400.0F && Math.abs(warden[1] - 6.667F) < 0.05F, "vanilla Warden: health " + warden[0] + " (400), sonic boom " + warden[1] + " (6.67)");
 		cmd(world, "kill @e[type=!player]");
 		cmd(world, "effect clear @a");
 		cmd(world, "clear @a");

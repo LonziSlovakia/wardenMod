@@ -25,7 +25,7 @@ public class SculkColossusRenderer extends MobRenderer<SculkColossus, SculkColos
 	private static final RenderType[] SPECKS = new RenderType[SPECK_GROUPS];
 	// the colours a speck goes through, slowly and smoothly - sculk cyan, deep teal, bright aqua ... (Warden gear's palette)
 	private static final int[] PALETTE = { 0x29DFEB, 0x14B4C8, 0x0A788C, 0x3CF0FA, 0x78FAFF, 0x1EA0B4, 0x0F6478, 0x50E6F0 };
-	private static final float TICKS_PER_COLOUR = 30.0F; // a whole round of 8 colours = 12 s
+	private static final float TICKS_PER_COLOUR = 15.0F; // v1.5.5 Lonzi: twice as fast - a whole round of 8 colours = 6 s
 
 	static {
 		for (int i = 0; i < SPECK_GROUPS; i++) {

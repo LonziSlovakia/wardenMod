@@ -162,9 +162,9 @@ def deep_ice(packed):
         for x in range(packed["w"]):
             r, g, b, a = get(packed, x, y)
             h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
-            l = min(1.0, max(0.0, 0.5 + (l - 0.5) * 1.3 - 0.09))
-            h = h + (0.62 - h) * 0.25  # v1.5.2 Lonzi: a little bluer, so it can be told apart from Packed Ice
-            nr, ng, nb = colorsys.hls_to_rgb(h, l, min(1.0, sat * 1.4))
+            l = min(1.0, max(0.0, 0.5 + (l - 0.5) * 1.3 - 0.11))
+            h = h + (0.62 - h) * 0.4  # v1.5.2 Lonzi: a little bluer, so it can be told apart from Packed Ice
+            nr, ng, nb = colorsys.hls_to_rgb(h, l, min(1.0, sat * 1.6))  # v1.5.5: a touch more again
             put(out, x, y, (int(nr * 255), int(ng * 255), int(nb * 255), a))
     return out
 

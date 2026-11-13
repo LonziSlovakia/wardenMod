@@ -130,6 +130,7 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 			level.addFreshEntity(drop);
 		}
 		level.sendParticles(ParticleTypes.SPLASH, side.x, side.y, side.z, 20, 0.3, 0.3, 0.3, 0.1);
+		net.minecraft.world.entity.ExperienceOrb.award(level, Vec3.atCenterOf(pos), 3 + level.getRandom().nextInt(5)); // v1.5.5 Lonzi: a little XP
 		level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.0F, 0.7F);
 		level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.5F);
 	}

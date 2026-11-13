@@ -93,7 +93,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 
 	// Lonzi wants a quarter more than the old Warden boss (1000) = 1250, but the game caps health at 1024.
 	// So: 1024 HP, and every hit is scaled down so that it takes 1250 damage to kill it.
-	public static final double EFFECTIVE_HEALTH = 1000.0; // v1.5.2 Lonzi: 20 % less (was 1250)
+	public static final double EFFECTIVE_HEALTH = 1250.0; // back in v1.5.5 - Lonzi meant the vanilla Warden (VanillaWardenMixin), not this
 	public static final double MAX_HEALTH = 1024.0;
 	private static final double TARGET_RANGE = 48.0;
 	private static final double SLAM_RANGE = 9.5; // from its middle; it is 4 wide and has long arms (v1.4, was 7)
@@ -105,7 +105,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private static final double PULL_HOP = 0.42;
 	private static final double BEAM_RANGE = 44.0;
 	private static final double BEAM_WIDTH = 2.0;
-	private static final float BEAM_DAMAGE = 11.0F; // v1.5.2 Lonzi: a third less (was 16.5) // a Warden's sonic boom does 10; Lonzi: a quarter less than the first 22
+	private static final float BEAM_DAMAGE = 16.5F; // back in v1.5.5 (the cut was meant for the vanilla Warden) // a Warden's sonic boom does 10; Lonzi: a quarter less than the first 22
 	private static final double SHAKE_RANGE = 40.0;
 	private static final int SLAM_COOLDOWN = 60;
 	private static final int PULL_COOLDOWN = 280;

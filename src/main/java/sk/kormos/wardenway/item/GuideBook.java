@@ -56,7 +56,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 16;
+	private static final int BOOK_VERSION = 17;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -235,13 +235,15 @@ public class GuideBook {
 
 			// --- Chapter 3: non-craftable items, where they come from ---
 			plate(PLATE_CHAPTER_3),
-			text("Seven things in this mod can't be crafted from scratch. Here's where each one actually comes from."),
+			text("Some things can't be crafted from scratch. This chapter only hints where to look - the full answers wait in Chapter 5, behind a spoiler warning."),
 			text("**Void Shard**\nEnd City. Check the ship's item frame - it replaced what used to sit there.\n\n**Warden Heart**\nWardens drop it - not guaranteed every kill, so don't count on exactly one per fight."),
 			text("Warden Upgrade Smithing Template\nA rare find in Ancient City chests. Once you have a single one, you can craft more copies of it yourself - see Chapter 4."),
 			text("**Warden Skull**\nA guaranteed trophy from a certain boss fight, reached through a portal you'll need to build deep inside an Ancient City. More on that in Chapter 5."),
-			text("**Frozen Echo Shard**\nSome igloos hide a basement, and in a few of those something sleeps frozen in a block of ice. Bring fire - Chapter 5 tells you how much."),
-			text("**Pearl**\nOn the floor of the deeper oceans - not the warm ones with coral - a small light glows in the dark: a clam, a little open. Right-click it and it gives you its Pearl. It grows a new one in about a day."),
-			text("**Frozen Cache**\nNow and then the top of an iceberg or an icy peak hides a patch of darker ice. Dig along it: in its middle something is frozen. Often a map to a shipwreck, sometimes much better."),
+			text("**Frozen Echo Shard**\nIgloos are worth a closer look than most people give them. Something cold is waiting there - and cold things don't like warmth."),
+			text("**Pearl**\nFar out at sea, deep down, a tiny light sometimes glows on the ocean floor. Not where the coral grows."),
+			text("**Frozen Cache**\nTake a look at the very tops of icebergs and icy peaks. Not every patch of ice there is the same colour."),
+			text("**A world below**\nThe Ancient City hides more than chests. Build the right frame, light it the right way, and the deep dark opens into a realm of its own - with its own ruins, its own creatures, and something enormous waiting."),
+			text("**Companions**\nTamed wolves are curious about the strange shards of the deep. Drop one next to yours and see what happens."),
 
 			// --- Chapter 4: every recipe ---
 			plate(PLATE_CHAPTER_4),
@@ -273,7 +275,7 @@ public class GuideBook {
 
 			// --- Chapter 5: everything, fully spoiled ---
 			plate(PLATE_CHAPTER_5),
-			text("Everything, spelled out. If you've read this far, there's nothing left to spoil."),
+			text("**SPOILERS**\nFrom here on everything is spelled out - where to find it, how it works, every number.\n\nIf you'd rather discover it yourself, stop reading here and go exploring."),
 			text("**Warden Helmet**\nWater Breathing and Night Vision, permanently, no potion needed."),
 			text("**Warden Chestplate**\nA good chance to reflect real damage back at anyone who hits you."),
 			text("**Warden Leggings**\nSprinting costs no hunger."),

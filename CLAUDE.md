@@ -217,6 +217,16 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.5 (2026-11-13)
+- „Wardenom znížiť shriek o tretinu a HP o 20 %“ = **vanilla Warden** (Lonzi upresnil): `VanillaWardenMixin` 500 → 400 HP, `SonicBoomMixin`
+  sonic boom od vanilla Wardena ×2/3 (10 → 6.67; Colossov lúč je tiež sonic boom, ale útočník je Colossus → bez zmeny).
+  Colossus vrátený: 1250 HP, lúč 16.5.
+- Colossus: 3× XP (`PocketDimensionBoss.XP_REWARD` 1875); bodky menia farbu 2× rýchlejšie (15 tickov na farbu, celé kolo 6 s).
+- Shriek pri 40 % sa v creative nespustí – Colossus si creative hráča nevyberá za cieľ (nevyberá akcie). Testuj v survivale.
+- Frozen Cache po roztopení dá 3–7 XP. Deep Ice ešte o kúsok modrejší (odtieň 40 % k modrej, sýtosť ×1.6).
+- **Kniha (BOOK_VERSION 17)**: kapitola 3 iba nápovedy (igloo, svetlo na dne mora, špičky ľadovcov, realm v Ancient City, vlci a shardy),
+  kapitola 5 začína stranou **SPOILERS**. Lonzi: v knihe najprv len hinty, podrobnosti až za varovaním.
+
 ## v1.5.4 (2026-11-13)
 - Ikony nabitých náramkov nefungovali: `gen_v15_art.py` cez `write_item_json("tide_ring")` prepisoval `items/tide_ring.json` (select podľa
   šperku) na obyčajný model. Opravené – generátor ho už neprepisuje, select je ručný súbor (5 šperkov).

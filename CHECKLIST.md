@@ -123,3 +123,10 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Nabité náramky majú na ikone nuget, diamant alebo scrap.
 - [ ] Na ruke je malý 3D item šperku a obruč je na predlaktí, nie pri dlani.
 - [ ] Netherite Scrap + string + náramok = +2 damage.
+
+## v1.5.5
+- [ ] Vanilla Warden má 400 HP a slabší sonic boom. Colossus má zase 1250 HP.
+- [ ] Z Colossa padá 3× viac XP a bodky na ňom menia farbu rýchlejšie.
+- [ ] Shriek pri 40 % HP vyskúšaj v survivale (v creative ťa Colossus nevidí ako cieľ).
+- [ ] Frozen Cache po roztopení dá trochu XP. Deep Ice je o kúsok modrejší.
+- [ ] Kniha: kapitola 3 iba nápovedy, kapitola 5 začína stranou SPOILERS.
