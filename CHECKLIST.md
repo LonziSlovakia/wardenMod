@@ -145,3 +145,8 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Colossus nemá meno nad hlavou, iba boss bar.
 - [ ] Shriek je iba pri 40 %.
 - [ ] V rieke je skrýša zriedka (1–2 na rieku) a je obalená v kupole z Deep Ice, ktorá visí z ľadu.
+
+## v1.5.8 (finálna 1.5)
+- [ ] Skrýša v rieke je v guli Deep Ice 3–4 bloky pod ľadom.
+- [ ] Deep Ice sa na okrajoch rozpadá do stratena.
+- [ ] Skrýša je aj v bočnej stene ľadovca alebo ľadovej hory (tmavá škvrna na stene).

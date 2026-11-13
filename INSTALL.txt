@@ -2,7 +2,7 @@ WardenHeart - install instructions
 ===================================
 
 What you need (both files go in the SAME mods folder - both are in this folder):
-  1. wardenheart_26.2_fabric-1.5.0.jar   <- this mod
+  1. wardenheart_26.2_fabric-1.5.8.jar   <- this mod
   2. fabric-api-0.158.0+26.2.jar         <- Fabric API, required, mod won't load without it
 
 Steps:

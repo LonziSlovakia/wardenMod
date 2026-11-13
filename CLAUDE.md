@@ -217,6 +217,15 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.8 (2026-11-13) – FINÁLNA verzia 1.5, balík `build/distributions/WardenHeart-v1.5/` (jar 1.5.8 + fabric-api + INSTALL.txt). Ďalšia je 1.6.
+Celý `runClientGameTest` prešiel (124 kontrol).
+- Rieka: guľa Deep Ice 3–4 bloky pod ľadom rieky (nie až pri dne), skrýša v strede, zo všetkých strán zavretá; nad ňou škvrna v ľade.
+- Deep Ice sa rozpadá „do stratena“ (`fadeKeeps`): plné do 1,6 bloku, potom stále redšie jednotlivé bloky do 3,4.
+- Nový druh ICEBERG/stena: polovica skrýš v ľadovcoch je v **bočnej stene** (ako ruda v útese) – rovná tmavá škvrna na stene, dovnútra
+  pologuľa so skrýšou (`FrozenCacheFeature.wall`).
+- Výskyt mierne vyšší: ľadovce/hory 1 na 7 chunkov, rieky 1 na 20, zem/jaskyne 1 na 28.
+- Test: fotenie steny je v spectatorovi (pád z výšky zabil hráča a vyprázdnil sloty – vyzeralo to ako chyba Claw slotu).
+
 ## v1.5.7 (2026-11-13)
 - Enchanted Golden Apple recept: gold blocky v rohoch, glow berries na hranách, golden apple v strede (`GBG/BAB/GBG`).
 - Colossus bez mena nad hlavou (Lonzi: stačí boss bar) – `PocketDimensionBoss` už nedáva custom name, boss bar má text priamo.

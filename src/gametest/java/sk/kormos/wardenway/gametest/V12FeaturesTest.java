@@ -1304,6 +1304,46 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			}
 			return new int[] { riverCache, riverMark, ground, groundDeep };
 		});
+		// in the side of an "ice mountain": a 6x16x6 tower of packed ice in the middle of a chunk (1856..1871 x 1792..1807)
+		cmd(world, "fill 1861 -60 1797 1866 -45 1802 minecraft:packed_ice");
+		int[] wall = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			boolean placed;
+			try {
+				java.lang.reflect.Method m = sk.kormos.wardenway.worldgen.FrozenCacheFeature.class.getDeclaredMethod("wall",
+						net.minecraft.world.level.WorldGenLevel.class, net.minecraft.world.level.ChunkPos.class, net.minecraft.util.RandomSource.class);
+				m.setAccessible(true);
+				placed = (boolean) m.invoke(null, level, net.minecraft.world.level.ChunkPos.containing(new BlockPos(1864, -50, 1800)), net.minecraft.util.RandomSource.create(5));
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+			int cache = 0;
+			int onFace = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(1860, -61, 1796, 1867, -44, 1803)) {
+				BlockState state = level.getBlockState(pos);
+				cache += state.is(ModBlocks.FROZEN_CACHE) ? 1 : 0;
+				if (state.is(ModBlocks.DEEP_ICE)) {
+					for (Direction side : Direction.Plane.HORIZONTAL) {
+						onFace += level.getBlockState(pos.relative(side)).isAir() ? 1 : 0;
+					}
+				}
+			}
+			return new int[] { placed ? 1 : 0, cache, onFace };
+		});
+		cmd(world, "time set noon");
+		cmd(world, "gamemode spectator @a"); // the views are up in the air - a fall there killed the player and emptied the slots
+		String[] views = { "tp @a 1863.5 -50 1782.5 0 -2", "tp @a 1882.5 -50 1799.5 90 -2", "tp @a 1863.5 -50 1818.5 180 -2", "tp @a 1845.5 -50 1799.5 -90 -2" };
+		for (int i = 0; i < views.length; i++) {
+			cmd(world, views[i]);
+			context.waitTicks(15);
+			context.takeScreenshot("v158_ice_wall_" + i);
+		}
+		cmd(world, "time set midnight");
+		cmd(world, "tp @a 1800.5 -60 1800.5 0 10");
+		cmd(world, "gamemode survival @a");
+		context.waitTicks(5);
+		check(wall[0] == 1 && wall[1] == 1 && wall[2] >= 1, "Frozen Cache in the side of an ice wall: placed=" + wall[0] + ", cache " + wall[1] + ", Deep Ice showing on the face " + wall[2]);
+
 		check(places[0] == 1 && places[1] >= 1 && places[2] >= 1 && places[3] >= 4, "Frozen Cache: in a Deep Ice dome on the frozen river's bed=" + places[0] + ", Deep Ice in the river ice "
 				+ places[1] + "; buried in the ground " + places[2] + " (of 4 tries) with " + places[3] + " Deep Ice");
 
@@ -1323,12 +1363,16 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		context.waitTicks(3);
 		double withClaw = world.getServer().computeOnServer(server -> player(server).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE));
+		String slotsNow = world.getServer().computeOnServer(server -> {
+			var a = sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server));
+			return a.getItem(1) + " / " + a.getItem(2) + " mode " + player(server).gameMode.getGameModeForPlayer();
+		});
 		world.getServer().runOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, ItemStack.EMPTY));
 		context.waitTicks(3);
 		boolean dropped = world.getServer().computeOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).getItem(sk.kormos.wardenway.accessory.AccessoryContainer.CLAW).isEmpty()
 				&& !server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), e -> e.getItem().is(ModItems.CLAW)).isEmpty());
 		check(claw[1] == 1 && withClaw > claw[0] * 2.5 && dropped, "emerald bracelet: Claw slot appears=" + claw[1] + ", reach " + claw[0] + " -> " + withClaw
-				+ " with a claw in it, bracelet off -> the claw falls out=" + dropped);
+				+ " with a claw in it, bracelet off -> the claw falls out=" + dropped + " [" + slotsNow + "]");
 		cmd(world, "kill @e[type=item]");
 
 		// rosite bracelet: +10 damage with a bare fist, nothing with a sword in hand
@@ -1813,13 +1857,19 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				} else if (state.is(ModBlocks.DEEP_ICE)) {
 					deep++;
 					deepOutside += inside ? 0 : 1;
-					showing += level.getBlockState(pos.above()).isAir() ? 1 : 0;
+					// visible from outside: on top (a cache in the top) or on a side (one in the wall, v1.5.8)
+					for (Direction side : Direction.values()) {
+						if (side != Direction.DOWN && level.getBlockState(pos.relative(side)).isAir()) {
+							showing++;
+							break;
+						}
+					}
 				}
 			}
 			return new int[] { caches, deep, deepOutside, enclosed, showing };
 		});
 		check(cache[0] == 1 && cache[1] >= 6 && cache[2] == 0 && cache[3] == 1 && cache[4] >= 1, "Frozen Cache in ice: " + cache[0] + " cache, enclosed=" + cache[3]
-				+ ", " + cache[1] + " Deep Ice, of them outside the ice " + cache[2] + ", showing on the surface " + cache[4]);
+				+ ", " + cache[1] + " Deep Ice, of them outside the ice " + cache[2] + ", showing on the outside " + cache[4]);
 		context.takeScreenshot("v15_frozen_cache");
 
 		// Only Silk Touch digs it out, and the item goes along in the block item.
