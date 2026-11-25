@@ -80,6 +80,7 @@ Sculk Sensor polož na Sculk Catalyst.
 ## Kniha
 - [ ] `/wardenbook`: nové strany, nadpisy pri Leggings, Boots a nástrojoch, recepty Echo Pearl, Spore Honey a Cloud Boots, nič nepretečie.
 - [ ] `/wardenprobook`: Frozen Cache loot, vzorec Sentinelov, Cloud Boots.
+- [ ] Strana 3 = obsah: klik na kapitolu otvorí jej titulnú stranu (BOOK_VERSION 19, po 1.5.8).
 
 ## v1.5.1 (nové po tvojom teste)
 - [ ] Lastúra je osemhranná, po vzatí perly sa pomaly zaklapne a pustí pár bubliniek.

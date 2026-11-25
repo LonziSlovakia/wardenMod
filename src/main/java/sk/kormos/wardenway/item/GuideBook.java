@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.item;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.mojang.brigadier.context.CommandContext;
@@ -12,10 +13,13 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.Filterable;
@@ -56,7 +60,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 18;
+	private static final int BOOK_VERSION = 19;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -89,6 +93,9 @@ public class GuideBook {
 	private static final String PLATE_CHAPTER_3 = "\uE043";
 	private static final String PLATE_CHAPTER_4 = "\uE044";
 	private static final String PLATE_CHAPTER_5 = "\uE045";
+	// Contents page: chapter title plates in order, and the name each one gets there.
+	private static final List<String> CHAPTER_PLATES = List.of(PLATE_CHAPTER_1, PLATE_CHAPTER_2, PLATE_CHAPTER_3, PLATE_CHAPTER_4, PLATE_CHAPTER_5);
+	private static final List<String> CHAPTER_NAMES = List.of("Special Items", "What You'll Need", "The Rare Stuff", "Every Recipe", "What It All Does");
 	private static final int HEADING_COLOR = 0x0B6E7A;
 	private static final int GRID_LINES = 7;    // 3x3 picture = 54 px = 6 text lines of 9 px, +1 gap
 	private static final int SMITHING_LINES = 3; // one row of slots = 18 px = 2 lines, +1 gap
@@ -212,12 +219,47 @@ public class GuideBook {
 				.append(Component.literal("\n".repeat(pictureLines) + legend));
 	}
 
-	private static List<Component> pages() {
-		return List.of(
-			// --- Cover ---
-			plate(PLATE_COVER),
-			text("A guide to everything this world adds - written so you can read only as far as you like. Each chapter reveals more than the last; nothing here is required reading.\n\nCh.1 Special Items\nCh.2 What You'll Need\nCh.3 The Rare Stuff\nCh.4 Every Recipe\nCh.5 What It All Does"),
+	// A clickable line that turns the book to the given page (pages count from 1).
+	private static Component link(final String text, final int page) {
+		return Component.literal(text).withStyle(style -> style.withColor(HEADING_COLOR).withUnderlined(true)
+				.withClickEvent(new ClickEvent.ChangePage(page))
+				.withHoverEvent(new HoverEvent.ShowText(Component.literal("Go to page " + page))));
+	}
 
+	// Page number (from 1) of a chapter's title plate; pagesBefore = pages in front of the chapters.
+	private static int chapterPage(final List<Component> chapters, final int pagesBefore, final String plateGlyph) {
+		for (int i = 0; i < chapters.size(); i++) {
+			if (chapters.get(i).getString().equals(plateGlyph)) {
+				return pagesBefore + i + 1;
+			}
+		}
+		throw new IllegalStateException("Chapter plate missing in the guide: " + plateGlyph);
+	}
+
+	// Contents: every chapter as a link to where it starts, the page number under it.
+	private static Component contents(final List<Component> chapters, final int pagesBefore) {
+		MutableComponent page = Component.empty().append(heading("Contents")).append("\nClick a chapter.\n");
+		for (int c = 0; c < CHAPTER_PLATES.size(); c++) {
+			int target = chapterPage(chapters, pagesBefore, CHAPTER_PLATES.get(c));
+			page.append("\n").append(link("Ch." + (c + 1) + " " + CHAPTER_NAMES.get(c), target))
+					.append(Component.literal("\n    page " + target).withStyle(ChatFormatting.DARK_GRAY));
+		}
+		return page;
+	}
+
+	// Cover, intro and contents in front, then the chapters; the contents count their pages themselves.
+	private static List<Component> pages() {
+		List<Component> chapters = chapterPages();
+		List<Component> book = new ArrayList<>();
+		book.add(plate(PLATE_COVER));
+		book.add(text("A guide to everything this world adds - written so you can read only as far as you like. Each chapter reveals more than the last; nothing here is required reading.\n\nThe contents are on the next page."));
+		book.add(contents(chapters, book.size() + 1));
+		book.addAll(chapters);
+		return book;
+	}
+
+	private static List<Component> chapterPages() {
+		return List.of(
 			// --- Chapter 1: names only ---
 			plate(PLATE_CHAPTER_1),
 			text("Just the names - what each one does comes later.\n\nWarden Heart\nWarden Upgrade Smithing Template\nWarden Pickaxe\nWarden Axe\nWarden Sword\nWarden Shovel"),

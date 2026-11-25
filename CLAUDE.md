@@ -54,6 +54,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
+- Po 1.5.8 (zatiaľ bez novej verzie, iba 1 zmena): kniha má **obsah** na strane 3 (BOOK_VERSION 19), viď sekcia „Kniha (GuideBook)“.
 
 ## Tipy pre agenta (z doterajšej práce)
 - **Zdrojáky Minecraftu 26.2** (overiť API pred písaním mixinu): `.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.2/*-sources.jar`
@@ -465,6 +466,9 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
 - Recepty v kapitole 4 sú **obrázky**: každý je glyph vlastného fontu `assets/wardenheart/font/recipes.json` (U+E000…),
   generuje `python3 tools/texgen/gen_book_recipes.py` priamo z recept JSON + textúr. Poradie `RECIPES` v skripte = konštanty v `GuideBook`.
   Glyph musí mať bielu farbu (text knihy je čierny a obrázok by sfarbil načierno).
+- **Obsah** (strana 3, Lonzi 2026-11-26): kapitoly ako klikateľné odkazy (`ClickEvent.ChangePage`, strany od 1) a pod nimi číslo strany.
+  Čísla sa počítajú samé (`chapterPage` hľadá titulnú stranu kapitoly) → pri pridaní strán netreba nič prepočítavať.
+  Test `bookPages` overí, že 5 odkazov vedie na titulné strany kapitol 1–5. Nová kapitola = pridaj do `CHAPTER_PLATES`/`CHAPTER_NAMES`.
 
 ## Grafika (2026-11-02)
 - Textúry a modely **Warden Skull** a **Siphoning Table** sa generujú skriptami – meň skript, nie PNG/JSON ručne:

@@ -2390,11 +2390,26 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		check(proTooLong.isEmpty(), "no Pro guide page overflows, " + proPages.size() + " pages (too long: " + proTooLong + ")");
 
+		// Contents: 5 links, each to the title plate of chapter 1..5 (ChangePage counts pages from 1).
+		Component contents = pages.stream().filter(page -> page.getString().startsWith("Contents")).findFirst().orElseThrow();
+		List<Integer> targets = new java.util.ArrayList<>();
+		contents.visit((style, part) -> {
+			if (style.getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.ChangePage change) {
+				targets.add(change.page());
+			}
+			return java.util.Optional.empty();
+		}, net.minecraft.network.chat.Style.EMPTY);
+		check(targets.size() == 5, "contents has 5 chapter links: " + targets);
+		for (int c = 0; c < targets.size(); c++) {
+			String target = pages.get(targets.get(c) - 1).getString();
+			check(target.equals(String.valueOf((char) (0xE041 + c))), "contents link " + (c + 1) + " opens chapter " + (c + 1) + " (page " + targets.get(c) + ")");
+		}
+
 		java.util.Set<Integer> shots = new java.util.TreeSet<>();
 		for (int i = 0; i < pages.size(); i++) {
 			String text = pages.get(i).getString();
 			boolean plate = text.length() == 1 && text.charAt(0) == 0xE044;
-			if (plate || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
+			if (plate || text.startsWith("Contents") || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
 				shots.add(i);
 			}
 		}
