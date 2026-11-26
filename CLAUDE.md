@@ -250,6 +250,16 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## Kompatibilita s inými módmi (2026-11-27)
+- `gradlew runClientGameTest -Ptests=... -PextraMods=build/compat-mods` → jary z toho priečinka sa načítajú tiež (`fabric.addMods` v build.gradle).
+  `JAVA_TOOL_OPTIONS` sa do hry nedostane – nepoužívať.
+- Otestované spolu (sekcie v159, lanternCharm, v151, bookPages = 31 OK, bez chýb mixinov): JEI 30.48.0.244, Sodium 0.9.4-beta.1 (beta!),
+  Lithium 0.25.3, Mod Menu 20.0.3, e4mc 6.2.3 – všetko pre 26.2 z Modrinth (SHA-512 overené). Sodium sám zapne workaround pre AMD.
+- Hráčsky balík pre Lonziho a sestru: `C:\Users\lonzi\Downloads\christmasMcMods\` (mods/ + NAVOD.txt po slovensky), náš mod 1.6.4.
+- JEI ukáže aj tajné itemy a rosite recept – Lonzimu to nevadí. Recept náramku na kovadline JEI neukáže (nie je JSON) – dal by sa cez JEI plugin (nerobené).
+- Rizikové módy (netestované): AppleSkin (jedlo v HUD), módy na XP bar, Trinkets/Accessories a triediace inventáre, módy na kovadlinu.
+- Java Realms módy nepodporujú → LAN alebo e4mc (Lonzi si ho chcel stiahnuť – je v balíku).
+
 ## v1.6.4 (2026-11-27) – creative a silnejšie svetlo, balík nerobený
 - **Creative** (`ModItems.initialize`): každý item za vanilla príbuzným cez `insertAfter` (chýbajúca kotva = koniec záložky). Nástroje za
   netheritovou motykou, Echo Shears za nožnicami, Igniter za kresadlom, Echo Pearl za ender perlou, Horn za kozími rohmi, wisp vo vedre za

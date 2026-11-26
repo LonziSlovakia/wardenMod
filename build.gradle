@@ -107,4 +107,8 @@ publishing {
 // gradlew runClientGameTest -Ptests=wisp,colossus -> only those tests (see src/gametest/.../TestFilter.java)
 tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	systemProperty "wardenheart.tests", project.findProperty("tests") ?: ""
+	// gradlew runClientGameTest -PextraMods=build/compat-mods -> other mods' jars from that folder load too (compatibility test)
+	if (project.hasProperty("extraMods")) {
+		systemProperty "fabric.addMods", file(project.property("extraMods")).absolutePath
+	}
 }
