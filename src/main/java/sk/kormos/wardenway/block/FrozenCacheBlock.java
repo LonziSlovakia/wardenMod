@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Frozen Cache (v1.5): something frozen in the heart of an iceberg or an icy peak, wrapped in Deep Ice (FrozenCacheFeature).
  * It has to be melted (FrozenCacheBlockEntity): heat close by - a torch, lantern, campfire, fire, lava, a lit furnace, or a
- * player holding a torch or lantern - or, very slowly, the open sun. While it melts (MELT 0-3) the item slowly comes out of
+ * player holding a torch or lantern, or a burning player - or, very slowly, the open sun. Fire counts only while it burns. While it melts (MELT 0-3) the item slowly comes out of
  * the side the heat is on, like from Suspicious Sand, and at the end it drops. Only Silk Touch digs it out - with the item
  * still inside, so it can be carried away. Creative: right-click with an item to freeze that item inside.
  */

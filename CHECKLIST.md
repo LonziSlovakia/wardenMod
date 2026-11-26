@@ -191,3 +191,4 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] S náramkom v slote svieti okolo teba ako fakľa aj pri chôdzi; po zložení svetlo zmizne.
 - [ ] S Claw v ruke alebo off-hande sa rozsvieti miesto, kam sa pozeráš.
 - [ ] Kniha: obrázok receptu Lantern charm v kapitole 4 a strana v kapitole 5.
+- [ ] Frozen Cache: horiaci hráč (survival) vedľa neho ho roztápa; oheň vedľa roztápa, kým horí.

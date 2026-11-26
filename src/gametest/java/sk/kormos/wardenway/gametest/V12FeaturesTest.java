@@ -130,12 +130,13 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("wishWitch", () -> wishWitch(context, world));
 			part("v159", () -> v159(context, world));
 			part("lanternCharm", () -> lanternCharm(context, world));
+			part("burningMelt", () -> burningMelt(context, world));
 			part("bookPages", () -> bookPages(context));
 		}
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -1346,6 +1347,44 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 	// v1.5.6: Frozen Caches under a frozen river and buried in the ground, the emerald bracelet's Claw slot, the rosite fist,
 	// the Enchanted Golden Apple recipe.
+	// after v1.6.1, Lonzi: a burning player melts a Frozen Cache, and fire next to it only while it burns.
+	private static void burningMelt(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "tp @a 2200.5 -60 2201.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+		BlockPos cache = new BlockPos(2200, Y, 2200);
+		cmd(world, "setblock 2200 " + Y + " 2200 wardenheart:frozen_cache");
+		cmd(world, "effect give @a minecraft:fire_resistance infinite 0 true");
+		context.waitTicks(60);
+		java.util.function.Supplier<Integer> melt = () -> world.getServer().computeOnServer(server ->
+				server.overworld().getBlockEntity(cache) instanceof sk.kormos.wardenway.block.FrozenCacheBlockEntity frozen ? frozen.getMelt() : -1);
+		int cold = melt.get();
+		context.waitTicks(60);
+		check(melt.get() == cold, "no heat, no melting (" + cold + " -> " + melt.get() + ")");
+
+		world.getServer().runOnServer(server -> player(server).igniteForSeconds(10));
+		context.waitTicks(60);
+		int burning = melt.get();
+		world.getServer().runOnServer(server -> player(server).clearFire());
+		check(burning > cold, "a burning player next to it melts it (" + cold + " -> " + burning + ")");
+
+		cmd(world, "tp @a 2210.5 -60 2210.5 0 10"); // away, so only the fire counts
+		cmd(world, "setblock 2202 " + (Y - 1) + " 2200 minecraft:netherrack");
+		cmd(world, "setblock 2202 " + Y + " 2200 minecraft:fire");
+		context.waitTicks(60);
+		int fire = melt.get();
+		check(fire > burning, "fire next to it melts it while it burns (" + burning + " -> " + fire + ")");
+		cmd(world, "setblock 2202 " + Y + " 2200 minecraft:air");
+		context.waitTicks(20);
+		int out = melt.get();
+		context.waitTicks(60);
+		check(melt.get() == out, "the fire went out: melting stops (" + out + " -> " + melt.get() + ")");
+		cmd(world, "effect clear @a minecraft:fire_resistance");
+	}
+
 	// v1.6.1 Lonzi: the Lantern charm - Lonzi's recipe layout and the corners swapped, light at the head, with a Claw in
 	// hand also where the player looks, and all of it gone again when the bracelet comes off.
 	private static void lanternCharm(final ClientGameTestContext context, final TestSingleplayerContext world) {

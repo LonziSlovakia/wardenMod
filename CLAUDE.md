@@ -250,6 +250,11 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## Po v1.6.1 (2026-11-27, verzia nezvýšená – iba 1 zmena)
+- **Frozen Cache roztopí aj horiaci hráč** (`FrozenCacheBlockEntity.heatAround`: `player.isOnFire()` ako hráč s fakľou). V creative hráč nehorí.
+  Oheň vedľa (`BlockTags.FIRE`) roztápal už predtým a len kým horí – zhasnutý oheň nie je blok, roztopenie ostane, nezamŕza.
+  Lonzi: zvyšný `light` blok po páde hry mu nevadí. Kniha BOOK_VERSION 26 (strana Frozen Cache rozdelená). Test `burningMelt`.
+
 ## v1.6.1 (2026-11-27) – balík nerobený (balík v1.6 má ešte 1.6.0)
 - Bar Cloud Boots: **9 tickov (0,45 s)** (Lonzi: 0,3 → 0,4 → 0,45).
 - **Lantern charm** (Lonzi): recept = náramok v strede, string hore/dole/vľavo/vpravo, v rohoch lantern, copper lantern (ktorýkoľvek z 8 variantov),

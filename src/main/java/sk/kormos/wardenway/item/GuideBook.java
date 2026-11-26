@@ -60,7 +60,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 25;
+	private static final int BOOK_VERSION = 26;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -379,8 +379,8 @@ public class GuideBook {
 			text("**Ring charms**\nCopper: mining 15 % faster.\nIron: +2 armor.\nGold: piglins take you for gold, and a little luck.\nDiamond: +2 hearts.\nNetherite Scrap: +2 attack damage."),
 			text("**Lantern charm**\nA yellow stone that makes you a walking torch: wherever you go, the light comes with you.\n\nHold a Claw in either hand and the spot you look at lights up too, as if you had put a torch there."),
 			text("**Emerald charm**\nA slot of its own for a Claw, next to the bracelet's. Take the bracelet off and the Claw falls out.\n\nCharms work only while the bracelet is in its slot. The stone shows on the bracelet."),
-			text("**Frozen Cache**\nYou can see what is frozen inside. Too hard for a pickaxe - melt it. Torches, lanterns, a campfire or a lit furnace within 3 blocks, or just a torch in your hand: the closer, the faster. The sun does it too, very slowly. The item slowly comes out and drops."),
-			text("Silk Touch digs the Frozen Cache out whole, with the item still inside, to melt it at home."),
+			text("**Frozen Cache**\nYou can see what is frozen inside. Too hard for a pickaxe - melt it. Torches, lanterns, a campfire, fire while it burns or a lit furnace within 3 blocks, a torch in your hand, or even you yourself on fire: the closer, the faster."),
+			text("The sun melts it too, very slowly. The item slowly comes out and drops.\n\nSilk Touch digs the Frozen Cache out whole, with the item still inside, to melt it at home."),
 			text("**Frost Hound**\nDrop a Frozen Echo Shard next to your tamed wolf. It hunts monsters, and its bite slows them and frosts them over.\n\nSnowballs heal it."),
 			text("**Sculk Hound**\nDrop an Echo Shard next to your tamed wolf. It runs ahead of you, hunts monsters, and its first bite stuns.\n\nEcho Shards heal it. A Warden Heart lets it cheat death once."),
 			text("**Echo Sentinel**\nPlace a Sculk Sensor on a Sculk Catalyst. It never moves, but its eyes open when a monster comes within 25 blocks - and every 3 seconds one of them loses a tenth of its health."),

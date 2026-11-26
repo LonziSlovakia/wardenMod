@@ -37,7 +37,7 @@ import sk.kormos.wardenway.WardenHeart;
 
 /**
  * What a Frozen Cache holds and how far it has melted. Once a second it adds up the heat around it: every heat source
- * within HEAT_RANGE blocks counts 3 / 2 / 1 at a distance of 1 / 2 / 3 (a player holding a torch or lantern too), at most
+ * within HEAT_RANGE blocks counts 3 / 2 / 1 at a distance of 1 / 2 / 3 (a player holding a torch or lantern, or burning, too), at most
  * MAX_HEAT a second. MELT_POINTS = 90 melts it: a torch right next to it ~30 s, at 3 blocks ~90 s. With no heat but the
  * open sky in daytime it melts by 1 point every SUN_SECONDS (~15 min). The loot is rolled on its first tick in a loaded world
  * (v1.5.1: so it can be seen through the ice; the map points at the shipwreck nearest to it), unless an item was frozen in by hand.
@@ -160,7 +160,7 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 			}
 		}
 		for (Player player : level.getEntitiesOfClass(Player.class, new net.minecraft.world.phys.AABB(pos).inflate(HEAT_RANGE + 0.5), Player::isAlive)) {
-			if (holdsHeat(player)) {
+			if (holdsHeat(player) || player.isOnFire()) { // after v1.6.1, Lonzi: a burning player melts it too
 				int value = heatAt(pos, player.blockPosition().above());
 				points += value;
 				if (value > best) {
