@@ -50,7 +50,8 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 
 ## AKTUÁLNY STAV (2026-11-13) – začni tu
 - Verzia **1.5.8 = finálna 1.5** (commit `e047597`), ďalšia bude **1.6** (Lonzi povie čo). Balík: `build/distributions/WardenHeart-v1.5/`.
-- Git: **pracuje sa na `main`** (2026-11-26 Lonzi: v1.2 fast-forward mergnutá do main, obsahuje všetko po v1.5.12). Staré vetvy `v1.1`, `v1.2` ostali, sú v main. **Nepushnuté**.
+- Git: **pracuje sa na `main`** (2026-11-26 Lonzi: v1.2 fast-forward mergnutá do main, obsahuje všetko po v1.5.12). Staré vetvy `v1.1`, `v1.2` ostali, sú v main. **Nepushnuté**:
+  remote nie je nastavený, GitHub repo neexistuje (Lonzi 2026-11-26: „zatiaľ nepushovať“). Keď áno, odporúčané súkromné (textúry z vanilla).
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
