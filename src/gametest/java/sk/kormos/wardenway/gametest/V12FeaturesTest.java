@@ -1416,7 +1416,10 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			lantern.set(sk.kormos.wardenway.item.ModDataComponents.RING_CHARM, "lantern");
 			sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, lantern);
 		});
-		context.waitTicks(6);
+		context.waitTicks(5); // v1.6.3: it fades in - after a moment dimmer than a torch, then full
+		int fadingIn = world.getServer().computeOnServer(server -> server.overworld().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, head));
+		check(fadingIn > 0 && fadingIn < 14, "the light fades in, not all at once (" + fadingIn + " after 5 ticks)");
+		context.waitTicks(10);
 		int[] light = world.getServer().computeOnServer(server -> new int[] {
 				server.overworld().getBlockState(head).is(Blocks.LIGHT) ? 1 : 0,
 				server.overworld().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, head),
@@ -1424,7 +1427,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(light[0] == 1 && light[1] >= 13 && light[2] == 0, "lantern: light at the head (" + light[1] + "), none on the wall without a Claw");
 
 		world.getServer().runOnServer(server -> player(server).setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.CLAW)));
-		context.waitTicks(6);
+		context.waitTicks(8);
 		int wall = world.getServer().computeOnServer(server -> server.overworld().getBlockState(lookedAt).is(Blocks.LIGHT)
 				? server.overworld().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, lookedAt) : -1);
 		check(wall >= 13, "with a Claw in the off-hand the spot looked at lights up like a torch (" + wall + ")");
@@ -1435,8 +1438,17 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.gui.hud.toggle());
 		cmd(world, "effect give @a minecraft:night_vision infinite 0 true");
 
+		// Trail: step 2 blocks back - the spot the head left keeps a dimmer glow for a moment, then it's gone.
+		cmd(world, "tp @a 2098.5 -60 2100.5 -90 0");
+		context.waitTicks(10); // ease-in-out: it stays bright for a moment, then dims quicker
+		int trail = world.getServer().computeOnServer(server -> server.overworld().getBlockState(head).is(Blocks.LIGHT)
+				? server.overworld().getBlockState(head).getValue(net.minecraft.world.level.block.LightBlock.LEVEL) : 0);
+		context.waitTicks(25);
+		boolean trailGone = world.getServer().computeOnServer(server -> !server.overworld().getBlockState(head).is(Blocks.LIGHT));
+		check(trail > 0 && trail < 14 && trailGone, "trail: the left spot fades (" + trail + " after 10 ticks), gone after 1.75 s (" + trailGone + ")");
+
 		world.getServer().runOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).clearContent());
-		context.waitTicks(6);
+		context.waitTicks(40); // fades out (0.5 s), the trail dies out (1 s)
 		long left = world.getServer().computeOnServer(server -> java.util.stream.StreamSupport.stream(
 				BlockPos.betweenClosed(new BlockPos(2096, Y - 1, 2096), new BlockPos(2104, Y + 4, 2104)).spliterator(), false)
 				.filter(pos -> server.overworld().getBlockState(pos).is(Blocks.LIGHT)).count());

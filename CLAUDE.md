@@ -55,7 +55,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.6.2** (bez balíka): výkon – Masoni rozhodení v čase, prilba posiela menej. **v1.6.1**: Lantern charm, bar Cloud Boots 0,45 s. **v1.6.0** (balík): Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+- **v1.6.3** (bez balíka): Lantern charm plynulo (fade + stopa). **v1.6.2**: výkon – Masoni rozhodení v čase, prilba posiela menej. **v1.6.1**: Lantern charm, bar Cloud Boots 0,45 s. **v1.6.0** (balík): Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
@@ -250,6 +250,16 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.6.3 (2026-11-27) – plynulé svetlo Lantern charm, balík nerobený
+- Lonzi: „nech to nebliká drasticky, ease-in/ease-out, pri presune nech zanecháva trail, a optimalizovať“. `LanternLight` prepísaný:
+  nasadenie/zloženie = fade 10 tickov (0,5 s) po smoothstep krivke; opustené miesto (hlava aj pohľad s Claw) dohasína 20 tickov (1 s),
+  tiež smoothstep → stopa za hráčom, pred ním žiadna tmavá diera. Úrovne iba `STEPS` {0,2,5,8,11,14} (menej prepočtov svetla),
+  blok sa mení iba pri zmene úrovne, prekryté miesta = najsilnejšie. Po zložení náramku svetlo dohasne na mieste, kde bolo.
+- Úplne plynulé (po snímkach) to s blokmi nejde – svetlo má 16 úrovní a každá zmena = prepočet + prekreslenie kúska sveta.
+  Skutočne plynulé by chcelo klientske dynamické svetlo (ako mód LambDynamicLights) – veľký zásah do vykresľovania, nerobené.
+- Výkon (`-Ptests=perf`, 15 s behu): server 0,92 ms priemer s aj bez šperku, FPS rovnaké; 485 zmien svetla (~32/s, starý spôsob ~170).
+  `LanternLight.changes` = počítadlo pre test. Test `lanternCharm`: rozžiarenie (5 po 5 tickoch), stopa (8 po 10 tickoch, potom preč).
+
 ## v1.6.2 (2026-11-27) – výkon, balík nerobený
 - **Výkonový test** `PerformanceTest` (iba na požiadanie: `gradlew runClientGameTest -Ptests=perf`, ~4 min, nikdy v celom behu – `TestFilter.asked`).
   Meria čas serverového ticku (priemer a najhorší z 3×100 tickov, hra má 50 ms) pri: nič, 8 Masonov, beh s Lantern charm, 20 Wispov,
@@ -274,7 +284,7 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
   mriežky, aby obrázok v knihe ukázal Lonziho rozloženie (`tide_ring_charm_lantern.json`).
   Kamienok = nový žltý „gem“ (Lonzi: taký ešte nemáme) – skrytý item `lantern_gem` (žiadny recept, nie je v creative) iba na vykreslenie na ruke;
   textúra = vanilla diamant prefarbený na žltú, `python3 tools/texgen/gen_lantern_charm.py` (aj ikona náramku, modely, prípad v `items/tide_ring.json`).
-- **Svetlo** (`accessory/LanternLight`): hra nemá pohyblivé svetlo → neviditeľný vanilla blok `light` (úroveň 14 ako fakľa) vo vzduchu pri hlave
+- **Svetlo** (`accessory/LanternLight`, od v1.6.3 s fade a stopou – viď v1.6.3): neviditeľný vanilla blok `light` (úroveň 14 ako fakľa) vo vzduchu pri hlave
   (ak je hlava v bloku, pri nohách), každé 2 ticky sa presúva. S Claw / Double Claw v ruke alebo off-hande aj na stene/zemi tam, kam sa hráč
   pozerá (`pick` na dosah hráča, pozícia pred zasiahnutou stenou) – „akoby tam bola položená fakľa“. Kladie sa iba do vzduchu, maže iba
   vlastné (cudzie `light` bloky nechá), bez susedných updatov (observery nereagujú). Zmizne po zložení náramku, odhlásení, zastavení servera.

@@ -91,7 +91,9 @@ public class PerformanceTest implements FabricClientGameTest {
 			lantern.set(ModDataComponents.RING_CHARM, "lantern");
 			AccessoryContainer.of(player(server)).setItem(AccessoryContainer.RING, lantern);
 		});
+		long before = sk.kormos.wardenway.accessory.LanternLight.changes;
 		measure(context, world, "running with the Lantern charm", run);
+		System.out.printf("[wardenheart-perf] Lantern charm: %d light block changes in 15 s of running%n", sk.kormos.wardenway.accessory.LanternLight.changes - before);
 		world.getServer().runOnServer(server -> AccessoryContainer.of(player(server)).clearContent());
 		cmd(world, "tp @a 0.5 -60 0.5");
 		context.waitTicks(20);
@@ -168,7 +170,8 @@ public class PerformanceTest implements FabricClientGameTest {
 			avgSum += Arrays.stream(times).average().orElse(0) / 1e6;
 			worst = Math.max(worst, Arrays.stream(times).max().orElse(0) / 1e6);
 		}
-		System.out.printf("[wardenheart-perf] %s: avg %.2f ms, worst %.2f ms%n", name, avgSum / WINDOWS, worst);
+		int fps = context.computeOnClient(mc -> mc.getFps());
+		System.out.printf("[wardenheart-perf] %s: avg %.2f ms, worst %.2f ms, client %d fps%n", name, avgSum / WINDOWS, worst, fps);
 	}
 
 	private static ServerPlayer player(final MinecraftServer server) {

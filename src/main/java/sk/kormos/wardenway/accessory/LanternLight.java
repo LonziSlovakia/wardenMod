@@ -2,10 +2,9 @@ package sk.kormos.wardenway.accessory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -27,23 +26,48 @@ import net.minecraft.world.phys.HitResult;
 import sk.kormos.wardenway.item.ModItems;
 
 /**
- * Lantern charm (v1.6.1, Lonzi): the player is a walking torch. The game has no moving light, so an invisible
- * vanilla light block (level 14, like a torch) stands in the air where the player's head is and moves along.
- * With a Claw or Double Claw in either hand, a second one stands where the player looks - on the face of the
- * block, as if a torch were placed there.
+ * Lantern charm (v1.6.1, smooth since v1.6.3 - Lonzi: "nech to nebliká drasticky, ease-in ease-out, a nech to zanecháva trail"):
+ * the player is a walking torch. The game has no moving light, so invisible vanilla light blocks stand in the air:
+ *   - at the head (the feet if the head is in something), and with a Claw / Double Claw in either hand where the player looks;
+ *   - putting the bracelet on or off fades the light in or out over FADE_TICKS on an ease-in-out curve;
+ *   - a spot the light leaves keeps glowing and fades out over TRAIL_TICKS, also ease-in-out - a trail behind a running
+ *     player, and no dark gap in front of them.
+ * Light has only 16 levels and every change re-lights the area around it, so levels are rounded to STEPS (6 instead of 15)
+ * and a block is only touched when its level really changes; overlapping spots take the brightest.
  *
- * Only ever placed into air and only ever removed where we placed it (PLACED); set without neighbour updates, so
- * observers and redstone don't notice. Gone again when the bracelet comes off, on logout and when the server stops.
+ * Only ever placed into air and only ever changed or removed where we placed it (PLACED); set without neighbour updates, so
+ * observers and redstone don't notice. Gone after the fade when the bracelet comes off; at once on logout and server stop.
  */
 public final class LanternLight {
-	public static final int LEVEL = 14;
+	public static final int LEVEL = 14;                       // a torch
 	private static final int UPDATE_EVERY_TICKS = 2;
+	private static final int FADE_TICKS = 10;                 // on / off: 0.5 s
+	private static final int TRAIL_TICKS = 20;                // a left spot dies out in 1 s
+	private static final int[] STEPS = { 0, 2, 5, 8, 11, 14 }; // the levels used
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
-	private record Placed(ResourceKey<Level> dimension, Set<BlockPos> positions) {
+	// How many light blocks were set or removed - read by PerformanceTest.
+	public static long changes;
+
+	private static final class Spot {
+		private final BlockPos pos;
+		private int age;
+
+		private Spot(final BlockPos pos) {
+			this.pos = pos;
+		}
 	}
 
-	private static final Map<UUID, Placed> PLACED = new HashMap<>();
+	private static final class Glow {
+		private ResourceKey<Level> dimension;
+		private BlockPos head;
+		private BlockPos look;
+		private float on;                                  // 0 = off, 1 = fully on (before easing)
+		private final List<Spot> trail = new ArrayList<>();
+	}
+
+	private static final Map<UUID, Glow> GLOWS = new HashMap<>();
+	private static final Map<ResourceKey<Level>, Map<BlockPos, Integer>> PLACED = new HashMap<>();
 
 	private LanternLight() {
 	}
@@ -54,8 +78,14 @@ public final class LanternLight {
 				tick(server);
 			}
 		});
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> clear(server, handler.getPlayer().getUUID()));
-		ServerLifecycleEvents.SERVER_STOPPING.register(server -> new ArrayList<>(PLACED.keySet()).forEach(id -> clear(server, id)));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+			GLOWS.remove(handler.getPlayer().getUUID());
+			apply(server, wantedLevels());
+		});
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			GLOWS.clear();
+			apply(server, Map.of());
+		});
 	}
 
 	public static boolean wearsLantern(final ServerPlayer player) {
@@ -63,85 +93,158 @@ public final class LanternLight {
 		return accessories.hasRing() && RingCharm.of(accessories.getItem(AccessoryContainer.RING)) == RingCharm.LANTERN;
 	}
 
-	// First every player's old lights that are no longer wanted go away, then the wanted ones are placed -
-	// so two players near each other never remove each other's light for good.
 	private static void tick(final MinecraftServer server) {
-		Map<UUID, Placed> before = new HashMap<>(PLACED);
-		Map<UUID, Placed> wanted = new HashMap<>();
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-			if (wearsLantern(player) && !player.isSpectator()) {
-				wanted.put(player.getUUID(), new Placed(player.level().dimension(), new HashSet<>(wantedPositions(player))));
+			boolean wearing = wearsLantern(player) && !player.isSpectator();
+			Glow glow = GLOWS.get(player.getUUID());
+			if (glow == null && !wearing) {
+				continue;
 			}
+			if (glow == null) {
+				glow = new Glow();
+				GLOWS.put(player.getUUID(), glow);
+			}
+			follow(glow, player, wearing);
 		}
-		for (Map.Entry<UUID, Placed> old : new ArrayList<>(PLACED.entrySet())) {
-			Placed now = wanted.get(old.getKey());
-			for (BlockPos pos : old.getValue().positions()) {
-				if (now == null || now.dimension() != old.getValue().dimension() || !now.positions().contains(pos)) {
-					removeLight(server.getLevel(old.getValue().dimension()), pos);
-				}
-			}
-			PLACED.remove(old.getKey());
+		GLOWS.values().removeIf(glow -> glow.on <= 0 && glow.trail.isEmpty());
+		apply(server, wantedLevels());
+	}
+
+	// Moves one player's glow along: the fade, a new head / look spot (the old one joins the trail), the trail ages.
+	private static void follow(final Glow glow, final ServerPlayer player, final boolean wearing) {
+		if (glow.dimension != player.level().dimension()) { // through a portal: start over there, the old lights just go
+			glow.dimension = player.level().dimension();
+			glow.head = null;
+			glow.look = null;
+			glow.trail.clear();
 		}
-		for (Map.Entry<UUID, Placed> entry : wanted.entrySet()) {
-			ServerLevel level = server.getLevel(entry.getValue().dimension());
-			Placed old = before.get(entry.getKey());
-			Set<BlockPos> ours = old != null && old.dimension() == entry.getValue().dimension() ? old.positions() : Set.of();
-			Set<BlockPos> lit = new HashSet<>();
-			for (BlockPos pos : entry.getValue().positions()) {
-				if (placeLight(level, pos, ours.contains(pos))) {
-					lit.add(pos);
-				}
+		float step = (float) UPDATE_EVERY_TICKS / FADE_TICKS;
+		glow.on = wearing ? Math.min(1, glow.on + step) : Math.max(0, glow.on - step);
+		if (wearing) { // taken off: the light stays where it was and fades there
+			glow.head = moveTo(glow, glow.head, headPos(player));
+			glow.look = moveTo(glow, glow.look, holdsClaw(player) ? lookPos(player) : null);
+		}
+		for (Iterator<Spot> it = glow.trail.iterator(); it.hasNext();) {
+			Spot spot = it.next();
+			spot.age += UPDATE_EVERY_TICKS;
+			if (spot.age >= TRAIL_TICKS) {
+				it.remove();
 			}
-			PLACED.put(entry.getKey(), new Placed(entry.getValue().dimension(), lit));
 		}
 	}
 
-	// The head's block (the feet's if the head is in something), and with a Claw in hand the spot looked at.
-	private static List<BlockPos> wantedPositions(final ServerPlayer player) {
-		List<BlockPos> positions = new ArrayList<>();
-		BlockPos head = BlockPos.containing(player.getEyePosition());
-		positions.add(canLight(player.level(), head) ? head : player.blockPosition());
-		if (holdsClaw(player)) {
-			HitResult hit = player.pick(player.blockInteractionRange(), 1.0F, false);
-			if (hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK) {
-				positions.add(block.getBlockPos().relative(block.getDirection()));
+	private static BlockPos moveTo(final Glow glow, final BlockPos from, final BlockPos to) {
+		if (from != null && !from.equals(to)) {
+			glow.trail.add(new Spot(from));
+		}
+		return to;
+	}
+
+	// The level every spot should have now, per dimension; overlapping spots take the brightest.
+	private static Map<ResourceKey<Level>, Map<BlockPos, Integer>> wantedLevels() {
+		Map<ResourceKey<Level>, Map<BlockPos, Integer>> wanted = new HashMap<>();
+		for (Glow glow : GLOWS.values()) {
+			Map<BlockPos, Integer> levels = wanted.computeIfAbsent(glow.dimension, key -> new HashMap<>());
+			float on = ease(glow.on);
+			want(levels, glow.head, on);
+			want(levels, glow.look, on);
+			for (Spot spot : glow.trail) {
+				want(levels, spot.pos, on * (1 - ease((float) spot.age / TRAIL_TICKS)));
 			}
 		}
-		return positions;
+		return wanted;
+	}
+
+	private static void want(final Map<BlockPos, Integer> levels, final BlockPos pos, final float strength) {
+		int level = step(LEVEL * strength);
+		if (pos != null && level > 0) {
+			levels.merge(pos, level, Math::max);
+		}
+	}
+
+	// Ease-in-out (smoothstep): slow at the start and the end, quick in the middle.
+	private static float ease(final float t) {
+		return t * t * (3 - 2 * t);
+	}
+
+	// The nearest of STEPS.
+	private static int step(final float level) {
+		int best = 0;
+		for (int candidate : STEPS) {
+			if (Math.abs(candidate - level) < Math.abs(best - level)) {
+				best = candidate;
+			}
+		}
+		return best;
+	}
+
+	// Makes the world match: removes what's no longer wanted, sets what's new or changed - nothing else is touched.
+	private static void apply(final MinecraftServer server, final Map<ResourceKey<Level>, Map<BlockPos, Integer>> wanted) {
+		for (Map.Entry<ResourceKey<Level>, Map<BlockPos, Integer>> entry : PLACED.entrySet()) {
+			ServerLevel level = server.getLevel(entry.getKey());
+			Map<BlockPos, Integer> want = wanted.getOrDefault(entry.getKey(), Map.of());
+			entry.getValue().entrySet().removeIf(placed -> {
+				if (!want.containsKey(placed.getKey())) {
+					setLight(level, placed.getKey(), 0);
+					return true;
+				}
+				return false;
+			});
+		}
+		for (Map.Entry<ResourceKey<Level>, Map<BlockPos, Integer>> entry : wanted.entrySet()) {
+			ServerLevel level = server.getLevel(entry.getKey());
+			Map<BlockPos, Integer> placed = PLACED.computeIfAbsent(entry.getKey(), key -> new HashMap<>());
+			for (Map.Entry<BlockPos, Integer> want : entry.getValue().entrySet()) {
+				Integer now = placed.get(want.getKey());
+				if (now == null) {
+					if (level != null && level.isLoaded(want.getKey()) && level.getBlockState(want.getKey()).isAir()) {
+						setLight(level, want.getKey(), want.getValue());
+						placed.put(want.getKey(), want.getValue());
+					}
+				} else if (now.intValue() != want.getValue()) {
+					if (level != null && level.getBlockState(want.getKey()).is(Blocks.LIGHT)) {
+						setLight(level, want.getKey(), want.getValue());
+						placed.put(want.getKey(), want.getValue());
+					} else {
+						placed.remove(want.getKey()); // someone built there: not ours anymore
+					}
+				}
+			}
+		}
+		PLACED.values().removeIf(Map::isEmpty);
+	}
+
+	// Level 0 = our light block goes away (only if it's still a light block).
+	private static void setLight(final ServerLevel level, final BlockPos pos, final int lightLevel) {
+		if (level == null || !level.isLoaded(pos)) {
+			return;
+		}
+		if (lightLevel == 0) {
+			if (level.getBlockState(pos).is(Blocks.LIGHT)) {
+				level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
+				changes++;
+			}
+		} else {
+			level.setBlock(pos, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, lightLevel), FLAGS);
+			changes++;
+		}
+	}
+
+	// The head's block, or the feet's if the head is in something that isn't air or our light.
+	private static BlockPos headPos(final ServerPlayer player) {
+		BlockPos head = BlockPos.containing(player.getEyePosition());
+		boolean free = player.level().getBlockState(head).isAir() || player.level().getBlockState(head).is(Blocks.LIGHT);
+		return free ? head : player.blockPosition();
+	}
+
+	// In front of the block the player looks at, within reach - where a torch would go.
+	private static BlockPos lookPos(final ServerPlayer player) {
+		HitResult hit = player.pick(player.blockInteractionRange(), 1.0F, false);
+		return hit instanceof BlockHitResult block && hit.getType() == HitResult.Type.BLOCK ? block.getBlockPos().relative(block.getDirection()) : null;
 	}
 
 	private static boolean holdsClaw(final ServerPlayer player) {
 		return player.getMainHandItem().is(ModItems.CLAW) || player.getMainHandItem().is(ModItems.DOUBLE_CLAW)
 				|| player.getOffhandItem().is(ModItems.CLAW) || player.getOffhandItem().is(ModItems.DOUBLE_CLAW);
-	}
-
-	// Air, or a light block that is ours already.
-	private static boolean canLight(final Level level, final BlockPos pos) {
-		return level.getBlockState(pos).isAir() || level.getBlockState(pos).is(Blocks.LIGHT);
-	}
-
-	// True = the light there is ours now. A light block someone else placed is left alone and never becomes ours.
-	private static boolean placeLight(final ServerLevel level, final BlockPos pos, final boolean oursAlready) {
-		if (level == null || !level.isLoaded(pos)) {
-			return false;
-		}
-		if (level.getBlockState(pos).isAir()) {
-			level.setBlock(pos, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, LEVEL), FLAGS);
-			return true;
-		}
-		return oursAlready && level.getBlockState(pos).is(Blocks.LIGHT);
-	}
-
-	private static void removeLight(final ServerLevel level, final BlockPos pos) {
-		if (level != null && level.isLoaded(pos) && level.getBlockState(pos).is(Blocks.LIGHT)) {
-			level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
-		}
-	}
-
-	private static void clear(final MinecraftServer server, final UUID id) {
-		Placed placed = PLACED.remove(id);
-		if (placed != null) {
-			placed.positions().forEach(pos -> removeLight(server.getLevel(placed.dimension()), pos));
-		}
 	}
 }
