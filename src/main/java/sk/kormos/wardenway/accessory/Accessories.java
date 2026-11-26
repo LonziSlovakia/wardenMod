@@ -37,6 +37,7 @@ public final class Accessories {
 
 	// Every tick on both sides (the client moves its own player): the ring's modifiers on or off.
 	public static void tick(final Player player) {
+		sk.kormos.wardenway.item.CloudJump.tick(player);
 		boolean ring = AccessoryContainer.of(player).hasRing();
 		toggle(player, Attributes.MOVEMENT_SPEED, SPRINT_ID, RING_SPRINT, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL, ring && player.isSprinting());
 		toggle(player, Attributes.OXYGEN_BONUS, AIR_ID, 1.0, AttributeModifier.Operation.ADD_VALUE, ring);
@@ -65,7 +66,7 @@ public final class Accessories {
 		return accessories.hasRing() && RingCharm.of(accessories.getItem(AccessoryContainer.RING)) == RingCharm.GOLD;
 	}
 
-	private static void toggle(final Player player, final Holder<Attribute> attribute, final Identifier id, final double amount,
+	public static void toggle(final Player player, final Holder<Attribute> attribute, final Identifier id, final double amount,
 			final AttributeModifier.Operation operation, final boolean on) {
 		AttributeInstance instance = player.getAttribute(attribute);
 		if (instance == null || instance.hasModifier(id) == on) {

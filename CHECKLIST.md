@@ -177,3 +177,6 @@ Sculk Sensor polož na Sculk Catalyst.
 ## v1.5.14
 - [ ] Cloud Boots: po skoku zo zeme hneď svetlomodrý bar, po druhom skoku tmavý; pri zídení z bloku sa nič neukáže.
 - [ ] Po cloud skoku z výšky dopad nezraní (v survivale).
+
+## v1.5.15
+- [ ] Cloud Boots: skok zo zeme ~3 bloky, vzdušný ~8 blokov navyše; obyčajný skok ani dopad nezraní.

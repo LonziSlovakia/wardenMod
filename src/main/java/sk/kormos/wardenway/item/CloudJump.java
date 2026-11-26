@@ -21,7 +21,12 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+
 import sk.kormos.wardenway.WardenHeart;
+import sk.kormos.wardenway.accessory.Accessories;
 
 /**
  * Cloud Boots' double jump. Movement is the client's job, so the client gives the push (client CloudJumpClient:
@@ -29,7 +34,12 @@ import sk.kormos.wardenway.WardenHeart;
  * and shows the puff of cloud and its sound to everyone.
  */
 public final class CloudJump {
-	public static final double JUMP_POWER = 1.02; // v1.4 Lonzi: 3x as high - about 6 blocks (0.55 was 2, a normal jump 1.25)
+	// v1.5.15 Lonzi: both jumps bigger. Heights from a tick-by-tick simulation (v -= 0.08, *0.98):
+	public static final double JUMP_POWER = 1.2;          // mid-air: ~8.2 blocks (was 1.02 = 6.1)
+	private static final double GROUND_JUMP_BONUS = 0.28; // jump strength 0.42 -> 0.70: ~3.1 blocks from the ground (vanilla 1.25)
+	private static final double SAFE_FALL_BONUS = 4.0;    // safe fall 3 -> 7 blocks: the big ground jump never hurts
+	private static final Identifier JUMP_ID = WardenHeart.id("cloud_boots_jump");
+	private static final Identifier SAFE_FALL_ID = WardenHeart.id("cloud_boots_safe_fall");
 	// Players who used the second jump and haven't landed yet: no fall damage from it (v1.4).
 	private static final Set<UUID> AIRBORNE = new HashSet<>();
 
@@ -44,6 +54,13 @@ public final class CloudJump {
 	}
 
 	private CloudJump() {
+	}
+
+	// Every player tick on both sides (Accessories.tick): the boots' higher ground jump while worn.
+	public static void tick(final Player player) {
+		boolean worn = player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.CLOUD_BOOTS);
+		Accessories.toggle(player, Attributes.JUMP_STRENGTH, JUMP_ID, GROUND_JUMP_BONUS, AttributeModifier.Operation.ADD_VALUE, worn);
+		Accessories.toggle(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, SAFE_FALL_BONUS, AttributeModifier.Operation.ADD_VALUE, worn);
 	}
 
 	public static boolean canDoubleJump(final Player player) {

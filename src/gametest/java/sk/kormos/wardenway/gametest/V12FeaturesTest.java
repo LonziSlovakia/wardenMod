@@ -1390,6 +1390,19 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "effect clear @a minecraft:resistance"); // v1.5.13: the landing after a cloud jump must not hurt
 		cmd(world, "effect give @a minecraft:instant_health 1 5 true");
 		context.waitTicks(5);
+		double plainGround = context.computeOnClient(mc -> mc.player.getY());
+		double[] plainPeak = { plainGround };
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTick();
+		context.getInput().releaseKey(options -> options.keyJump);
+		for (int t = 0; t < 30; t++) {
+			context.waitTick();
+			plainPeak[0] = Math.max(plainPeak[0], context.computeOnClient(mc -> mc.player.getY()));
+		}
+		float plainHealth = world.getServer().computeOnServer(server -> player(server).getHealth());
+		check(plainPeak[0] - plainGround > 2.8 && plainHealth >= 20.0F, "ground jump with Cloud Boots: " + String.format("%.2f", plainPeak[0] - plainGround) + " blocks, health " + plainHealth);
+		cmd(world, "effect give @a minecraft:instant_health 1 5 true");
+		context.waitTicks(5);
 		double ground = context.computeOnClient(mc -> mc.player.getY());
 		double[] peak = { ground };
 		context.getInput().holdKey(options -> options.keyJump);
@@ -1402,7 +1415,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		for (int t = 0; t < 2; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
 		context.getInput().releaseKey(options -> options.keyJump);
 		for (int t = 0; t < 30; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
-		check(peak[0] - ground > 3.0, "double jump from the ground: peak " + String.format("%.2f", peak[0] - ground) + " blocks");
+		check(peak[0] - ground > 9.0, "double jump from the ground: peak " + String.format("%.2f", peak[0] - ground) + " blocks");
 		context.waitTicks(20);
 		context.runOnClient(mc -> mc.gui.hud.toggle());
 		float health = world.getServer().computeOnServer(server -> player(server).getHealth());
@@ -1427,7 +1440,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			creativePeak[0] = Math.max(creativePeak[0], context.computeOnClient(mc -> mc.player.getY()));
 		}
 		boolean flying = context.computeOnClient(mc -> mc.player.getAbilities().flying);
-		check(!flying && creativePeak[0] - creativeGround > 3.0, "creative double jump: peak " + String.format("%.2f", creativePeak[0] - creativeGround) + " blocks, flying " + flying);
+		check(!flying && creativePeak[0] - creativeGround > 9.0, "creative double jump: peak " + String.format("%.2f", creativePeak[0] - creativeGround) + " blocks, flying " + flying);
 		context.waitTicks(80); // landed
 		for (int press = 0; press < 3; press++) { // three quick presses: jump, cloud jump, then creative flight as usual
 			context.getInput().holdKey(options -> options.keyJump);
