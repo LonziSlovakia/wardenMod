@@ -254,7 +254,7 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - **Cloud Boots: úplná imunita na pád** (Lonzi), ako Warden Boots: `CloudJump` `ALLOW_DAMAGE` odmietne FALL, keď má hráč obuté Cloud Boots.
   Zmazané: `AIRBORNE`, `forgiveFalls`, atribút `SAFE_FALL_DISTANCE` aj `CloudJump.tick` – už netreba.
 - Skoky ostali (Lonzi: „skok je asi fajn“): zo zeme +0.28 (`LivingEntityMixin.getJumpPower`), vzdušný 1.2.
-- **Bar**: svetlý po **6 tickoch (0,3 s)** vo vzduchu (Lonzi), tmavý hneď po použití.
+- **Bar**: svetlý po **8 tickoch (0,4 s)** vo vzduchu (Lonzi; po vydaní 1.6.0 zmenené z 0,3 s – nie je v balíku), tmavý hneď po použití.
 - Kniha BOOK_VERSION 24 (ch.5 a pro: pád nikdy nezraní).
 - Testy pred vydaním: iba zmenené sekcie (`v159`, `bookPages`) – Lonzi: „netestuj to, čo sme nemenili“. Celý beh som spustil raz:
   66 OK, potom padol `discFive` (NullPointer: jukebox v nenačítanom chunku, lebo nový `masonPlans` končí na x 1950).

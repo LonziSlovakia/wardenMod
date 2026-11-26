@@ -29,7 +29,7 @@ import sk.kormos.wardenway.item.CloudJump;
  * dark at once when the jump is used.
  */
 public final class CloudJumpClient {
-	private static final int BAR_DELAY_TICKS = 6; // 0.3 s (Lonzi, v1.6)
+	private static final int BAR_DELAY_TICKS = 8; // 0.4 s (Lonzi, after v1.6.0 - 0.3 s was a bit too quick)
 	// tools/texgen/gen_cloud_bar.py: the horse's jump bar in one color.
 	private static final Identifier BAR_READY = WardenHeart.id("hud/cloud_jump_bar_ready");
 	private static final Identifier BAR_USED = WardenHeart.id("hud/cloud_jump_bar_used");
