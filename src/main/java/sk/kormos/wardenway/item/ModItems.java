@@ -388,6 +388,8 @@ public class ModItems {
 	public static final Item PEARL = register(ModItemIds.PEARL, Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
 			.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 	public static final Item TIDE_RING = register(ModItemIds.TIDE_RING, TideBraceletItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+	// The Lantern charm's yellow stone, only drawn on the wrist (BraceletLayer) - no recipe, in no creative tab.
+	public static final Item LANTERN_GEM = register(ModItemIds.LANTERN_GEM, Item::new, new Item.Properties());
 	public static final Item PEARL_CLAM =
 			register(ModItemIds.PEARL_CLAM, properties -> new BlockItem(ModBlocks.PEARL_CLAM, properties), new Item.Properties());
 

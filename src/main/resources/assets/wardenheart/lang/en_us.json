@@ -154,5 +154,7 @@
   "entity.wardenheart.sculk_colossus.ranged_locked": "Silenced by the Colossus' shriek",
   "charm.wardenheart.netherite": "Netherite - +2 attack damage",
   "charm.wardenheart.emerald": "Emerald - a slot for a Claw",
+  "charm.wardenheart.lantern": "Lantern - you light up like a torch",
+  "item.wardenheart.lantern_gem": "Lantern Gem",
   "charm.wardenheart.rosite": "Rosite - +10 damage with a bare fist"
 }

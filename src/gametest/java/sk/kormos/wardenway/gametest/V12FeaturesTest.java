@@ -129,12 +129,13 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("v156", () -> v156(context, world));
 			part("wishWitch", () -> wishWitch(context, world));
 			part("v159", () -> v159(context, world));
+			part("lanternCharm", () -> lanternCharm(context, world));
 			part("bookPages", () -> bookPages(context));
 		}
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -1345,6 +1346,65 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 	// v1.5.6: Frozen Caches under a frozen river and buried in the ground, the emerald bracelet's Claw slot, the rosite fist,
 	// the Enchanted Golden Apple recipe.
+	// v1.6.1 Lonzi: the Lantern charm - Lonzi's recipe layout and the corners swapped, light at the head, with a Claw in
+	// hand also where the player looks, and all of it gone again when the bracelet comes off.
+	private static void lanternCharm(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "tp @a 2100.5 -60 2100.5 -90 0"); // facing +x, the wall 3.5 blocks ahead
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+		cmd(world, "fill 2104 " + Y + " 2096 2104 " + (Y + 4) + " 2104 minecraft:stone"); // after the tp: the chunk must be loaded
+
+		String[] crafted = world.getServer().computeOnServer(server -> {
+			ItemStack ring = new ItemStack(ModItems.TIDE_RING);
+			ItemStack s = new ItemStack(Items.STRING);
+			java.util.function.Function<List<ItemStack>, String> craft = grid -> server.getRecipeManager()
+					.getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), server.overworld())
+					.map(holder -> String.valueOf(holder.value().assemble(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid)).get(sk.kormos.wardenway.item.ModDataComponents.RING_CHARM)))
+					.orElse("none");
+			String lonzi = craft.apply(List.of(new ItemStack(Items.LANTERN), s, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("waxed_copper_lantern"))), s, ring, s, new ItemStack(Items.SOUL_LANTERN), s, new ItemStack(Items.CHARCOAL)));
+			String swapped = craft.apply(List.of(new ItemStack(Items.CHARCOAL), s, new ItemStack(Items.SOUL_LANTERN), s, ring, s, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("oxidized_copper_lantern"))), s, new ItemStack(Items.LANTERN)));
+			return new String[] { lonzi, swapped };
+		});
+		check(crafted[0].equals("lantern") && crafted[1].equals("lantern"), "Lantern charm: Lonzi's layout -> " + crafted[0] + ", corners swapped -> " + crafted[1]);
+
+		BlockPos head = new BlockPos(2100, Y + 1, 2100);
+		BlockPos lookedAt = new BlockPos(2103, Y + 1, 2100);
+		world.getServer().runOnServer(server -> {
+			ItemStack lantern = new ItemStack(ModItems.TIDE_RING);
+			lantern.set(sk.kormos.wardenway.item.ModDataComponents.RING_CHARM, "lantern");
+			sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).setItem(sk.kormos.wardenway.accessory.AccessoryContainer.RING, lantern);
+		});
+		context.waitTicks(6);
+		int[] light = world.getServer().computeOnServer(server -> new int[] {
+				server.overworld().getBlockState(head).is(Blocks.LIGHT) ? 1 : 0,
+				server.overworld().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, head),
+				server.overworld().getBlockState(lookedAt).is(Blocks.LIGHT) ? 1 : 0 });
+		check(light[0] == 1 && light[1] >= 13 && light[2] == 0, "lantern: light at the head (" + light[1] + "), none on the wall without a Claw");
+
+		world.getServer().runOnServer(server -> player(server).setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.CLAW)));
+		context.waitTicks(6);
+		int wall = world.getServer().computeOnServer(server -> server.overworld().getBlockState(lookedAt).is(Blocks.LIGHT)
+				? server.overworld().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, lookedAt) : -1);
+		check(wall >= 13, "with a Claw in the off-hand the spot looked at lights up like a torch (" + wall + ")");
+		cmd(world, "effect clear @a minecraft:night_vision");
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		context.waitTicks(10);
+		context.takeScreenshot("v161_lantern_charm");
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		cmd(world, "effect give @a minecraft:night_vision infinite 0 true");
+
+		world.getServer().runOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).clearContent());
+		context.waitTicks(6);
+		long left = world.getServer().computeOnServer(server -> java.util.stream.StreamSupport.stream(
+				BlockPos.betweenClosed(new BlockPos(2096, Y - 1, 2096), new BlockPos(2104, Y + 4, 2104)).spliterator(), false)
+				.filter(pos -> server.overworld().getBlockState(pos).is(Blocks.LIGHT)).count());
+		check(left == 0, "bracelet off: no light blocks left (" + left + ")");
+		cmd(world, "clear @a");
+	}
+
 	// Lonzi 2026-11-26: right-click with a bracelet puts it on like armor; the Cloud Boots' jump bar over the hotbar.
 	private static void v159(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=!player]");
@@ -2623,7 +2683,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		for (int i = 0; i < pages.size(); i++) {
 			String text = pages.get(i).getString();
 			boolean plate = text.length() == 1 && text.charAt(0) == 0xE044;
-			if (plate || text.startsWith("Ring charms\n\n") || text.startsWith("Tide Bracelet\n\n") || text.startsWith("Potion of Satiation\n\n") || text.startsWith("Echo Shard\n\n") || text.startsWith("Contents") || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
+			if (plate || text.startsWith("Lantern charm\n\n") || text.startsWith("Lantern charm\nA yellow") || text.startsWith("Ring charms\n\n") || text.startsWith("Tide Bracelet\n\n") || text.startsWith("Potion of Satiation\n\n") || text.startsWith("Echo Shard\n\n") || text.startsWith("Contents") || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
 				shots.add(i);
 			}
 		}

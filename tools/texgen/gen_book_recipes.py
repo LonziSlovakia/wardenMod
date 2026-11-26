@@ -49,6 +49,7 @@ RECIPES = [
                                            for gem, charm in (("copper_nugget", "copper"), ("iron_nugget", "iron"), ("gold_nugget", "gold"))]}),
     ("charms_2", {"type": "rows", "rows": [["wardenheart:tide_ring", "minecraft:string", f"minecraft:{gem}", f"wardenheart:tide_ring_{charm}"]
                                            for gem, charm in (("diamond", "diamond"), ("netherite_scrap", "netherite"), ("emerald", "emerald"))]}),
+    ("lantern_charm", "tide_ring_charm_lantern"),  # v1.6.1: the ingredients are listed in grid order, so the 3x3 shows Lonzi's layout
 ]
 
 SLOT = 18
@@ -324,6 +325,9 @@ def recipe_picture(recipe):
     if kind == "minecraft:smelting":
         return smelting_picture(recipe)
     result = recipe["result"]["id"]
+    charm = recipe["result"].get("components", {}).get("wardenheart:ring_charm")
+    if charm:
+        result = f"wardenheart:tide_ring_{charm}"  # the bracelet with that charm's stone, not the plain one
     if kind == "minecraft:smithing_transform":
         cells = [[ingredient(recipe["template"]), ingredient(recipe["base"]), ingredient(recipe["addition"])]]
     elif kind == "minecraft:crafting_shaped":

@@ -1,0 +1,31 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "minecraft:lantern",
+    "minecraft:string",
+    [
+      "minecraft:copper_lantern",
+      "minecraft:exposed_copper_lantern",
+      "minecraft:weathered_copper_lantern",
+      "minecraft:oxidized_copper_lantern",
+      "minecraft:waxed_copper_lantern",
+      "minecraft:waxed_exposed_copper_lantern",
+      "minecraft:waxed_weathered_copper_lantern",
+      "minecraft:waxed_oxidized_copper_lantern"
+    ],
+    "minecraft:string",
+    "wardenheart:tide_ring",
+    "minecraft:string",
+    "minecraft:soul_lantern",
+    "minecraft:string",
+    "minecraft:charcoal"
+  ],
+  "result": {
+    "id": "wardenheart:tide_ring",
+    "components": {
+      "wardenheart:ring_charm": "lantern",
+      "minecraft:rarity": "epic"
+    }
+  }
+}

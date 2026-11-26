@@ -23,7 +23,9 @@ public enum RingCharm {
 	// v1.5.6 Lonzi: a slot of its own for a Claw / Double Claw while worn (no attribute - see AccessorySlot, Accessories)
 	EMERALD("emerald", null, 0.0, AttributeModifier.Operation.ADD_VALUE),
 	// v1.5.6 Lonzi (secret, like Rosite itself): +10 damage, but only for a punch - with the main hand empty (Accessories.tick)
-	ROSITE("rosite", Attributes.ATTACK_DAMAGE, 10.0, AttributeModifier.Operation.ADD_VALUE);
+	ROSITE("rosite", Attributes.ATTACK_DAMAGE, 10.0, AttributeModifier.Operation.ADD_VALUE),
+	// v1.6.1 Lonzi: light like a walking torch, and with a Claw in hand where you look (no attribute - see LanternLight)
+	LANTERN("lantern", null, 0.0, AttributeModifier.Operation.ADD_VALUE);
 
 	public final String id;
 	public final @Nullable Holder<Attribute> attribute;

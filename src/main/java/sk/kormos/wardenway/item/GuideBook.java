@@ -60,7 +60,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 24;
+	private static final int BOOK_VERSION = 25;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -92,6 +92,7 @@ public class GuideBook {
 	private static final String ECHO_SHARD_SMELTING = "\uE016";
 	private static final String CHARMS_1 = "\uE017";
 	private static final String CHARMS_2 = "\uE018";
+	private static final String LANTERN_CHARM = "\uE019";
 	private static final String PLATE_COVER = "\uE040";
 	private static final String PLATE_CHAPTER_1 = "\uE041";
 	private static final String PLATE_CHAPTER_2 = "\uE042";
@@ -284,7 +285,7 @@ public class GuideBook {
 			text("Bookshelf\nSponge\nNetherite tools & armor, plus a plain Bow\n\nAnd a few things you make along the way become ingredients themselves - Warden Heart, Void Shard, Ancient Flint, and the Template."),
 			text("Goat Horn\nTuff\nCopper Block\nCreaking Heart\nPaper\nGolden Carrot\nCopper Axe\nDiamond Hoe\nSulfur\nNetherite Pickaxe"),
 			text("Diamonds, an Emerald\nTorchflower & its Seeds\nPitcher Plant\nRabbit's Foot\nSculk\nCopper Nugget\nSculk Catalyst\nSculk Sensor"),
-			text("Ender Pearl\nHoney Bottle\nSpore Blossom\nThick Potion\nRedstone\nGold Ingot\nFeather\nLeather Boots\nCampfires\nDried Kelp Block\nString, Nuggets"),
+			text("Ender Pearl\nHoney Bottle\nSpore Blossom\nThick Potion\nRedstone\nGold Ingot\nFeather\nLeather Boots\nCampfires\nDried Kelp Block\nString, Nuggets\nLanterns, Charcoal"),
 
 			// --- Chapter 3: non-craftable items, where they come from ---
 			plate(PLATE_CHAPTER_3),
@@ -326,6 +327,7 @@ public class GuideBook {
 			recipe("Tide Bracelet", TIDE_BRACELET, SMITHING_LINES, "Anvil: a Dried Kelp Block and a Pearl, either way round, 3 levels."),
 			recipe("Ring charms", CHARMS_1, GRID_LINES, "The bracelet + String + a Copper, Iron or Gold Nugget, any order."),
 			recipe("Ring charms", CHARMS_2, GRID_LINES, "Or a Diamond, Netherite Scrap or an Emerald. A new charm replaces the old one."),
+			recipe("Lantern charm", LANTERN_CHARM, GRID_LINES, "The bracelet, 4 String, a Lantern, Copper Lantern, Soul Lantern and Charcoal. Any order."),
 			recipe("Potion of Satiation", SATIATION, BREWING_LINES, "Brewing Stand: Thick Potion + Spore Honey = 4 minutes. Add Redstone = 20 minutes."),
 			recipe("Echo Shard", ECHO_SHARD_SMELTING, FURNACE_LINES, "Furnace: a Frozen Echo Shard melts into a plain Echo Shard."),
 
@@ -375,6 +377,7 @@ public class GuideBook {
 			text("**Accessory slots**\nNext to you in the inventory, above the off-hand: a slot for a Totem of Undying - it saves you just like one in your hand - and a slot for a bracelet."),
 			text("**Tide Bracelet**\nWear it in the bracelet slot - you see it on your wrist. Sprinting is half again as fast, on land and swimming in water; walking stays the same. Under water your air lasts twice as long."),
 			text("**Ring charms**\nCopper: mining 15 % faster.\nIron: +2 armor.\nGold: piglins take you for gold, and a little luck.\nDiamond: +2 hearts.\nNetherite Scrap: +2 attack damage."),
+			text("**Lantern charm**\nA yellow stone that makes you a walking torch: wherever you go, the light comes with you.\n\nHold a Claw in either hand and the spot you look at lights up too, as if you had put a torch there."),
 			text("**Emerald charm**\nA slot of its own for a Claw, next to the bracelet's. Take the bracelet off and the Claw falls out.\n\nCharms work only while the bracelet is in its slot. The stone shows on the bracelet."),
 			text("**Frozen Cache**\nYou can see what is frozen inside. Too hard for a pickaxe - melt it. Torches, lanterns, a campfire or a lit furnace within 3 blocks, or just a torch in your hand: the closer, the faster. The sun does it too, very slowly. The item slowly comes out and drops."),
 			text("Silk Touch digs the Frozen Cache out whole, with the item still inside, to melt it at home."),

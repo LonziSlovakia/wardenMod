@@ -84,6 +84,7 @@ public class WardenHeart implements ModInitializer {
 		ModEffects.initialize();
 		CloudJump.register();
 		sk.kormos.wardenway.accessory.Accessories.register();
+		sk.kormos.wardenway.accessory.LanternLight.register();
 		sk.kormos.wardenway.accessory.BraceletSync.register();
 		sk.kormos.wardenway.entity.ColossusShriek.register();
 		sk.kormos.wardenway.worldgen.ModWorldgen.initialize();

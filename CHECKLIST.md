@@ -185,3 +185,9 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Cloud Boots: žiadne zranenie z pádu z akejkoľvek výšky.
 - [ ] Bar Cloud Boots sa ukáže asi 0,3 s po odlepení zo zeme.
 - [ ] Balík `WardenHeart-v1.6` u kamaráta: jar + fabric-api do mods, hra naštartuje.
+
+## v1.6.1
+- [ ] Lantern charm: vyrob ho (náramok v strede, string do kríža, v rohoch 3 lampáše + drevené uhlie) – výsledok má žltý kamienok.
+- [ ] S náramkom v slote svieti okolo teba ako fakľa aj pri chôdzi; po zložení svetlo zmizne.
+- [ ] S Claw v ruke alebo off-hande sa rozsvieti miesto, kam sa pozeráš.
+- [ ] Kniha: obrázok receptu Lantern charm v kapitole 4 a strana v kapitole 5.

@@ -227,6 +227,15 @@
     },
     {
       "type": "bitmap",
+      "file": "wardenheart:font/recipe_lantern_charm.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue019"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "wardenheart:font/plate_cover.png",
       "height": 120,
       "ascent": 7,

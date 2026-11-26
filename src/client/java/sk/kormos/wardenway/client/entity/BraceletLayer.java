@@ -103,6 +103,7 @@ public class BraceletLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 			case "netherite" -> net.minecraft.world.item.Items.NETHERITE_SCRAP;
 			case "emerald" -> net.minecraft.world.item.Items.EMERALD;
 			case "rosite" -> sk.kormos.wardenway.item.ModItems.ROSITE;
+			case "lantern" -> sk.kormos.wardenway.item.ModItems.LANTERN_GEM;
 			default -> net.minecraft.world.item.Items.AIR;
 		});
 	}

@@ -55,7 +55,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.6.0**: Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+- **v1.6.1** (bez balíka): Lantern charm, bar Cloud Boots 0,45 s. **v1.6.0** (balík): Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
@@ -249,6 +249,22 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.6.1 (2026-11-27) – balík nerobený (balík v1.6 má ešte 1.6.0)
+- Bar Cloud Boots: **9 tickov (0,45 s)** (Lonzi: 0,3 → 0,4 → 0,45).
+- **Lantern charm** (Lonzi): recept = náramok v strede, string hore/dole/vľavo/vpravo, v rohoch lantern, copper lantern (ktorýkoľvek z 8 variantov),
+  soul lantern, charcoal „akokoľvek usporiadané“ → je to **shapeless** (prijme aj iné rozloženie tých 9 vecí). Ingrediencie v JSON sú v poradí
+  mriežky, aby obrázok v knihe ukázal Lonziho rozloženie (`tide_ring_charm_lantern.json`).
+  Kamienok = nový žltý „gem“ (Lonzi: taký ešte nemáme) – skrytý item `lantern_gem` (žiadny recept, nie je v creative) iba na vykreslenie na ruke;
+  textúra = vanilla diamant prefarbený na žltú, `python3 tools/texgen/gen_lantern_charm.py` (aj ikona náramku, modely, prípad v `items/tide_ring.json`).
+- **Svetlo** (`accessory/LanternLight`): hra nemá pohyblivé svetlo → neviditeľný vanilla blok `light` (úroveň 14 ako fakľa) vo vzduchu pri hlave
+  (ak je hlava v bloku, pri nohách), každé 2 ticky sa presúva. S Claw / Double Claw v ruke alebo off-hande aj na stene/zemi tam, kam sa hráč
+  pozerá (`pick` na dosah hráča, pozícia pred zasiahnutou stenou) – „akoby tam bola položená fakľa“. Kladie sa iba do vzduchu, maže iba
+  vlastné (cudzie `light` bloky nechá), bez susedných updatov (observery nereagujú). Zmizne po zložení náramku, odhlásení, zastavení servera.
+  Riziko: pri páde hry môže ostať neviditeľný `light` blok (dá sa zničiť s itemom Light v ruke).
+- Kniha BOOK_VERSION 25: ch.4 obrázok receptu (U+E019, výsledok = náramok so žltým kamienkom), ch.5 strana Lantern charm, ch.2 „Lanterns, Charcoal“.
+- Test `lanternCharm`: recept v Lonziho rozložení aj s prehodenými rohmi, svetlo 14 pri hlave, 14 na stene s Claw v off-hande, po zložení 0 blokov.
+  Pozor v testoch: `fill` až po `tp` + `waitForChunksRender` (inak sa v nenačítanom chunku nepostaví).
 
 ## v1.6.0 (2026-11-27) – hlavná verzia, balík `build/distributions/WardenHeart-v1.6/`
 - **Cloud Boots: úplná imunita na pád** (Lonzi), ako Warden Boots: `CloudJump` `ALLOW_DAMAGE` odmietne FALL, keď má hráč obuté Cloud Boots.

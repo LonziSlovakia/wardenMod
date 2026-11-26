@@ -52,6 +52,13 @@
           "type": "minecraft:model",
           "model": "wardenheart:item/tide_ring_rosite"
         }
+      },
+      {
+        "when": "lantern",
+        "model": {
+          "type": "minecraft:model",
+          "model": "wardenheart:item/tide_ring_lantern"
+        }
       }
     ],
     "fallback": {

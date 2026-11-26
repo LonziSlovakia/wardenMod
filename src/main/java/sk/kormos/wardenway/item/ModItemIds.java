@@ -51,6 +51,7 @@ public class ModItemIds {
 	public static final ResourceKey<Item> CLOUD_BOOTS = create("cloud_boots");
 	public static final ResourceKey<Item> PEARL = create("pearl");
 	public static final ResourceKey<Item> TIDE_RING = create("tide_ring");
+	public static final ResourceKey<Item> LANTERN_GEM = create("lantern_gem");
 	public static final ResourceKey<Item> PEARL_CLAM = create("pearl_clam");
 	public static final ResourceKey<Item> DEEP_ICE = create("deep_ice");
 	public static final ResourceKey<Item> FROZEN_CACHE = create("frozen_cache");
