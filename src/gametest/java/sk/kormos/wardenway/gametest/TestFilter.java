@@ -19,6 +19,11 @@ final class TestFilter {
 	}
 
 	// True when nothing was picked (run all) or when any of the names was picked.
+	// Only when named on purpose (-Ptests=perf): never part of a full run.
+	static boolean asked(final String name) {
+		return NAMES.contains(name.toLowerCase(Locale.ROOT));
+	}
+
 	static boolean on(final String... names) {
 		return NAMES.isEmpty() || Arrays.stream(names).anyMatch(name -> NAMES.contains(name.toLowerCase(Locale.ROOT)));
 	}

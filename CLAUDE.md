@@ -55,7 +55,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.6.1** (bez balíka): Lantern charm, bar Cloud Boots 0,45 s. **v1.6.0** (balík): Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+- **v1.6.2** (bez balíka): výkon – Masoni rozhodení v čase, prilba posiela menej. **v1.6.1**: Lantern charm, bar Cloud Boots 0,45 s. **v1.6.0** (balík): Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
@@ -249,6 +249,18 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.6.2 (2026-11-27) – výkon, balík nerobený
+- **Výkonový test** `PerformanceTest` (iba na požiadanie: `gradlew runClientGameTest -Ptests=perf`, ~4 min, nikdy v celom behu – `TestFilter.asked`).
+  Meria čas serverového ticku (priemer a najhorší z 3×100 tickov, hra má 50 ms) pri: nič, 8 Masonov, beh s Lantern charm, 20 Wispov,
+  10 Sentinelov + 20 zombíkov, 40 Frozen Caches, Warden Helmet, príchod do Netheru a Sculk Realmu. Výstup `[wardenheart-perf]` v logu.
+- Výsledky (2026-11-27): všetko ~1 ms priemer. **Problém bol iba Mason**: jedno hľadanie stromov 4,4 ms, ale Masoni načítaní naraz hľadali
+  v tom istom ticku → 8 Masonov = najhorší tick 47–58 ms (seknutie). Oprava: náhodný začiatok `choreDelay`/`treeChoreRound` v konštruktore
+  → 29 ms. Ďalej by pomohlo rozložiť jedno hľadanie stromov na viac tickov (zatiaľ netreba).
+- **Príchod do dimenzie** zamrzne aj vo vanille: Nether prvý raz 2,6 s / nové miesto 0,36 s, Sculk Realm 1,1 s / 0,19 s → Realm je lacnejší, nie chyba.
+- **Warden Helmet**: efekty sa pridávali každý tick (= správa klientovi 2× za tick). Teraz iba keď ostáva ≤ 210 tickov (`REFRESH_BELOW`),
+  stále nad 200, kde nočné videnie bliká. Čas ticku sa nezmenil, šetrí sieť (LAN).
+- Neotestované: FPS klienta (vykresľovanie), iba server.
 
 ## Po v1.6.1 (2026-11-27, verzia nezvýšená – iba 1 zmena)
 - **Frozen Cache roztopí aj horiaci hráč** (`FrozenCacheBlockEntity.heatAround`: `player.isOnFire()` ako hráč s fakľou). V creative hráč nehorí.

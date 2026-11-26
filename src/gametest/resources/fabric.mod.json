@@ -8,7 +8,8 @@
     "fabric-client-gametest": [
       "sk.kormos.wardenway.gametest.VisualShowcaseTest",
       "sk.kormos.wardenway.gametest.SculkRealmTest",
-      "sk.kormos.wardenway.gametest.V12FeaturesTest"
+      "sk.kormos.wardenway.gametest.V12FeaturesTest",
+      "sk.kormos.wardenway.gametest.PerformanceTest"
     ]
   },
   "depends": {

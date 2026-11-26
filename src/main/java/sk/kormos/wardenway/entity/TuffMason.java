@@ -178,6 +178,10 @@ public class TuffMason extends PathfinderMob {
 	public TuffMason(final EntityType<? extends TuffMason> type, final Level level) {
 		super(type, level);
 		this.setPersistenceRequired();
+		// Performance (2026-11-27): Masons loaded together used to scan for trees in the same tick (8 at once = a 50 ms stutter).
+		// A random start spreads their chore scans over the whole cycle.
+		this.choreDelay = 1 + this.getRandom().nextInt(CHORE_POLLS);
+		this.treeChoreRound = this.getRandom().nextInt(TREE_CHORE_ROUNDS);
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
