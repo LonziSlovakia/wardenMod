@@ -44,6 +44,11 @@ RECIPES = [
     ("satiation", {"type": "brewing", "steps": [("potion#385DC6", "wardenheart:spore_honey", "potion#F2B230"),
                                                 ("potion#F2B230", "minecraft:redstone", "potion#F2B230")]}),
     ("echo_shard_smelting", "echo_shard_from_frozen"),
+    # Bracelet charms: one crafting row each, the charmed bracelet as the result (Rosite is secret - not here).
+    ("charms_1", {"type": "rows", "rows": [["wardenheart:tide_ring", "minecraft:string", f"minecraft:{gem}", f"wardenheart:tide_ring_{charm}"]
+                                           for gem, charm in (("copper_nugget", "copper"), ("iron_nugget", "iron"), ("gold_nugget", "gold"))]}),
+    ("charms_2", {"type": "rows", "rows": [["wardenheart:tide_ring", "minecraft:string", f"minecraft:{gem}", f"wardenheart:tide_ring_{charm}"]
+                                           for gem, charm in (("diamond", "diamond"), ("netherite_scrap", "netherite"), ("emerald", "emerald"))]}),
 ]
 
 SLOT = 18
@@ -234,15 +239,16 @@ def draw_count(img, x, y, count):
                 put(img, x + 12 + i, y + 10 + j, (255, 255, 255, 255))
 
 
-PLUS_W = 9
+PLUS_W = 10
 
 
-# The "+" between the two anvil slots.
+# The "+" between two slots: bars 2 px thick, all four arms 4 px long (an even size, so it has a true center).
 def draw_plus(img, x, y):
+    half = PLUS_W // 2
     for k in range(PLUS_W):
         for t in (-1, 0):
             put(img, x + k, y + t, ARROW)
-            put(img, x + PLUS_W // 2 + t + 1, y - PLUS_W // 2 + k, ARROW)
+            put(img, x + half + t, y - half + k, ARROW)
 
 
 # One row: [a] + [b] -> [result], the anvil's layout (also each step of the brewing picture).
@@ -274,6 +280,18 @@ def brewing_picture(recipe):
     return img
 
 
+# Crafting rows without a grid around them: [a][b][c] -> [result], one row per recipe.
+def rows_picture(recipe):
+    rows = recipe["rows"]
+    img = new_image(3 * SLOT + 4 + ARROW_W + 4 + SLOT, len(rows) * SLOT)
+    for r, (a, b, c, result) in enumerate(rows):
+        for i, item in enumerate((a, b, c)):
+            draw_slot(img, i * SLOT, r * SLOT, item)
+        draw_arrow(img, 3 * SLOT + 4, r * SLOT + SLOT // 2)
+        draw_slot(img, 3 * SLOT + 4 + ARROW_W + 4, r * SLOT, result)
+    return img
+
+
 # Furnace: the item, the furnace's flame under it, arrow, result.
 def smelting_picture(recipe):
     flame = load_texture("minecraft:gui/sprites/container/furnace/lit_progress")
@@ -301,6 +319,8 @@ def recipe_picture(recipe):
         return anvil_picture(recipe)
     if kind == "brewing":
         return brewing_picture(recipe)
+    if kind == "rows":
+        return rows_picture(recipe)
     if kind == "minecraft:smelting":
         return smelting_picture(recipe)
     result = recipe["result"]["id"]

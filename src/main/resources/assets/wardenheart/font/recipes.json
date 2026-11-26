@@ -209,6 +209,24 @@
     },
     {
       "type": "bitmap",
+      "file": "wardenheart:font/recipe_charms_1.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue017"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_charms_2.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue018"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "wardenheart:font/plate_cover.png",
       "height": 120,
       "ascent": 7,

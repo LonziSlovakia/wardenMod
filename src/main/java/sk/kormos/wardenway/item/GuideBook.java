@@ -60,7 +60,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 21;
+	private static final int BOOK_VERSION = 22;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -90,6 +90,8 @@ public class GuideBook {
 	private static final String TIDE_BRACELET = "\uE014";
 	private static final String SATIATION = "\uE015";
 	private static final String ECHO_SHARD_SMELTING = "\uE016";
+	private static final String CHARMS_1 = "\uE017";
+	private static final String CHARMS_2 = "\uE018";
 	private static final String PLATE_COVER = "\uE040";
 	private static final String PLATE_CHAPTER_1 = "\uE041";
 	private static final String PLATE_CHAPTER_2 = "\uE042";
@@ -322,7 +324,8 @@ public class GuideBook {
 			recipe("Spore Honey", SPORE_HONEY, GRID_LINES, "Honey Bottle + Spore Blossom"),
 			recipe("Cloud Boots", CLOUD_BOOTS, GRID_LINES, "Frozen Echo Shard, Gold Ingot, Feather, Leather Boots"),
 			recipe("Tide Bracelet", TIDE_BRACELET, SMITHING_LINES, "Anvil: a Dried Kelp Block and a Pearl, either way round, 3 levels."),
-			text("**Ring charms**\nCrafting table: the bracelet + String + a Copper, Iron or Gold Nugget, a Diamond, Netherite Scrap or an Emerald. A new charm replaces the old one."),
+			recipe("Ring charms", CHARMS_1, GRID_LINES, "The bracelet + String + a Copper, Iron or Gold Nugget, any order."),
+			recipe("Ring charms", CHARMS_2, GRID_LINES, "Or a Diamond, Netherite Scrap or an Emerald. A new charm replaces the old one."),
 			recipe("Potion of Satiation", SATIATION, BREWING_LINES, "Brewing Stand: Thick Potion + Spore Honey = 4 minutes. Add Redstone = 20 minutes."),
 			recipe("Echo Shard", ECHO_SHARD_SMELTING, FURNACE_LINES, "Furnace: a Frozen Echo Shard melts into a plain Echo Shard."),
 

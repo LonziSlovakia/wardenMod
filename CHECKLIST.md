@@ -164,3 +164,8 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Cloud Boots: vo vzduchu je nad hotbarom svetlomodrý bar, po druhom skoku tmavý, po dopade znova XP bar.
 - [ ] Kniha, kapitola 4: obrázky receptu náramku (kovadlina), Potion of Satiation (brewing) a Echo Shard (pec).
 - [ ] Pravý klik s náramkom ho nasadí; s iným náramkom v ruke sa vymenia.
+
+## v1.5.11
+- [ ] Kniha, kapitola 4: dve strany Ring charms s obrázkami; plusy pri brewing a kovadline sú súmerné.
+- [ ] Cloud Boots: pri behaní a skoku o blok sa bar neukáže; ukáže sa až po chvíli vo vzduchu alebo hneď po druhom skoku.
+- [ ] Cloud Boots v survivale: skok zo zeme + druhý skok vo vzduchu (v creative dvojité stlačenie zapne lietanie).

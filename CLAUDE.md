@@ -54,7 +54,8 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.5.10** (2026-11-26, bez balíka): v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom. Sekcie nižšie.
+- **v1.5.11** (2026-11-26, bez balíka): v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+  v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s vo vzduchu. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
 - **Zdrojáky Minecraftu 26.2** (overiť API pred písaním mixinu): `.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.2/*-sources.jar`
@@ -247,6 +248,13 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.5.11 (2026-11-26) – balík nerobený
+- Kapitola 4: šperky náramku ako obrázky (2 strany po 3 riadkoch [náramok][string][šperk] → náramok so šperkom, `type: rows`, U+E017–E018). BOOK_VERSION 22.
+- Plus medzi slotmi (kovadlina, brewing): 10 px, ramená po 4 px – predtým 9 px a o pol pixla mimo stredu (Lonzi: „nie sú rovnomerné“).
+- Bar Cloud Boots až po **25 tickoch (1,25 s)** vo vzduchu, alebo hneď po použití skoku (Lonzi: aby neblikal pri behaní a skákaní o blok).
+- Lonzi hlásil „double jump zo zeme nejde, z útesu ide“: test (`v159`, skok zo zeme → pustiť → skok) dá 6,55 bloku = funguje.
+  Príčina: jeho svet je **creative** – dve rýchle stlačenia skoku tam vanilla zapne lietanie. V survivale to ide. Nič nemenené (opýtané, či to riešiť).
 
 ## v1.5.10 (2026-11-26) – balík nerobený
 - **Cloud Boots bar** (`CloudJumpClient`, Lonzi): vo vzduchu s Cloud Boots je namiesto XP baru (a čísla levelu) bar skoku – svetlomodrý = skok

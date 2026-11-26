@@ -1370,8 +1370,10 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// Cloud Boots: in the air the XP bar is the jump's bar - light blue ready, dark once used.
 		cmd(world, "item replace entity @a armor.feet with wardenheart:cloud_boots");
 		context.runOnClient(mc -> mc.gui.hud.toggle());
-		cmd(world, "tp @a 2000.5 -40 2000.5 0 10");
-		context.waitTicks(3);
+		cmd(world, "tp @a 2000.5 -10 2000.5 0 10");
+		context.waitTicks(5);
+		context.takeScreenshot("v159_cloud_bar_early"); // short time in the air: still the XP bar (no flashing while running)
+		context.waitTicks(25);
 		context.takeScreenshot("v159_cloud_bar_ready");
 		context.getInput().holdKey(options -> options.keyJump); // a fresh press seen by the client tick
 		context.waitTicks(2);
@@ -1381,6 +1383,21 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.waitTicks(80);
 		context.takeScreenshot("v159_cloud_bar_landed");
 		context.runOnClient(mc -> mc.gui.hud.toggle());
+
+		// Jump from the ground, release, press again in the air: the second jump must lift well above a normal jump (~1.25).
+		cmd(world, "tp @a 2000.5 -60 2000.5 0 10");
+		context.waitTicks(20);
+		double ground = context.computeOnClient(mc -> mc.player.getY());
+		double[] peak = { ground };
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int t = 0; t < 2; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
+		context.getInput().releaseKey(options -> options.keyJump);
+		for (int t = 0; t < 3; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
+		context.getInput().holdKey(options -> options.keyJump);
+		for (int t = 0; t < 2; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
+		context.getInput().releaseKey(options -> options.keyJump);
+		for (int t = 0; t < 30; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
+		check(peak[0] - ground > 3.0, "double jump from the ground: peak " + String.format("%.2f", peak[0] - ground) + " blocks");
 		cmd(world, "clear @a");
 	}
 
@@ -2530,7 +2547,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		for (int i = 0; i < pages.size(); i++) {
 			String text = pages.get(i).getString();
 			boolean plate = text.length() == 1 && text.charAt(0) == 0xE044;
-			if (plate || text.startsWith("Tide Bracelet\n\n") || text.startsWith("Potion of Satiation\n\n") || text.startsWith("Echo Shard\n\n") || text.startsWith("Contents") || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
+			if (plate || text.startsWith("Ring charms\n\n") || text.startsWith("Tide Bracelet\n\n") || text.startsWith("Potion of Satiation\n\n") || text.startsWith("Echo Shard\n\n") || text.startsWith("Contents") || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
 				shots.add(i);
 			}
 		}
