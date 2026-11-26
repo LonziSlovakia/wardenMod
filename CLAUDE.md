@@ -55,7 +55,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.5.12** (2026-11-26, bez balíka): v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+- **v1.5.13** (2026-11-26, bez balíka): v1.5.13 = dvojitý skok Cloud Boots prepísaný od základu. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
@@ -250,13 +250,21 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.13 (2026-11-26) – balík nerobený
+- **Dvojitý skok Cloud Boots prepísaný** (Lonzi: „nikdy mi nefungoval“, hoci testy prechádzali): starý `ClientTickEvents.END_CLIENT_TICK`
+  + `keyJump.isDown()` zmazané. Teraz `client/mixin/LocalPlayerCloudJumpMixin` číta skok okolo `input.tick()` v `LocalPlayer.aiStep`
+  presne ako vanilla (držaný teraz, nie minulý tick = nové stlačenie) a volá `CloudJumpClient.onInput`. Skok, ktorý je cloud skokom,
+  vynuluje creative časovač dvojťuku (`PlayerJumpAccessor`) → nezapne lietanie; tretie rýchle stlačenie lietanie zapne (otestované).
+  Serverová časť (`item/CloudJump`: odpustenie pádu, obláčik, zvuk) ostala.
+- Test `v159`: survival 7,38 bloku, creative 7,30 bloku bez lietania, trojťuk v creative = lieta.
+- Ak by Lonzimu stále nešlo: v hre zistiť, či má obuté naše Cloud Boots a či vidí svetlomodrý bar pri dlhom páde (= skok pripravený).
+
 ## v1.5.12 (2026-11-26) – balík nerobený
 - **Bar Cloud Boots ako konský jump bar** (Lonzi), jednofarebný: textúry `gui/sprites/hud/cloud_jump_bar_ready|used.png` generuje
   `python3 tools/texgen/gen_cloud_bar.py` z vanilla `jump_bar_progress` (svetlomodrá) a `jump_bar_background` (tmavá) – meň skript, nie PNG.
 - **Dvojitý skok v creative**: Lonzi testuje v creative a tam druhé stlačenie zaplo lietanie (preto „nejde“ a bar nikdy nebol svetlomodrý –
   bežný skok je vo vzduchu ~0,6 s, menej než oneskorenie baru 1,25 s). `LocalPlayerCloudJumpMixin` + `PlayerJumpAccessor`: kým je skok
-  pripravený (a 1 tick po ňom), vynuluje vanilla `jumpTriggerTime` → stlačenie = cloud skok, nie lietanie. Tretie rýchle stlačenie má lietanie
-  zapnúť ako vždy – to **nie je otestované** (test som nedokončil, Lonzi prerušil).
+  pripravený, vynuluje vanilla `jumpTriggerTime` (v1.5.13 nahradené, viď vyššie).
 - Test `v159`: aj skok zo zeme v creative (6,55 bloku, nelieta).
 
 ## v1.5.11 (2026-11-26) – balík nerobený
