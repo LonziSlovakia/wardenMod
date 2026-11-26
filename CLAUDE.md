@@ -55,7 +55,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.5.13** (2026-11-26, bez balíka): v1.5.13 = dvojitý skok Cloud Boots prepísaný od základu. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+- **v1.5.14** (2026-11-26, bez balíka): v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
@@ -249,6 +249,13 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.5.14 (2026-11-26) – balík nerobený
+- Lonzi po v1.5.13: vzdušný skok ide, ale bar nesvieti a pád zraňuje.
+- **Pád**: nulovanie pádu raz za tick nestačilo (v ticku dopadu sa nazbiera viac blokov). `CloudJump`: `ALLOW_DAMAGE` odmietne FALL,
+  kým je hráč v `AIRBORNE` (od cloud skoku po koniec ticku dopadu) – rovnaký hák ako imunita Warden Boots. Mimo cloud skoku pád zraňuje normálne.
+- **Bar**: po skoku zo zeme (`jumpedOff` = pri odlepení držal skok) svieti hneď svetlomodro; pri obyčajnom páde až po 1,25 s; po použití tmavý.
+- Test `v159`: screenshot baru po skoku zo zeme, dopad bez Resistance = 20 HP.
 
 ## v1.5.13 (2026-11-26) – balík nerobený
 - **Dvojitý skok Cloud Boots prepísaný** (Lonzi: „nikdy mi nefungoval“, hoci testy prechádzali): starý `ClientTickEvents.END_CLIENT_TICK`

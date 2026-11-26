@@ -3,6 +3,7 @@ package sk.kormos.wardenway.item;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -16,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 
@@ -53,6 +55,10 @@ public final class CloudJump {
 		PayloadTypeRegistry.serverboundPlay().register(Payload.TYPE, Payload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(Payload.TYPE, (payload, context) -> onJump(context.player()));
 		ServerTickEvents.END_SERVER_TICK.register(CloudJump::forgiveFalls);
+		// v1.5.13: resetting the fall each tick wasn't enough - the landing tick can still add up several blocks.
+		// Until the END_SERVER_TICK after landing removes them from AIRBORNE, fall damage is simply refused.
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
+				!(source.is(DamageTypes.FALL) && AIRBORNE.contains(entity.getUUID())));
 	}
 
 	// Until they land, the fall from a cloud jump never adds up to damage.

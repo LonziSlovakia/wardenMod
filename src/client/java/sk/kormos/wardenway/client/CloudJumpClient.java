@@ -25,7 +25,8 @@ import sk.kormos.wardenway.item.CloudJump;
  * same moment, so that press never also starts flying.
  *
  * While in the air the XP bar turns into the jump's bar, like the horse's: light blue = ready, dark = used.
- * It comes only after BAR_DELAY_TICKS in the air (no flashing while running), or at once when the jump is used.
+ * It shows at once after a jump from the ground and when the jump is used; just falling (stepping off a block,
+ * running downhill) shows it only after BAR_DELAY_TICKS, so it doesn't flash while running.
  */
 public final class CloudJumpClient {
 	private static final int BAR_DELAY_TICKS = 25; // 1.25 s (Lonzi)
@@ -38,6 +39,7 @@ public final class CloudJumpClient {
 
 	private static boolean used;
 	private static int airTicks;
+	private static boolean jumpedOff; // left the ground with the jump key held (a real jump, not a fall)
 
 	private CloudJumpClient() {
 	}
@@ -56,6 +58,7 @@ public final class CloudJumpClient {
 		if (isGrounded(player)) {
 			used = false;
 			airTicks = 0;
+			jumpedOff = player.input.keyPresses.jump();
 			return false;
 		}
 		airTicks++;
@@ -92,7 +95,7 @@ public final class CloudJumpClient {
 
 	private static boolean showBar(final LocalPlayer player) {
 		return player != null && !player.isSpectator()
-				&& ((used && !player.onGround()) || (airTicks >= BAR_DELAY_TICKS && CloudJump.canDoubleJump(player)));
+				&& ((used && !player.onGround()) || ((jumpedOff || airTicks >= BAR_DELAY_TICKS) && CloudJump.canDoubleJump(player)));
 	}
 
 	private static void drawBar(final GuiGraphicsExtractor graphics) {

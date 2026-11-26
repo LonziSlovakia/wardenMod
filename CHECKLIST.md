@@ -173,3 +173,7 @@ Sculk Sensor polož na Sculk Catalyst.
 ## v1.5.12
 - [ ] Bar Cloud Boots vyzerá ako konský jump bar: svetlomodrý pripravený, tmavý použitý.
 - [ ] Creative: skok zo zeme + druhý skok vo vzduchu = vysoký skok, nie lietanie. Tri rýchle stlačenia stále zapnú lietanie.
+
+## v1.5.14
+- [ ] Cloud Boots: po skoku zo zeme hneď svetlomodrý bar, po druhom skoku tmavý; pri zídení z bloku sa nič neukáže.
+- [ ] Po cloud skoku z výšky dopad nezraní (v survivale).

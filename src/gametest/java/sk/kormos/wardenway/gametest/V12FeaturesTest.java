@@ -1387,17 +1387,27 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// Jump from the ground, release, press again in the air: the second jump must lift well above a normal jump (~1.25).
 		cmd(world, "tp @a 2000.5 -60 2000.5 0 10");
 		context.waitTicks(20);
+		cmd(world, "effect clear @a minecraft:resistance"); // v1.5.13: the landing after a cloud jump must not hurt
+		cmd(world, "effect give @a minecraft:instant_health 1 5 true");
+		context.waitTicks(5);
 		double ground = context.computeOnClient(mc -> mc.player.getY());
 		double[] peak = { ground };
 		context.getInput().holdKey(options -> options.keyJump);
 		for (int t = 0; t < 2; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
 		context.getInput().releaseKey(options -> options.keyJump);
 		for (int t = 0; t < 3; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		context.takeScreenshot("v1513_bar_after_ground_jump"); // a real jump: the bar at once, light blue
 		context.getInput().holdKey(options -> options.keyJump);
 		for (int t = 0; t < 2; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
 		context.getInput().releaseKey(options -> options.keyJump);
 		for (int t = 0; t < 30; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
 		check(peak[0] - ground > 3.0, "double jump from the ground: peak " + String.format("%.2f", peak[0] - ground) + " blocks");
+		context.waitTicks(20);
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		float health = world.getServer().computeOnServer(server -> player(server).getHealth());
+		check(health >= 20.0F, "landing after the cloud jump didn't hurt (health " + health + ")");
+		cmd(world, "effect give @a minecraft:resistance infinite 5 true");
 
 		// Creative (Lonzi's world): a quick second press in the air is the cloud jump, not "start flying".
 		cmd(world, "gamemode creative @a");
