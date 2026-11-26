@@ -169,3 +169,7 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Kniha, kapitola 4: dve strany Ring charms s obrázkami; plusy pri brewing a kovadline sú súmerné.
 - [ ] Cloud Boots: pri behaní a skoku o blok sa bar neukáže; ukáže sa až po chvíli vo vzduchu alebo hneď po druhom skoku.
 - [ ] Cloud Boots v survivale: skok zo zeme + druhý skok vo vzduchu (v creative dvojité stlačenie zapne lietanie).
+
+## v1.5.12
+- [ ] Bar Cloud Boots vyzerá ako konský jump bar: svetlomodrý pripravený, tmavý použitý.
+- [ ] Creative: skok zo zeme + druhý skok vo vzduchu = vysoký skok, nie lietanie. Tri rýchle stlačenia stále zapnú lietanie.

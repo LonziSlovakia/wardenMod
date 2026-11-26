@@ -50,12 +50,12 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 
 ## AKTUÁLNY STAV (2026-11-13) – začni tu
 - Verzia **1.5.8 = finálna 1.5** (commit `e047597`), ďalšia bude **1.6** (Lonzi povie čo). Balík: `build/distributions/WardenHeart-v1.5/`.
-- Git: `main` = v1.0, branch `v1.1` = Sculk Realm, branch **`v1.2`** = všetko od v1.2 po v1.5.8 (commity `v1.5.0` … `v1.5.8`), **nepushnuté**.
+- Git: **pracuje sa na `main`** (2026-11-26 Lonzi: v1.2 fast-forward mergnutá do main, obsahuje všetko po v1.5.12). Staré vetvy `v1.1`, `v1.2` ostali, sú v main. **Nepushnuté**.
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.5.11** (2026-11-26, bez balíka): v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
-  v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s vo vzduchu. Sekcie nižšie.
+- **v1.5.12** (2026-11-26, bez balíka): v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+  v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
 - **Zdrojáky Minecraftu 26.2** (overiť API pred písaním mixinu): `.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.2/*-sources.jar`
@@ -248,6 +248,15 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.5.12 (2026-11-26) – balík nerobený
+- **Bar Cloud Boots ako konský jump bar** (Lonzi), jednofarebný: textúry `gui/sprites/hud/cloud_jump_bar_ready|used.png` generuje
+  `python3 tools/texgen/gen_cloud_bar.py` z vanilla `jump_bar_progress` (svetlomodrá) a `jump_bar_background` (tmavá) – meň skript, nie PNG.
+- **Dvojitý skok v creative**: Lonzi testuje v creative a tam druhé stlačenie zaplo lietanie (preto „nejde“ a bar nikdy nebol svetlomodrý –
+  bežný skok je vo vzduchu ~0,6 s, menej než oneskorenie baru 1,25 s). `LocalPlayerCloudJumpMixin` + `PlayerJumpAccessor`: kým je skok
+  pripravený (a 1 tick po ňom), vynuluje vanilla `jumpTriggerTime` → stlačenie = cloud skok, nie lietanie. Tretie rýchle stlačenie má lietanie
+  zapnúť ako vždy – to **nie je otestované** (test som nedokončil, Lonzi prerušil).
+- Test `v159`: aj skok zo zeme v creative (6,55 bloku, nelieta).
 
 ## v1.5.11 (2026-11-26) – balík nerobený
 - Kapitola 4: šperky náramku ako obrázky (2 strany po 3 riadkoch [náramok][string][šperk] → náramok so šperkom, `type: rows`, U+E017–E018). BOOK_VERSION 22.

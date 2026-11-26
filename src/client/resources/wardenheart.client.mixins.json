@@ -11,7 +11,9 @@
 		"ContainerScreenAccessor",
 		"InventoryScreenMixin",
 		"CreativeInventoryMixin",
-		"AvatarRendererMixin"
+		"AvatarRendererMixin",
+		"PlayerJumpAccessor",
+		"LocalPlayerCloudJumpMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

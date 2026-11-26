@@ -1398,6 +1398,37 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyJump);
 		for (int t = 0; t < 30; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
 		check(peak[0] - ground > 3.0, "double jump from the ground: peak " + String.format("%.2f", peak[0] - ground) + " blocks");
+
+		// Creative (Lonzi's world): a quick second press in the air is the cloud jump, not "start flying".
+		cmd(world, "gamemode creative @a");
+		cmd(world, "tp @a 2000.5 -60 2000.5 0 10");
+		context.waitTicks(40);
+		double creativeGround = context.computeOnClient(mc -> mc.player.getY());
+		double[] creativePeak = { creativeGround };
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(2);
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(2);
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTicks(2);
+		context.getInput().releaseKey(options -> options.keyJump);
+		for (int t = 0; t < 30; t++) {
+			context.waitTick();
+			creativePeak[0] = Math.max(creativePeak[0], context.computeOnClient(mc -> mc.player.getY()));
+		}
+		boolean flying = context.computeOnClient(mc -> mc.player.getAbilities().flying);
+		check(!flying && creativePeak[0] - creativeGround > 3.0, "creative double jump: peak " + String.format("%.2f", creativePeak[0] - creativeGround) + " blocks, flying " + flying);
+		context.waitTicks(80); // landed
+		for (int press = 0; press < 3; press++) { // three quick presses: jump, cloud jump, then creative flight as usual
+			context.getInput().holdKey(options -> options.keyJump);
+			context.waitTicks(2);
+			context.getInput().releaseKey(options -> options.keyJump);
+			context.waitTicks(2);
+		}
+		boolean flies = context.computeOnClient(mc -> mc.player.getAbilities().flying);
+		check(flies, "a third quick press still starts creative flight");
+		context.runOnClient(mc -> mc.player.getAbilities().flying = false);
+		cmd(world, "gamemode survival @a");
 		cmd(world, "clear @a");
 	}
 
