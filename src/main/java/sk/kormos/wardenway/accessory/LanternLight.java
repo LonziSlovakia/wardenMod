@@ -39,11 +39,12 @@ import sk.kormos.wardenway.item.ModItems;
  * observers and redstone don't notice. Gone after the fade when the bracelet comes off; at once on logout and server stop.
  */
 public final class LanternLight {
-	public static final int LEVEL = 14;                       // a torch
+	public static final int LEVEL = 15;                       // around the player: the brightest there is (v1.6.4 Lonzi: "trošku silnejšie")
+	private static final int LOOK_LEVEL = 14;                 // where a Claw holder looks: like a torch
 	private static final int UPDATE_EVERY_TICKS = 2;
 	private static final int FADE_TICKS = 10;                 // on / off: 0.5 s
 	private static final int TRAIL_TICKS = 20;                // a left spot dies out in 1 s
-	private static final int[] STEPS = { 0, 2, 5, 8, 11, 14 }; // the levels used
+	private static final int[] STEPS = { 0, 3, 6, 9, 12, 14, 15 }; // the levels used
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
 	// How many light blocks were set or removed - read by PerformanceTest.
@@ -146,17 +147,17 @@ public final class LanternLight {
 		for (Glow glow : GLOWS.values()) {
 			Map<BlockPos, Integer> levels = wanted.computeIfAbsent(glow.dimension, key -> new HashMap<>());
 			float on = ease(glow.on);
-			want(levels, glow.head, on);
-			want(levels, glow.look, on);
+			want(levels, glow.head, LEVEL * on);
+			want(levels, glow.look, LOOK_LEVEL * on);
 			for (Spot spot : glow.trail) {
-				want(levels, spot.pos, on * (1 - ease((float) spot.age / TRAIL_TICKS)));
+				want(levels, spot.pos, LEVEL * on * (1 - ease((float) spot.age / TRAIL_TICKS)));
 			}
 		}
 		return wanted;
 	}
 
-	private static void want(final Map<BlockPos, Integer> levels, final BlockPos pos, final float strength) {
-		int level = step(LEVEL * strength);
+	private static void want(final Map<BlockPos, Integer> levels, final BlockPos pos, final float light) {
+		int level = step(light);
 		if (pos != null && level > 0) {
 			levels.merge(pos, level, Math::max);
 		}

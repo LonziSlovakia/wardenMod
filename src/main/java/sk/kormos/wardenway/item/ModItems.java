@@ -21,6 +21,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ShearsItem;
@@ -401,69 +402,57 @@ public class ModItems {
 					.humanoidArmor(ModArmorMaterials.CLOUD, ArmorType.BOOTS)
 					.rarity(Rarity.RARE));
 
+	// v1.6.4 Lonzi: every item next to its vanilla relatives (insertAfter; if the anchor isn't there, the end of the tab).
+	// Secret things (Double Claw, Rosite and its ore, the Rosite bracelet) and the Lantern Gem stay out.
 	public static void initialize() {
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
-				.register(output -> output.accept(ModItems.WARDEN_HEART));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
-				.register(output -> output.accept(ModItems.WARDEN_UPGRADE_SMITHING_TEMPLATE));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-				.register(output -> {
-					output.accept(ModItems.WARDEN_PICKAXE);
-					output.accept(ModItems.WARDEN_AXE);
-					output.accept(ModItems.WARDEN_SHOVEL);
-					output.accept(ModItems.WARDEN_HOE);
-				});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS)
-				.register(output -> output.accept(ModItems.SCULK_COLOSSUS_SPAWN_EGG));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
-				.register(output -> {
-					output.accept(ModItems.WARDEN_SWORD);
-					output.accept(ModItems.WARDEN_SPEAR);
-					output.accept(ModItems.WARDEN_BOW);
-					output.accept(ModItems.WARDEN_HELMET);
-					output.accept(ModItems.WARDEN_CHESTPLATE);
-					output.accept(ModItems.WARDEN_LEGGINGS);
-					output.accept(ModItems.WARDEN_BOOTS);
-				});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-				.register(output -> {
-					output.accept(ModItems.ECHO_SHEARS);
-					output.accept(ModItems.CLAW);
-					output.accept(ModItems.STAFF);
-					output.accept(ModItems.BUILDER_WAND);
-					output.accept(ModItems.WARDEN_HORN);
-					output.accept(ModItems.TUFF_MASON);
-					output.accept(ModItems.MASON_PLAN);
-					output.accept(ModItems.SCULK_WISP);
-					output.accept(ModItems.SCULK_WISP_BUCKET);
-					output.accept(ModItems.ECHO_PEARL);
-				});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT)
-				.register(output -> output.accept(ModItems.CLOUD_BOOTS));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)
-				.register(output -> {
-					output.accept(ModItems.SIPHONING_TABLE);
-					output.accept(ModItems.SCULK_DIGESTER);
-				});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
-				.register(output -> {
-					output.accept(ModItems.VOID_SHARD);
-					output.accept(ModItems.ANCIENT_FLINT);
-					output.accept(ModItems.SPORE_HONEY);
-					output.accept(ModItems.FROZEN_ECHO_SHARD);
-					output.accept(ModItems.PEARL);
-				});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-				.register(output -> output.accept(ModItems.TIDE_RING));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS)
-				.register(output -> {
-					output.accept(ModItems.PEARL_CLAM);
-					output.accept(ModItems.DEEP_ICE);
-					output.accept(ModItems.FROZEN_CACHE);
-				});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-				.register(output -> output.accept(ModItems.RESONANT_IGNITER));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS)
-				.register(output -> output.accept(ModItems.WARDEN_SKULL));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
+			output.insertAfter(Items.NETHERITE_HOE, WARDEN_SHOVEL, WARDEN_PICKAXE, WARDEN_AXE, WARDEN_HOE);
+			output.insertAfter(Items.TADPOLE_BUCKET, SCULK_WISP_BUCKET);
+			output.insertAfter(Items.FLINT_AND_STEEL, RESONANT_IGNITER);
+			output.insertAfter(Items.SHEARS, ECHO_SHEARS);
+			output.insertAfter(Items.BRUSH, CLAW, STAFF, BUILDER_WAND, MASON_PLAN, TUFF_MASON, SCULK_WISP);
+			output.insertAfter(Items.ENDER_PEARL, ECHO_PEARL);
+			output.insertAfter(Items.GOAT_HORN, WARDEN_HORN);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> {
+			output.insertAfter(Items.NETHERITE_SWORD, WARDEN_SWORD);
+			output.insertAfter(Items.NETHERITE_SPEAR, WARDEN_SPEAR);
+			output.insertAfter(Items.LEATHER_BOOTS, CLOUD_BOOTS);
+			output.insertAfter(Items.NETHERITE_BOOTS, WARDEN_HELMET, WARDEN_CHESTPLATE, WARDEN_LEGGINGS, WARDEN_BOOTS);
+			output.insertAfter(Items.TOTEM_OF_UNDYING, bracelets()); // they sit next to the totem in the inventory too
+			output.insertAfter(Items.BOW, WARDEN_BOW);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
+			output.insertAfter(Items.GRINDSTONE, SIPHONING_TABLE);
+			output.insertAfter(Items.COMPOSTER, SCULK_DIGESTER);
+			output.insertAfter(Items.PIGLIN_HEAD, WARDEN_SKULL);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {
+			output.insertAfter(Items.BLUE_ICE, DEEP_ICE, FROZEN_CACHE);
+			output.insertAfter(Items.SEA_PICKLE, PEARL_CLAM);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> output.insertAfter(Items.HONEY_BOTTLE, SPORE_HONEY));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
+			output.insertAfter(Items.ECHO_SHARD, FROZEN_ECHO_SHARD, WARDEN_HEART, VOID_SHARD, ANCIENT_FLINT);
+			output.insertAfter(Items.NAUTILUS_SHELL, PEARL);
+			output.insertAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, WARDEN_UPGRADE_SMITHING_TEMPLATE);
+		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.insertAfter(Items.SALMON_SPAWN_EGG, SCULK_COLOSSUS_SPAWN_EGG));
 	}
+
+	// The plain Tide Bracelet and one with each charm, as the recipes make them (Rosite is secret - not here).
+	private static java.util.List<ItemStack> bracelets() {
+		java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
+		stacks.add(new ItemStack(TIDE_RING));
+		for (sk.kormos.wardenway.accessory.RingCharm charm : sk.kormos.wardenway.accessory.RingCharm.values()) {
+			if (charm != sk.kormos.wardenway.accessory.RingCharm.ROSITE) {
+				ItemStack charmed = new ItemStack(TIDE_RING);
+				charmed.set(ModDataComponents.RING_CHARM, charm.id);
+				charmed.set(net.minecraft.core.component.DataComponents.RARITY, Rarity.EPIC);
+				stacks.add(charmed);
+			}
+		}
+		return stacks;
+	}
+
 }

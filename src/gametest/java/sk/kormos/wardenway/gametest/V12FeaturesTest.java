@@ -1418,13 +1418,13 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5); // v1.6.3: it fades in - after a moment dimmer than a torch, then full
 		int fadingIn = world.getServer().computeOnServer(server -> server.overworld().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, head));
-		check(fadingIn > 0 && fadingIn < 14, "the light fades in, not all at once (" + fadingIn + " after 5 ticks)");
+		check(fadingIn > 0 && fadingIn < 15, "the light fades in, not all at once (" + fadingIn + " after 5 ticks)");
 		context.waitTicks(10);
 		int[] light = world.getServer().computeOnServer(server -> new int[] {
 				server.overworld().getBlockState(head).is(Blocks.LIGHT) ? 1 : 0,
 				server.overworld().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, head),
 				server.overworld().getBlockState(lookedAt).is(Blocks.LIGHT) ? 1 : 0 });
-		check(light[0] == 1 && light[1] >= 13 && light[2] == 0, "lantern: light at the head (" + light[1] + "), none on the wall without a Claw");
+		check(light[0] == 1 && light[1] == 15 && light[2] == 0, "lantern: light 15 at the head (" + light[1] + "), none on the wall without a Claw");
 
 		world.getServer().runOnServer(server -> player(server).setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.CLAW)));
 		context.waitTicks(8);
@@ -1445,7 +1445,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				? server.overworld().getBlockState(head).getValue(net.minecraft.world.level.block.LightBlock.LEVEL) : 0);
 		context.waitTicks(25);
 		boolean trailGone = world.getServer().computeOnServer(server -> !server.overworld().getBlockState(head).is(Blocks.LIGHT));
-		check(trail > 0 && trail < 14 && trailGone, "trail: the left spot fades (" + trail + " after 10 ticks), gone after 1.75 s (" + trailGone + ")");
+		check(trail > 0 && trail < 15 && trailGone, "trail: the left spot fades (" + trail + " after 10 ticks), gone after 1.75 s (" + trailGone + ")");
 
 		world.getServer().runOnServer(server -> sk.kormos.wardenway.accessory.AccessoryContainer.of(player(server)).clearContent());
 		context.waitTicks(40); // fades out (0.5 s), the trail dies out (1 s)
@@ -1453,6 +1453,40 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				BlockPos.betweenClosed(new BlockPos(2096, Y - 1, 2096), new BlockPos(2104, Y + 4, 2104)).spliterator(), false)
 				.filter(pos -> server.overworld().getBlockState(pos).is(Blocks.LIGHT)).count());
 		check(left == 0, "bracelet off: no light blocks left (" + left + ")");
+
+		// v1.6.4: the creative inventory - all 8 bracelets after the totem, items next to their vanilla relatives.
+		String tabs = context.computeOnClient(mc -> {
+			net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(mc.player.connection.enabledFeatures(), true, mc.level.registryAccess());
+			java.util.function.Function<net.minecraft.resources.ResourceKey<net.minecraft.world.item.CreativeModeTab>, List<ItemStack>> tab = key ->
+					List.copyOf(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValueOrThrow(key).getDisplayItems());
+			List<ItemStack> combat = tab.apply(net.minecraft.world.item.CreativeModeTabs.COMBAT);
+			int totem = -1;
+			for (int i = 0; i < combat.size(); i++) {
+				if (combat.get(i).is(Items.TOTEM_OF_UNDYING)) {
+					totem = i;
+				}
+			}
+			long bracelets = combat.stream().filter(stack -> stack.is(ModItems.TIDE_RING)).count();
+			boolean afterTotem = totem >= 0 && combat.get(totem + 1).is(ModItems.TIDE_RING) && combat.get(totem + 8).is(ModItems.TIDE_RING);
+			boolean noRosite = combat.stream().noneMatch(stack -> "rosite".equals(stack.get(sk.kormos.wardenway.item.ModDataComponents.RING_CHARM)));
+			List<ItemStack> tools = tab.apply(net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES);
+			int shears = -1;
+			for (int i = 0; i < tools.size(); i++) {
+				if (tools.get(i).is(Items.SHEARS)) {
+					shears = i;
+				}
+			}
+			boolean echoShears = shears >= 0 && tools.get(shears + 1).is(ModItems.ECHO_SHEARS);
+			int sword = -1;
+			for (int i = 0; i < combat.size(); i++) {
+				if (combat.get(i).is(Items.NETHERITE_SWORD)) {
+					sword = i;
+				}
+			}
+			boolean wardenSword = sword >= 0 && combat.get(sword + 1).is(ModItems.WARDEN_SWORD);
+			return bracelets + " " + afterTotem + " " + noRosite + " " + echoShears + " " + wardenSword;
+		});
+		check(tabs.equals("8 true true true true"), "creative: 8 bracelets right after the totem, no Rosite one, Echo Shears after Shears, Warden Sword after Netherite Sword (" + tabs + ")");
 		cmd(world, "clear @a");
 	}
 

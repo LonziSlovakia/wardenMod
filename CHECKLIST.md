@@ -196,3 +196,8 @@ Sculk Sensor polož na Sculk Catalyst.
 ## v1.6.3
 - [ ] Lantern charm: po nasadení sa svetlo rozžiari plynulo, po zložení plynulo zhasne.
 - [ ] Pri behu za tebou ostáva slabnúca stopa svetla, nebliká to.
+
+## v1.6.4
+- [ ] Creative, záložka Combat: za Totem of Undying je 8 náramkov (bez šperku + 7 so šperkom).
+- [ ] Itemy módu sú pri príbuzných vanilla itemoch (napr. Echo Shears za nožnicami, Deep Ice za modrým ľadom, Spore Honey za medom).
+- [ ] Lantern charm svieti o kúsok silnejšie (15).
