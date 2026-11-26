@@ -922,6 +922,12 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	// Disc 5 in a jukebox fills the slot with a bar, then pays out an Ender Pearl and Blaze Powder.
 	private static void discFive(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=item]");
+		cmd(world, "tp @a 338.5 -60 331.5 0 40"); // its own spot: the jukebox chunk must be loaded (masonPlans ends far away)
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+		cmd(world, "tp @a 338.5 -60 331.5 0 40"); // its own spot: the jukebox chunk must be loaded (masonPlans ends far away)
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
 		cmd(world, "setblock 338 " + Y + " 334 minecraft:jukebox[has_record=true]{RecordItem:{id:\"minecraft:music_disc_5\",count:1}}");
 		context.waitTicks(30);
 		int progress = world.getServer().computeOnServer(server -> DiscFiveSecret.getProgress((JukeboxBlockEntity) server.overworld().getBlockEntity(new BlockPos(338, Y, 334))));
@@ -1371,9 +1377,9 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "item replace entity @a armor.feet with wardenheart:cloud_boots");
 		context.runOnClient(mc -> mc.gui.hud.toggle());
 		cmd(world, "tp @a 2000.5 -10 2000.5 0 10");
-		context.waitTicks(5);
+		context.waitTicks(2);
 		context.takeScreenshot("v159_cloud_bar_early"); // short time in the air: still the XP bar (no flashing while running)
-		context.waitTicks(25);
+		context.waitTicks(10);
 		context.takeScreenshot("v159_cloud_bar_ready");
 		context.getInput().holdKey(options -> options.keyJump); // a fresh press seen by the client tick
 		context.waitTicks(2);
@@ -1420,6 +1426,10 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.runOnClient(mc -> mc.gui.hud.toggle());
 		float health = world.getServer().computeOnServer(server -> player(server).getHealth());
 		check(health >= 20.0F, "landing after the cloud jump didn't hurt (health " + health + ")");
+		cmd(world, "tp @a 2000.5 -30 2000.5 0 10"); // v1.6: no fall damage at all in Cloud Boots - 30 blocks
+		context.waitTicks(60);
+		float afterFall = world.getServer().computeOnServer(server -> player(server).getHealth());
+		check(afterFall >= 20.0F, "30-block fall in Cloud Boots didn't hurt (health " + afterFall + ")");
 		cmd(world, "effect give @a minecraft:resistance infinite 5 true");
 
 		// Creative (Lonzi's world): a quick second press in the air is the cloud jump, not "start flying".

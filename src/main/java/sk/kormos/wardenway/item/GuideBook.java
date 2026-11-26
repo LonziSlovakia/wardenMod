@@ -60,7 +60,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 23;
+	private static final int BOOK_VERSION = 24;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -191,7 +191,7 @@ public class GuideBook {
 				text("**Frozen Cache**\nIn creative, right-click one with any item: that item is frozen inside instead of the loot.\n\nLoot: 21 % map, 22 % gear, 12 % emeralds, 13 % gold, iron or coal, 11 % ice, 6 % lapis, 5 % diamonds, 5 % horn, 3 % Frozen Echo Shard, 2 % Heart."),
 				text("**Rosite bracelet**\nThe bracelet + String + Rosite: +10 damage, but only with a bare fist.\n\n**Frozen Caches**\nIcebergs and icy peaks, under the ice of frozen rivers, buried in cold ground or in cave walls."),
 				text("**Sentinels**\nn of them within 25 blocks: each strikes n^0.25 times less often and weaker, a crowd hits like the square root of n.\n\n**Colossus' charge**\nLeaves a furrow - only sculk and sculk veins, never the portal or the challenges."),
-				text("Cloud Boots: ground jump 0.7 (3 blocks), second jump 1.2 (8 blocks), no fall damage until you land.\n\n**Colossus**\nRarely it charges: mouth open, straight at where you stood. Afterwards it is dazed for a second."),
+				text("Cloud Boots: ground jump 0.7 (3 blocks), second jump 1.2 (8 blocks), never any fall damage.\n\n**Colossus**\nRarely it charges: mouth open, straight at where you stood. Afterwards it is dazed for a second."),
 				text("Never Nether Star, Warden Skull or Warden Heart.\n\n**Villagers**\nCartographer (novice): Mason's Plan. Expert cleric: 15 % Netherite Scrap. Master mason: 5 % Tuff Mason. Master leatherworker: 50 % Sponge."));
 	}
 
@@ -369,7 +369,7 @@ public class GuideBook {
 			text("**Echo Pearl**\nEnder Pearl + Echo Shard.\n\nLost in the Sculk Realm? Use it anywhere there and it throws you back to the Overworld - not to the portal, somewhere far away in the world."),
 			text("**Spore Honey**\nHoney Bottle + Spore Blossom (lush caves).\n\nDrink it: 2 hearts and a bit of food at once - and 3 seconds of a spinning head.\n\nOr brew it into a Thick Potion."),
 			text("**Potion of Satiation**\nFills your food bar, and for 4 minutes (20 with Redstone) it doesn't go down at all. The food icons get a golden outline while it lasts."),
-			text("**Cloud Boots**\nYou jump over 3 blocks high. Press jump once more in the air for a second jump - about 8 blocks more, and the landing never hurts. Piglins take them for gold."),
+			text("**Cloud Boots**\nYou jump over 3 blocks high. Press jump once more in the air for a second jump - about 8 blocks more. Falling never hurts you in them. Piglins take them for gold."),
 			text("**Ice Wisp**\nIn 1 of 5 igloos, down in the basement, a Wisp sits frozen in a block of ice.\n\nLight 3 campfires within 4 blocks of it: it melts in three steps of 50 seconds, flies to you, laughs and leaves a Frozen Echo Shard."),
 			text("**Wishing Witch**\nIn half of all swamp huts. She asks for one random item; pay it and wish for almost anything by name.\n\nEach player gets one wish ever, and each witch grants only one - then the stone on her hat goes out."),
 			text("**Accessory slots**\nNext to you in the inventory, above the off-hand: a slot for a Totem of Undying - it saves you just like one in your hand - and a slot for a bracelet."),

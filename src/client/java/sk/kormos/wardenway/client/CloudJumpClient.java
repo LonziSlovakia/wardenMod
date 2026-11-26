@@ -25,11 +25,11 @@ import sk.kormos.wardenway.item.CloudJump;
  * same moment, so that press never also starts flying.
  *
  * While in the air the XP bar turns into the jump's bar, like the horse's: light blue = ready, dark = used.
- * Light blue only after BAR_DELAY_TICKS in the air (Lonzi: about a second after the jump, no flashing while running);
+ * Light blue only after BAR_DELAY_TICKS in the air (Lonzi: no flashing while running or hopping down a block);
  * dark at once when the jump is used.
  */
 public final class CloudJumpClient {
-	private static final int BAR_DELAY_TICKS = 20; // 1 s (Lonzi)
+	private static final int BAR_DELAY_TICKS = 6; // 0.3 s (Lonzi, v1.6)
 	// tools/texgen/gen_cloud_bar.py: the horse's jump bar in one color.
 	private static final Identifier BAR_READY = WardenHeart.id("hud/cloud_jump_bar_ready");
 	private static final Identifier BAR_USED = WardenHeart.id("hud/cloud_jump_bar_used");

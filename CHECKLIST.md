@@ -180,3 +180,8 @@ Sculk Sensor polož na Sculk Catalyst.
 
 ## v1.5.15
 - [ ] Cloud Boots: skok zo zeme ~3 bloky, vzdušný ~8 blokov navyše; obyčajný skok ani dopad nezraní.
+
+## v1.6.0
+- [ ] Cloud Boots: žiadne zranenie z pádu z akejkoľvek výšky.
+- [ ] Bar Cloud Boots sa ukáže asi 0,3 s po odlepení zo zeme.
+- [ ] Balík `WardenHeart-v1.6` u kamaráta: jar + fabric-api do mods, hra naštartuje.

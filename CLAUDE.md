@@ -49,13 +49,13 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 8. **Na konci**: spusti **jedno** okno hry (`runClient` na pozadí) a povedz, čo je overené testom a čo nie.
 
 ## AKTUÁLNY STAV (2026-11-13) – začni tu
-- Verzia **1.5.8 = finálna 1.5** (commit `e047597`), ďalšia bude **1.6** (Lonzi povie čo). Balík: `build/distributions/WardenHeart-v1.5/`.
+- Verzia **1.6.0** (2026-11-27, Lonzi „nastav to na 1.6“) = hlavná verzia, balík `build/distributions/WardenHeart-v1.6/`. Predtým 1.5.8 (balík `WardenHeart-v1.5/`).
 - Git: **pracuje sa na `main`** (2026-11-26 Lonzi: v1.2 fast-forward mergnutá do main, obsahuje všetko po v1.5.12). Staré vetvy `v1.1`, `v1.2` ostali, sú v main. **Nepushnuté**:
   remote nie je nastavený, GitHub repo neexistuje (Lonzi 2026-11-26: „zatiaľ nepushovať“). Keď áno, odporúčané súkromné (textúry z vanilla).
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.5.16** (2026-11-26, bez balíka): v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+- **v1.6.0**: Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
@@ -249,6 +249,16 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.6.0 (2026-11-27) – hlavná verzia, balík `build/distributions/WardenHeart-v1.6/`
+- **Cloud Boots: úplná imunita na pád** (Lonzi), ako Warden Boots: `CloudJump` `ALLOW_DAMAGE` odmietne FALL, keď má hráč obuté Cloud Boots.
+  Zmazané: `AIRBORNE`, `forgiveFalls`, atribút `SAFE_FALL_DISTANCE` aj `CloudJump.tick` – už netreba.
+- Skoky ostali (Lonzi: „skok je asi fajn“): zo zeme +0.28 (`LivingEntityMixin.getJumpPower`), vzdušný 1.2.
+- **Bar**: svetlý po **6 tickoch (0,3 s)** vo vzduchu (Lonzi), tmavý hneď po použití.
+- Kniha BOOK_VERSION 24 (ch.5 a pro: pád nikdy nezraní).
+- Testy pred vydaním: iba zmenené sekcie (`v159`, `bookPages`) – Lonzi: „netestuj to, čo sme nemenili“. Celý beh som spustil raz:
+  66 OK, potom padol `discFive` (NullPointer: jukebox v nenačítanom chunku, lebo nový `masonPlans` končí na x 1950).
+  Oprava: `discFive` sa teleportuje k jukeboxu sám – **zatiaľ nespustená**. Sekcie za `discFive` v tomto behu nebežali.
 
 ## v1.5.16 (2026-11-26) – balík nerobený
 - Lonzi po v1.5.15: „prvý skok stále klasický“ (v jeho creative svete `New World (25)`), hoci test dával 3,12 bloku. Príčinu som nenašiel.
