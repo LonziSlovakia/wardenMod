@@ -80,7 +80,6 @@ Sculk Sensor polož na Sculk Catalyst.
 ## Kniha
 - [ ] `/wardenbook`: nové strany, nadpisy pri Leggings, Boots a nástrojoch, recepty Echo Pearl, Spore Honey a Cloud Boots, nič nepretečie.
 - [ ] `/wardenprobook`: Frozen Cache loot, vzorec Sentinelov, Cloud Boots.
-- [ ] Strana 3 = obsah: klik na kapitolu otvorí jej titulnú stranu (BOOK_VERSION 19, po 1.5.8).
 
 ## v1.5.1 (nové po tvojom teste)
 - [ ] Lastúra je osemhranná, po vzatí perly sa pomaly zaklapne a pustí pár bubliniek.
@@ -151,3 +150,12 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Skrýša v rieke je v guli Deep Ice 3–4 bloky pod ľadom.
 - [ ] Deep Ice sa na okrajoch rozpadá do stratena.
 - [ ] Skrýša je aj v bočnej stene ľadovca alebo ľadovej hory (tmavá škvrna na stene).
+
+## v1.5.9
+- [ ] Kniha strana 3 = obsah: klik na kapitolu otvorí jej titulnú stranu, „Last page“ poslednú stranu.
+- [ ] Mason: daj mu plán na stavbu, dostavia a potom stojí (nekŕmi, nežne, nerúbe), kým nedostane nový plán.
+- [ ] Mason: nový plán nahradí starý (napr. kopal a dostal plán na stromy → už iba stromy v boxe).
+- [ ] Mason: plán iba s chestkou (bez boxu) → znova robí všetko okolo chestky.
+- [ ] Mason s plánom „farm“ zasieva semienka z chestky na prázdnu farmland v boxe.
+- [ ] Mason pri stavaní neberie semienka ani sadenice z chestky, iba bloky.
+- [ ] Ofarbi Masona inou farbou a otvor chestku: v titulku je nová farba.

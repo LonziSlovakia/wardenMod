@@ -108,6 +108,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("wisp", () -> wisp(context, world));
 			part("masonLumberjack", () -> masonLumberjack(context, world));
 			part("masonMines", () -> masonMines(context, world));
+			part("masonPlans", () -> masonPlans(context, world));
 			part("discFive", () -> discFive(context, world));
 			part("digester", () -> digester(context, world));
 			part("sentinel", () -> sentinel(context, world));
@@ -131,7 +132,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -790,6 +791,78 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// A miner digs the Plan's box with the pickaxe from its chest: stone goes, obsidian (too hard for iron) stays.
+	// Lonzi 2026-11-26: belt color in the chest title follows the dye, a builder skips seeds and saplings, one Plan
+	// at a time (after building it waits, it does not farm), a field Plan sows seeds on empty farmland.
+	private static void masonPlans(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 1950.5 -60 1944.5 0 20");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+		BlockPos chest = new BlockPos(1950, Y, 1950);
+		cmd(world, "setblock 1950 " + Y + " 1950 minecraft:chest");
+		cmd(world, "item replace block 1950 " + Y + " 1950 container.0 with minecraft:wheat_seeds 16");
+		cmd(world, "item replace block 1950 " + Y + " 1950 container.1 with minecraft:oak_sapling 4");
+		cmd(world, "item replace block 1950 " + Y + " 1950 container.2 with minecraft:cobblestone 2");
+		cmd(world, "fill 1953 " + (Y - 1) + " 1953 1955 " + (Y - 1) + " 1954 minecraft:farmland[moisture=7]");
+		cmd(world, "fill 1953 " + Y + " 1953 1955 " + Y + " 1953 minecraft:wheat[age=7]");
+
+		String[] labels = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			TuffMason mason = spawnMason(server, new BlockPos(1951, Y, 1951), TuffMason.TIER_MINER);
+			mason.assignJob(chest, null, null);
+			ChestBlockEntity box = (ChestBlockEntity) server.overworld().getBlockEntity(chest);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DYE.red()));
+			player.interactOn(mason, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			String red = MasonChestLabel.decorate(Component.literal("Chest"), box).getString();
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DYE.blue()));
+			player.interactOn(mason, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			String blue = MasonChestLabel.decorate(Component.literal("Chest"), box).getString();
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			mason.assignArea(TuffMason.PLAN_MINE, new BlockPos(1940, Y, 1940), new BlockPos(1941, Y, 1941));
+			mason.assignArea(TuffMason.PLAN_BUILD, new BlockPos(1948, Y, 1953), new BlockPos(1949, Y, 1953));
+			return new String[] { red, blue, String.valueOf(mason.hasMineJob()) };
+		});
+		check(labels[0].equals("Chest (Mason, Red)") && labels[1].equals("Chest (Mason, Blue)"), "chest title follows the belt: " + labels[0] + " -> " + labels[1]);
+		check(labels[2].equals("false"), "a build Plan replaced the mine Plan");
+
+		int built = 0;
+		for (int i = 0; i < 30 && built < 2; i++) {
+			context.waitTicks(20);
+			built = countBlocks(world, new BlockPos(1948, Y, 1953), new BlockPos(1949, Y, 1953), Blocks.COBBLESTONE.defaultBlockState());
+		}
+		check(built == 2, "built 2 cobblestone (" + built + ")");
+		context.waitTicks(20 * 15); // done building: it must wait, not harvest the ripe wheat 3 blocks away
+		int[] chestAfterBuild = world.getServer().computeOnServer(server -> {
+			ChestBlockEntity box = (ChestBlockEntity) server.overworld().getBlockEntity(chest);
+			int seeds = 0;
+			int saplings = 0;
+			for (int slot = 0; slot < box.getContainerSize(); slot++) {
+				seeds += box.getItem(slot).is(Items.WHEAT_SEEDS) ? box.getItem(slot).getCount() : 0;
+				saplings += box.getItem(slot).is(Items.OAK_SAPLING) ? box.getItem(slot).getCount() : 0;
+			}
+			return new int[] { seeds, saplings };
+		});
+		check(chestAfterBuild[0] == 16 && chestAfterBuild[1] == 4, "builder left seeds and saplings in the chest (" + chestAfterBuild[0] + ", " + chestAfterBuild[1] + ")");
+		int ripe = countBlocks(world, new BlockPos(1953, Y, 1953), new BlockPos(1955, Y, 1953), Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+		check(ripe == 3, "after building it waits for a new Plan - the wheat is untouched (" + ripe + "/3 ripe)");
+
+		world.getServer().runOnServer(server -> anyMason(server).assignArea(TuffMason.PLAN_FARM, new BlockPos(1953, Y, 1953), new BlockPos(1955, Y, 1954)));
+		int growing = 0;
+		for (int i = 0; i < 40 && growing < 6; i++) {
+			context.waitTicks(20);
+			growing = world.getServer().computeOnServer(server -> {
+				int young = 0;
+				for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(1953, Y, 1953), new BlockPos(1955, Y, 1954))) {
+					BlockState state = server.overworld().getBlockState(pos);
+					young += state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state) ? 1 : 0;
+				}
+				return young;
+			});
+		}
+		context.takeScreenshot("v16_mason_sowed");
+		check(growing == 6, "field Plan: 3 harvested and replanted, 3 empty farmland sown (" + growing + "/6)");
+	}
+
 	private static void masonMines(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
 		cmd(world, "tp @a 340.5 -60 330.5 0 15");
@@ -2399,8 +2472,9 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			}
 			return java.util.Optional.empty();
 		}, net.minecraft.network.chat.Style.EMPTY);
-		check(targets.size() == 5, "contents has 5 chapter links: " + targets);
-		for (int c = 0; c < targets.size(); c++) {
+		check(targets.size() == 6, "contents has 5 chapter links and the last page: " + targets);
+		check(targets.get(5) == pages.size(), "last link opens the last page (" + targets.get(5) + " of " + pages.size() + ")");
+		for (int c = 0; c < 5; c++) {
 			String target = pages.get(targets.get(c) - 1).getString();
 			check(target.equals(String.valueOf((char) (0xE041 + c))), "contents link " + (c + 1) + " opens chapter " + (c + 1) + " (page " + targets.get(c) + ")");
 		}

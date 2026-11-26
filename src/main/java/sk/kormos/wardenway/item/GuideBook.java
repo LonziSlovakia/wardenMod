@@ -60,7 +60,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 19;
+	private static final int BOOK_VERSION = 20;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -236,15 +236,18 @@ public class GuideBook {
 		throw new IllegalStateException("Chapter plate missing in the guide: " + plateGlyph);
 	}
 
-	// Contents: every chapter as a link to where it starts, the page number under it.
+	// Contents: every chapter as a link to where it starts, the page number under it, and the last page.
 	private static Component contents(final List<Component> chapters, final int pagesBefore) {
-		MutableComponent page = Component.empty().append(heading("Contents")).append("\nClick a chapter.\n");
+		MutableComponent page = Component.empty().append(heading("Contents")).append("\n");
 		for (int c = 0; c < CHAPTER_PLATES.size(); c++) {
-			int target = chapterPage(chapters, pagesBefore, CHAPTER_PLATES.get(c));
-			page.append("\n").append(link("Ch." + (c + 1) + " " + CHAPTER_NAMES.get(c), target))
-					.append(Component.literal("\n    page " + target).withStyle(ChatFormatting.DARK_GRAY));
+			page.append("\n").append(entry("Ch." + (c + 1) + " " + CHAPTER_NAMES.get(c), chapterPage(chapters, pagesBefore, CHAPTER_PLATES.get(c))));
 		}
-		return page;
+		return page.append("\n").append(entry("Last page", pagesBefore + chapters.size()));
+	}
+
+	private static Component entry(final String name, final int page) {
+		return Component.empty().append(link(name, page))
+				.append(Component.literal("\n    page " + page).withStyle(ChatFormatting.DARK_GRAY));
 	}
 
 	// Cover, intro and contents in front, then the chapters; the contents count their pages themselves.
@@ -346,8 +349,9 @@ public class GuideBook {
 			text("**Tuff Mason**\nA helper tied to one chest. With a Mason's Plan, Shift + right-click the chest, then right-click the Mason.\n\nFresh, it does nothing. Each gift teaches it a job, and it keeps the old ones."),
 			text("In this order:\n\nGolden Carrot: breeds animals\nCopper Axe: cuts trees, bamboo and sugar cane, replants them\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines"),
 			text("Food, saplings, Bone Meal, blocks and the pickaxe all come from its chest, and what it gathers goes back in.\n\nIt never cuts wood you built with, and a miner digs only what its pickaxe can break."),
-			text("**Mason's Plan**\nPress G to pick a job, then click two blocks to mark a box: an animal pen, a tree farm, a field, a place to build or to dig.\n\nHand it to a Mason that knows the job."),
+			text("**Mason's Plan**\nPress G to pick a job, then click two blocks to mark a box: an animal pen, a tree farm, a field, a place to build or to dig.\n\nHand it to a Mason that knows the job. Then it does only that job - a new Plan replaces the old one."),
 			text("Without a Plan it works around its chest: 20 blocks for animals and crops, 32 for trees. Building and mining always need a Plan.\n\nWith nothing to do it stays within 10 blocks of the chest."),
+			text("Done building or digging, it waits for the next Plan. A Plan with only the chest marked sends it back to every job it knows.\n\nWith a field Plan it also sows seeds from its chest on empty farmland, and it builds only with real blocks."),
 			text("**Belts**\nUse a dye on a Mason to give it a colored belt, shears take it off.\n\nA Mason's chest shows who it belongs to in its title."),
 			text("Shift + empty hand picks the Mason up again. It remembers what it learned, but not its chest.\n\nIt heals slowly on its own. As a farmer it also uses Bone Meal from the chest on crops still growing."),
 			text("**Sculk Wisp**\nFlies after you, glowing. Every 30 seconds it sends a vibration toward the nearest ore within 8 blocks, and the ore lights up and shakes.\n\nRight-click it with a pickaxe to switch it off or on."),

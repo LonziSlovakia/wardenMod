@@ -48,6 +48,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.LevelEvent;
@@ -72,8 +73,11 @@ import sk.kormos.wardenway.item.ModItems;
  *   4 builder (Sulfur, sulfur cap) - fills a Plan's box with blocks from the chest.
  *   5 miner (Netherite Pickaxe, netherite cap) - digs a Plan's box out with a pickaxe from the chest,
  *     only what that pickaxe can mine.
- * Where it works: 20 blocks around the chest for animals and crops, 32 for trees - or the box of a Plan in
- * that job's mode. Building and mining always need a Plan. Idle, it stays within 10 blocks of the chest.
+ * Where it works: without a box Plan it does every job it knows, 20 blocks around the chest for animals and crops,
+ * 32 for trees. A Plan with a box = only that one job in that box, and it replaces the previous Plan (Lonzi:
+ * one order at a time); a finished build or dig leaves it waiting for the next Plan. A farm Plan also sows
+ * seeds from the chest on empty farmland. Building and mining always need a Plan. Idle, it stays within
+ * 10 blocks of the chest.
  * A dye gives it a colored belt (shears remove it); the pouch on its back swells with what it carries.
  * 40 HP, heals slowly. Shift + empty hand picks it up as an item (tier and belt stay, chest and jobs don't).
  */
@@ -85,7 +89,8 @@ public class TuffMason extends PathfinderMob {
 	public static final int TIER_BUILDER = 4;
 	public static final int TIER_MINER = 5;
 
-	// Plan modes (ToolModes, G key): index = the tier it needs minus one.
+	// Plan modes (ToolModes, G key): index = the tier it needs minus one. PLAN_NONE = no box Plan, every job around the chest.
+	public static final int PLAN_NONE = -1;
 	public static final int PLAN_ANIMALS = 0;
 	public static final int PLAN_TREES = 1;
 	public static final int PLAN_FARM = 2;
@@ -150,6 +155,7 @@ public class TuffMason extends PathfinderMob {
 	private final Deque<Animal> feedQueue = new ArrayDeque<>();
 	private final Deque<BlockPos> cropQueue = new ArrayDeque<>();
 	private final Deque<BlockPos> boneMealQueue = new ArrayDeque<>();
+	private final Deque<BlockPos> sowQueue = new ArrayDeque<>();     // air above empty farmland (farm Plan only)
 	private final Deque<BlockPos> cutQueue = new ArrayDeque<>();
 	private final Deque<BlockPos> replantQueue = new ArrayDeque<>();
 	private @Nullable BlockPos treeBase;
@@ -167,6 +173,7 @@ public class TuffMason extends PathfinderMob {
 	private @Nullable MasonArea animalArea;
 	private @Nullable MasonArea treeArea;
 	private @Nullable MasonArea farmArea;
+	private int planMode = PLAN_NONE; // the one job of the last box Plan
 
 	public TuffMason(final EntityType<? extends TuffMason> type, final Level level) {
 		super(type, level);
@@ -276,8 +283,7 @@ public class TuffMason extends PathfinderMob {
 			}
 		}
 		if (cornerA != null && cornerB != null) {
-			this.cornerA = cornerA;
-			this.cornerB = cornerB;
+			assignArea(PLAN_BUILD, cornerA, cornerB);
 		}
 		this.warnedNoBlocks = false;
 	}
@@ -287,7 +293,10 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	// What a Plan's box means depends on the Plan's mode. Also the entry point for tests.
+	// A new box replaces whatever the last Plan said: one job at a time.
 	public void assignArea(final int mode, final BlockPos a, final BlockPos b) {
+		clearJobs();
+		this.planMode = mode;
 		switch (mode) {
 			case PLAN_ANIMALS -> this.animalArea = MasonArea.of(a, b);
 			case PLAN_TREES -> this.treeArea = MasonArea.of(a, b);
@@ -303,6 +312,31 @@ public class TuffMason extends PathfinderMob {
 		}
 		this.warnedNoBlocks = false;
 		this.warnedNoPickaxe = false;
+	}
+
+	// Forgets every Plan job and what it queued; the borrowed pickaxe goes back to the chest with the load.
+	// A tree already being cut is finished first, so no half tree is left standing.
+	private void clearJobs() {
+		this.planMode = PLAN_NONE;
+		this.cornerA = null;
+		this.cornerB = null;
+		this.mineA = null;
+		this.mineB = null;
+		this.animalArea = null;
+		this.treeArea = null;
+		this.farmArea = null;
+		this.feedQueue.clear();
+		this.cropQueue.clear();
+		this.boneMealQueue.clear();
+		this.sowQueue.clear();
+		if (!this.tool.isEmpty()) {
+			this.harvest.add(this.tool);
+			this.tool = ItemStack.EMPTY;
+		}
+	}
+
+	public int getPlanMode() {
+		return this.planMode;
 	}
 
 	// --- interaction ---
@@ -368,6 +402,8 @@ public class TuffMason extends PathfinderMob {
 		assignJob(plan.chest().orElse(null), null, null);
 		if (hasBox) {
 			assignArea(mode, plan.cornerA().get(), plan.cornerB().get());
+		} else {
+			clearJobs(); // a Plan with only the chest: back to every job around the chest
 		}
 		this.owner = player.getUUID();
 		planStack.set(ModDataComponents.MASON_PLAN, plan.withoutCorners());
@@ -420,7 +456,7 @@ public class TuffMason extends PathfinderMob {
 	// --- work ---
 
 	private boolean hasWork() {
-		return canBuild() || canMine() || !this.harvest.isEmpty() || !this.feedQueue.isEmpty() || !this.cropQueue.isEmpty() || !this.boneMealQueue.isEmpty()
+		return canBuild() || canMine() || !this.harvest.isEmpty() || !this.feedQueue.isEmpty() || !this.cropQueue.isEmpty() || !this.boneMealQueue.isEmpty() || !this.sowQueue.isEmpty()
 				|| !this.cutQueue.isEmpty() || !this.replantQueue.isEmpty()
 				|| (!this.carried.isEmpty() && this.chest != null);
 	}
@@ -445,6 +481,9 @@ public class TuffMason extends PathfinderMob {
 		} else if (!this.cropQueue.isEmpty()) {
 			setActivity(ACT_FARM);
 			farmTick(level);
+		} else if (!this.sowQueue.isEmpty()) {
+			setActivity(ACT_PLANT);
+			sowTick(level);
 		} else if (!this.cutQueue.isEmpty()) {
 			setActivity(ACT_CUT);
 			cutTick(level);
@@ -485,20 +524,28 @@ public class TuffMason extends PathfinderMob {
 			return;
 		}
 		this.choreDelay = CHORE_POLLS;
-		if (getTier() >= TIER_FARMER) {
+		if (doesJob(PLAN_FARM)) {
 			this.cropQueue.addAll(findRipeCrops(level));
-			if (this.cropQueue.isEmpty()) {
+			if (this.cropQueue.isEmpty() && this.planMode == PLAN_FARM) {
+				planSowing(level);
+			}
+			if (this.cropQueue.isEmpty() && this.sowQueue.isEmpty()) {
 				planBoneMeal(level);
 			}
 		}
-		if (getTier() >= TIER_BREEDER && this.cropQueue.isEmpty() && this.boneMealQueue.isEmpty()) {
+		if (doesJob(PLAN_ANIMALS) && this.cropQueue.isEmpty() && this.boneMealQueue.isEmpty() && this.sowQueue.isEmpty()) {
 			planFeeding(level);
 		}
-		if (getTier() >= TIER_LUMBERJACK && !hasWork() && ++this.treeChoreRound >= TREE_CHORE_ROUNDS) {
+		if (doesJob(PLAN_TREES) && !hasWork() && ++this.treeChoreRound >= TREE_CHORE_ROUNDS) {
 			this.treeChoreRound = 0;
 			MasonArea area = this.treeArea != null ? this.treeArea : MasonArea.around(this.chest, TREE_RADIUS);
 			MasonTrees.findNearest(level, area.from(TREE_HEIGHT_RANGE), area.to(TREE_HEIGHT_RANGE), this.blockPosition()).ifPresent(this::startTree);
 		}
+	}
+
+	// Knows the job, and the last Plan (if any) asked for it. Build and mine have their own checks (canBuild, canMine).
+	private boolean doesJob(final int mode) {
+		return getTier() >= mode + 1 && (this.planMode == PLAN_NONE || this.planMode == mode);
 	}
 
 	// Walks toward pos, true once within reach. A long time without arriving = hop right next to it.
@@ -659,8 +706,10 @@ public class TuffMason extends PathfinderMob {
 		}
 	}
 
+	// Only real blocks: no seeds, saplings, flowers, torches or rails (nothing you walk through), nothing that holds items.
 	private static boolean isBuildingBlock(final ItemStack stack) {
-		return stack.getItem() instanceof BlockItem item && !(item.getBlock() instanceof EntityBlock);
+		return stack.getItem() instanceof BlockItem item && !(item.getBlock() instanceof EntityBlock)
+				&& !(item.getBlock() instanceof VegetationBlock) && item.getBlock().defaultBlockState().blocksMotion();
 	}
 
 	private void placeBlock(final ServerLevel level, final BlockPos target) {
@@ -779,6 +828,67 @@ public class TuffMason extends PathfinderMob {
 				this.boneMealQueue.add(pos.immutable());
 			}
 		}
+	}
+
+	// Sowing (farm Plan only): the air above empty farmland in the box, when the chest has seeds.
+	private void planSowing(final ServerLevel level) {
+		if (this.farmArea == null || !chestHas(level, TuffMason::isSeed)) {
+			return;
+		}
+
+		for (BlockPos pos : BlockPos.betweenClosed(this.farmArea.from(FARM_HEIGHT), this.farmArea.to(FARM_HEIGHT))) {
+			if (level.getBlockState(pos).is(Blocks.FARMLAND) && level.getBlockState(pos.above()).isAir() && this.sowQueue.size() < HARVEST_BATCH) {
+				this.sowQueue.add(pos.above().immutable());
+			}
+		}
+	}
+
+	private static boolean isSeed(final ItemStack stack) {
+		return stack.getItem() instanceof BlockItem item && item.getBlock() instanceof CropBlock;
+	}
+
+	private void sowTick(final ServerLevel level) {
+		BlockPos pos = this.sowQueue.peek();
+		if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.below()).is(Blocks.FARMLAND)) {
+			this.sowQueue.poll();
+		} else if (!this.carried.isEmpty() && !isSeed(this.carried)) {
+			depositTick(level);
+		} else if (this.carried.isEmpty()) {
+			fetchSeeds(level);
+		} else if (walkTo(pos, CROP_REACH)) {
+			BlockState crop = ((BlockItem) this.carried.getItem()).getBlock().defaultBlockState();
+			if (crop.canSurvive(level, pos)) {
+				level.setBlock(pos, crop, 3);
+				level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
+				this.swing(InteractionHand.MAIN_HAND);
+				this.carried.shrink(1);
+			}
+			this.sowQueue.poll();
+			this.workDelay = PLACE_DELAY_TICKS;
+		}
+	}
+
+	private void fetchSeeds(final ServerLevel level) {
+		if (walkTo(this.chest, CHEST_REACH)) {
+			this.carried = takeFromChest(level, TuffMason::isSeed, this.sowQueue.size());
+			if (this.carried.isEmpty()) {
+				this.sowQueue.clear();
+			}
+		}
+	}
+
+	private boolean chestHas(final ServerLevel level, final java.util.function.Predicate<ItemStack> filter) {
+		Container container = chestContainer(level);
+		if (container == null) {
+			return false;
+		}
+
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			if (!container.getItem(slot).isEmpty() && filter.test(container.getItem(slot))) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private boolean chestHas(final ServerLevel level, final Item item) {
@@ -975,6 +1085,7 @@ public class TuffMason extends PathfinderMob {
 		super.addAdditionalSaveData(output);
 		output.putInt("Tier", getTier());
 		output.putInt("Belt", getBelt());
+		output.putInt("PlanMode", this.planMode);
 		output.storeNullable("MineA", BlockPos.CODEC, this.mineA);
 		output.storeNullable("MineB", BlockPos.CODEC, this.mineB);
 		output.storeNullable("AnimalArea", MasonArea.CODEC, this.animalArea);
@@ -997,6 +1108,7 @@ public class TuffMason extends PathfinderMob {
 	protected void readAdditionalSaveData(final ValueInput input) {
 		super.readAdditionalSaveData(input);
 		setTier(input.getIntOr("Tier", TIER_NONE));
+		this.planMode = input.getIntOr("PlanMode", PLAN_NONE);
 		this.mineA = input.read("MineA", BlockPos.CODEC).orElse(null);
 		this.mineB = input.read("MineB", BlockPos.CODEC).orElse(null);
 		this.animalArea = input.read("AnimalArea", MasonArea.CODEC).orElse(null);

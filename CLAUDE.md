@@ -54,7 +54,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- Po 1.5.8 (zatiaľ bez novej verzie, iba 1 zmena): kniha má **obsah** na strane 3 (BOOK_VERSION 19), viď sekcia „Kniha (GuideBook)“.
+- **v1.5.9** (2026-11-26, bez balíka): obsah knihy a Mason „jeden plán naraz“ – viď sekcia „v1.5.9“ nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
 - **Zdrojáky Minecraftu 26.2** (overiť API pred písaním mixinu): `.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.2/*-sources.jar`
@@ -247,6 +247,19 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.5.9 (2026-11-26) – zmeny po 1.5.8, balík nerobený
+- Kniha (BOOK_VERSION 20): strana 3 = obsah, 5 kapitol + „Last page“ ako odkazy, pod každým číslo strany (sekcia „Kniha (GuideBook)“).
+- **Mason – jeden plán naraz** (Lonzi: „keď mu dám stavať, nech stavia, dostavia a čaká rozkazy; ak rieši stromy, nech rieši stromy“):
+  plán s boxom = iba tá jedna práca v tom boxe a nahradí predchádzajúci plán (`planMode`, `clearJobs`, `doesJob`).
+  Dostavaný/vykopaný box → čaká (nič iné nerobí). Plán iba s chestkou (bez boxu) → späť všetky naučené práce okolo chestky.
+  Rozpracovaný strom pri zmene plánu dokončí (aby neostal polovičný), krompáč z banskej práce vráti do chestky.
+- Mason s plánom „farm“ sám zasieva semienka z chestky na prázdnu farmland v boxe (`planSowing`; semienko = BlockItem s CropBlock).
+  Bez plánu nezasieva (Lonzi: „ak je to v pláne“).
+- Mason stavia iba skutočné bloky: nie semienka, sadenice, kvety, fakle, koľajnice (nič bez kolízie, nič `VegetationBlock`), nič s block entity.
+- Farba opaska v titulku chestky: Lonzi hlásil, že sa po ofarbení neobnoví. Test (`masonPlans`, farbivo cez `interactOn`) ukázal, že sa obnoví
+  (Red → Blue) – príčina u Lonziho zatiaľ nejasná (dvojitá chestka? dva masony?), opýtané.
+- Test `masonPlans` (V12FeaturesTest): titulok chestky, mine→build plán, builder nechá semienka/sadenice, po stavbe čaká, farm plán zasieva.
 
 ## v1.5.8 (2026-11-13) – FINÁLNA verzia 1.5, balík `build/distributions/WardenHeart-v1.5/` (jar 1.5.8 + fabric-api + INSTALL.txt). Ďalšia je 1.6.
 Celý `runClientGameTest` prešiel (124 kontrol).
@@ -466,9 +479,9 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
 - Recepty v kapitole 4 sú **obrázky**: každý je glyph vlastného fontu `assets/wardenheart/font/recipes.json` (U+E000…),
   generuje `python3 tools/texgen/gen_book_recipes.py` priamo z recept JSON + textúr. Poradie `RECIPES` v skripte = konštanty v `GuideBook`.
   Glyph musí mať bielu farbu (text knihy je čierny a obrázok by sfarbil načierno).
-- **Obsah** (strana 3, Lonzi 2026-11-26): kapitoly ako klikateľné odkazy (`ClickEvent.ChangePage`, strany od 1) a pod nimi číslo strany.
+- **Obsah** (strana 3, Lonzi 2026-11-26): kapitoly + posledná strana ako klikateľné odkazy (`ClickEvent.ChangePage`, strany od 1) a pod nimi číslo strany.
   Čísla sa počítajú samé (`chapterPage` hľadá titulnú stranu kapitoly) → pri pridaní strán netreba nič prepočítavať.
-  Test `bookPages` overí, že 5 odkazov vedie na titulné strany kapitol 1–5. Nová kapitola = pridaj do `CHAPTER_PLATES`/`CHAPTER_NAMES`.
+  Test `bookPages` overí, že 5 odkazov vedie na titulné strany kapitol 1–5 a 6. na poslednú stranu. Nová kapitola = pridaj do `CHAPTER_PLATES`/`CHAPTER_NAMES`.
 
 ## Grafika (2026-11-02)
 - Textúry a modely **Warden Skull** a **Siphoning Table** sa generujú skriptami – meň skript, nie PNG/JSON ručne:
