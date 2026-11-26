@@ -55,7 +55,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.5.15** (2026-11-26, bez balíka): v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+- **v1.5.16** (2026-11-26, bez balíka): v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
@@ -250,8 +250,17 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v1.5.16 (2026-11-26) – balík nerobený
+- Lonzi po v1.5.15: „prvý skok stále klasický“ (v jeho creative svete `New World (25)`), hoci test dával 3,12 bloku. Príčinu som nenašiel.
+  Bonus skoku zo zeme je teraz priamo v `LivingEntityMixin` na `getJumpPower(F)` (+0.28 × multiplier, iba hráč s Cloud Boots),
+  atribút `jump_strength` sa už nepoužíva. `SAFE_FALL_DISTANCE` +4 ostal (`CloudJump.tick`).
+- **Bar**: pochopil som zle – Lonzi chce **oneskorenie ~1 s aj po skoku**. Svetlý až po 20 tickoch vo vzduchu (bez výnimky pre skok zo zeme),
+  tmavý hneď po použití. `jumpedOff` z v1.5.14 zmazaný.
+- Test `v159`: aj obyčajný skok v creative (3,12 bloku), screenshot hneď po skoku = XP bar.
+- Ak by mu to stále nešlo: v jeho svete overiť príkazom `/attribute @s minecraft:jump_strength get` a pozrieť, či skáče z medu/soul sand (block jump factor).
+
 ## v1.5.15 (2026-11-26) – balík nerobený
-- **Cloud Boots, oba skoky väčšie** (Lonzi): zo zeme `JUMP_STRENGTH` +0.28 (0.42 → 0.70 = 3,1 bloku, vanilla 1,25), vzdušný `JUMP_POWER` 1.02 → 1.2
+- **Cloud Boots, oba skoky väčšie** (Lonzi): zo zeme (v1.5.16 už mixin, nie atribút) +0.28 (0.42 → 0.70 = 3,1 bloku, vanilla 1,25), vzdušný `JUMP_POWER` 1.02 → 1.2
   (6,1 → 8,2 bloku); spolu ~11 blokov. `SAFE_FALL_DISTANCE` +4 (3 → 7), aby veľký skok zo zeme nezranil. Modifikátory zapína `CloudJump.tick`
   (volá `Accessories.tick`, obe strany, `Accessories.toggle` je teraz public). Výšky: simulácia v -= 0.08, ×0.98 za tick – test ich potvrdil.
 - Kniha (BOOK_VERSION 23): ch.5 aj pro kniha s novými výškami.

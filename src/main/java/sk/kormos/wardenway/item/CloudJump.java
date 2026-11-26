@@ -36,9 +36,8 @@ import sk.kormos.wardenway.accessory.Accessories;
 public final class CloudJump {
 	// v1.5.15 Lonzi: both jumps bigger. Heights from a tick-by-tick simulation (v -= 0.08, *0.98):
 	public static final double JUMP_POWER = 1.2;          // mid-air: ~8.2 blocks (was 1.02 = 6.1)
-	private static final double GROUND_JUMP_BONUS = 0.28; // jump strength 0.42 -> 0.70: ~3.1 blocks from the ground (vanilla 1.25)
+	public static final float GROUND_JUMP_BONUS = 0.28F;  // jump power 0.42 -> 0.70: ~3.1 blocks from the ground (vanilla 1.25), LivingEntityMixin
 	private static final double SAFE_FALL_BONUS = 4.0;    // safe fall 3 -> 7 blocks: the big ground jump never hurts
-	private static final Identifier JUMP_ID = WardenHeart.id("cloud_boots_jump");
 	private static final Identifier SAFE_FALL_ID = WardenHeart.id("cloud_boots_safe_fall");
 	// Players who used the second jump and haven't landed yet: no fall damage from it (v1.4).
 	private static final Set<UUID> AIRBORNE = new HashSet<>();
@@ -56,11 +55,13 @@ public final class CloudJump {
 	private CloudJump() {
 	}
 
-	// Every player tick on both sides (Accessories.tick): the boots' higher ground jump while worn.
+	public static boolean wearsBoots(final Player player) {
+		return player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.CLOUD_BOOTS);
+	}
+
+	// Every player tick on both sides (Accessories.tick): the boots' longer safe fall while worn (the server decides fall damage).
 	public static void tick(final Player player) {
-		boolean worn = player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.CLOUD_BOOTS);
-		Accessories.toggle(player, Attributes.JUMP_STRENGTH, JUMP_ID, GROUND_JUMP_BONUS, AttributeModifier.Operation.ADD_VALUE, worn);
-		Accessories.toggle(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, SAFE_FALL_BONUS, AttributeModifier.Operation.ADD_VALUE, worn);
+		Accessories.toggle(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL_ID, SAFE_FALL_BONUS, AttributeModifier.Operation.ADD_VALUE, wearsBoots(player));
 	}
 
 	public static boolean canDoubleJump(final Player player) {

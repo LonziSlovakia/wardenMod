@@ -10,6 +10,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
+import sk.kormos.wardenway.item.CloudJump;
 import sk.kormos.wardenway.item.WardenArmorEffects;
 import sk.kormos.wardenway.item.WardenStun;
 
@@ -26,6 +27,15 @@ import sk.kormos.wardenway.item.WardenStun;
  */
 @Mixin(LivingEntity.class)
 public class LivingEntityMixin {
+	// Cloud Boots: the jump from the ground is higher, added right where the game computes the jump (v1.5.16 -
+	// the jump_strength attribute modifier worked in tests but not in Lonzi's game).
+	@Inject(method = "getJumpPower(F)F", at = @At("RETURN"), cancellable = true)
+	private void wardenheart$cloudBootsGroundJump(final float multiplier, final CallbackInfoReturnable<Float> cir) {
+		if ((Object) this instanceof Player self && CloudJump.wearsBoots(self)) {
+			cir.setReturnValue(cir.getReturnValue() + CloudJump.GROUND_JUMP_BONUS * multiplier);
+		}
+	}
+
 	@Inject(method = "canBeAffected", at = @At("HEAD"), cancellable = true)
 	private void wardenheart$fullSetDarknessImmunity(final MobEffectInstance newEffect, final CallbackInfoReturnable<Boolean> cir) {
 		if (!((Object) this instanceof Player self) || !newEffect.is(MobEffects.DARKNESS)) {

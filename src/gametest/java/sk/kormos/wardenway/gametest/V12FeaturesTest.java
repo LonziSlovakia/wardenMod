@@ -1410,7 +1410,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.getInput().releaseKey(options -> options.keyJump);
 		for (int t = 0; t < 3; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
 		context.runOnClient(mc -> mc.gui.hud.toggle());
-		context.takeScreenshot("v1513_bar_after_ground_jump"); // a real jump: the bar at once, light blue
+		context.takeScreenshot("v1516_bar_just_after_jump"); // v1.5.16 Lonzi: still the XP bar right after jumping
 		context.getInput().holdKey(options -> options.keyJump);
 		for (int t = 0; t < 2; t++) { context.waitTick(); peak[0] = Math.max(peak[0], context.computeOnClient(mc -> mc.player.getY())); }
 		context.getInput().releaseKey(options -> options.keyJump);
@@ -1450,6 +1450,18 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		}
 		boolean flies = context.computeOnClient(mc -> mc.player.getAbilities().flying);
 		check(flies, "a third quick press still starts creative flight");
+		context.runOnClient(mc -> mc.player.getAbilities().flying = false);
+		context.waitTicks(60);
+		double creativeFloor = context.computeOnClient(mc -> mc.player.getY());
+		double[] creativeSingle = { creativeFloor };
+		context.getInput().holdKey(options -> options.keyJump);
+		context.waitTick();
+		context.getInput().releaseKey(options -> options.keyJump);
+		for (int t = 0; t < 25; t++) {
+			context.waitTick();
+			creativeSingle[0] = Math.max(creativeSingle[0], context.computeOnClient(mc -> mc.player.getY()));
+		}
+		check(creativeSingle[0] - creativeFloor > 2.8, "creative ground jump with Cloud Boots: " + String.format("%.2f", creativeSingle[0] - creativeFloor) + " blocks");
 		context.runOnClient(mc -> mc.player.getAbilities().flying = false);
 		cmd(world, "gamemode survival @a");
 		cmd(world, "clear @a");
