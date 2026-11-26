@@ -159,3 +159,8 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Mason s plánom „farm“ zasieva semienka z chestky na prázdnu farmland v boxe.
 - [ ] Mason pri stavaní neberie semienka ani sadenice z chestky, iba bloky.
 - [ ] Ofarbi Masona inou farbou a otvor chestku: v titulku je nová farba.
+
+## v1.5.10
+- [ ] Cloud Boots: vo vzduchu je nad hotbarom svetlomodrý bar, po druhom skoku tmavý, po dopade znova XP bar.
+- [ ] Kniha, kapitola 4: obrázky receptu náramku (kovadlina), Potion of Satiation (brewing) a Echo Shard (pec).
+- [ ] Pravý klik s náramkom ho nasadí; s iným náramkom v ruke sa vymenia.

@@ -38,6 +38,12 @@ RECIPES = [
     ("echo_pearl", "echo_pearl"),
     ("spore_honey", "spore_honey"),
     ("cloud_boots", "cloud_boots"),
+    # Not crafting-table recipes (v1.5.9, Lonzi: drawn like the others). Anvil and brewing live in code, not in JSON.
+    ("tide_bracelet", {"type": "anvil", "left": "minecraft:dried_kelp_block", "right": "wardenheart:pearl",
+                       "result": {"id": "wardenheart:tide_ring"}}),
+    ("satiation", {"type": "brewing", "steps": [("potion#385DC6", "wardenheart:spore_honey", "potion#F2B230"),
+                                                ("potion#F2B230", "minecraft:redstone", "potion#F2B230")]}),
+    ("echo_shard_smelting", "echo_shard_from_frozen"),
 ]
 
 SLOT = 18
@@ -147,7 +153,23 @@ def model_textures(ref):
 
 
 # 16x16 icon of an item id: flat item texture if there is one, else an isometric cube of its block model.
+# A potion bottle with its liquid tinted, as the game colors it ("potion#RRGGBB").
+def potion_icon(color_hex):
+    tint = tuple(int(color_hex[i:i + 2], 16) for i in (0, 2, 4))
+    img = new_image(16, 16)
+    blit(img, load_texture("minecraft:item/potion"))
+    overlay = load_texture("minecraft:item/potion_overlay")
+    for j in range(16):
+        for i in range(16):
+            c = get(overlay, i, j)
+            if c[3] > 0:
+                put(img, i, j, tuple(c[k] * tint[k] // 255 for k in range(3)) + (c[3],))
+    return img
+
+
 def icon(item_id):
+    if item_id.startswith("potion#"):
+        return potion_icon(item_id[7:])
     ns, name = item_id.split(":")
     if name == "heavy_core":  # small cube with sub-UVs (top 0,0-8,8, side 0,8-8,16)
         tex = load_texture("minecraft:block/heavy_core")
@@ -212,6 +234,62 @@ def draw_count(img, x, y, count):
                 put(img, x + 12 + i, y + 10 + j, (255, 255, 255, 255))
 
 
+PLUS_W = 9
+
+
+# The "+" between the two anvil slots.
+def draw_plus(img, x, y):
+    for k in range(PLUS_W):
+        for t in (-1, 0):
+            put(img, x + k, y + t, ARROW)
+            put(img, x + PLUS_W // 2 + t + 1, y - PLUS_W // 2 + k, ARROW)
+
+
+# One row: [a] + [b] -> [result], the anvil's layout (also each step of the brewing picture).
+def plus_row(img, y, a, b, result):
+    draw_slot(img, 0, y, a)
+    draw_plus(img, SLOT + 3, y + SLOT // 2)
+    bx = SLOT + 3 + PLUS_W + 3
+    draw_slot(img, bx, y, b)
+    draw_arrow(img, bx + SLOT + 4, y + SLOT // 2)
+    draw_slot(img, bx + SLOT + 4 + ARROW_W + 4, y, result)
+
+
+def plus_row_width():
+    return SLOT + 3 + PLUS_W + 3 + SLOT + 4 + ARROW_W + 4 + SLOT
+
+
+def anvil_picture(recipe):
+    img = new_image(plus_row_width(), SLOT)
+    plus_row(img, 0, recipe["left"], recipe["right"], recipe["result"]["id"])
+    return img
+
+
+# Brewing: one row per step, the bottle first, then what goes in on top.
+def brewing_picture(recipe):
+    steps = recipe["steps"]
+    img = new_image(plus_row_width(), len(steps) * (SLOT + 2) - 2)
+    for r, (bottle, added, result) in enumerate(steps):
+        plus_row(img, r * (SLOT + 2), bottle, added, result)
+    return img
+
+
+# Furnace: the item, the furnace's flame under it, arrow, result.
+def smelting_picture(recipe):
+    flame = load_texture("minecraft:gui/sprites/container/furnace/lit_progress")
+    for j in range(flame["h"]):  # the sprite sits on the furnace's grey - only the flame on the book page
+        for i in range(flame["w"]):
+            c = get(flame, i, j)
+            if c[:3] == (198, 198, 198):
+                put(flame, i, j, (0, 0, 0, 0))
+    img = new_image(SLOT + 4 + ARROW_W + 4 + SLOT, SLOT + 2 + flame["h"])
+    draw_slot(img, 0, 0, ingredient(recipe["ingredient"]))
+    blit(img, flame, (SLOT - flame["w"]) // 2, SLOT + 2)
+    draw_arrow(img, SLOT + 4, SLOT // 2)
+    draw_slot(img, SLOT + 4 + ARROW_W + 4, 0, recipe["result"]["id"])
+    return img
+
+
 def ingredient(value):
     return value if isinstance(value, str) else value[0]
 
@@ -219,6 +297,12 @@ def ingredient(value):
 # Picture of one recipe: 3x3 grid (crafting) or 3 slots in a row (smithing), arrow, result slot.
 def recipe_picture(recipe):
     kind = recipe["type"]
+    if kind == "anvil":
+        return anvil_picture(recipe)
+    if kind == "brewing":
+        return brewing_picture(recipe)
+    if kind == "minecraft:smelting":
+        return smelting_picture(recipe)
     result = recipe["result"]["id"]
     if kind == "minecraft:smithing_transform":
         cells = [[ingredient(recipe["template"]), ingredient(recipe["base"]), ingredient(recipe["addition"])]]
@@ -355,7 +439,7 @@ def main():
     os.makedirs(os.path.dirname(FONT_JSON_OUT), exist_ok=True)
     providers = []
     for i, (name, recipe_file) in enumerate(RECIPES):
-        recipe = json.load(open(os.path.join(RES, f"data/wardenheart/recipe/{recipe_file}.json")))
+        recipe = recipe_file if isinstance(recipe_file, dict) else json.load(open(os.path.join(RES, f"data/wardenheart/recipe/{recipe_file}.json")))
         img = recipe_picture(recipe)
         write_png(img, os.path.join(FONT_TEX_OUT, f"recipe_{name}.png"))
         providers.append({"type": "bitmap", "file": f"wardenheart:font/recipe_{name}.png",

@@ -54,7 +54,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.5.9** (2026-11-26, bez balíka): obsah knihy a Mason „jeden plán naraz“ – viď sekcia „v1.5.9“ nižšie.
+- **v1.5.10** (2026-11-26, bez balíka): v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
 - **Zdrojáky Minecraftu 26.2** (overiť API pred písaním mixinu): `.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-*/26.2/*-sources.jar`
@@ -247,6 +247,16 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.5.10 (2026-11-26) – balík nerobený
+- **Cloud Boots bar** (`CloudJumpClient`, Lonzi): vo vzduchu s Cloud Boots je namiesto XP baru (a čísla levelu) bar skoku – svetlomodrý = skok
+  pripravený, tmavý = použitý; po dopade späť XP bar. `HudElementRegistry.replaceElement(INFO_BAR / EXPERIENCE_LEVEL)`, rámik = vanilla
+  `hud/experience_bar_background`. Samotný dvojitý skok bol už predtým (v1.4).
+- **Kapitola 4**: aj kovadlina (Tide Bracelet), brewing (Satiation, 2 riadky: + Spore Honey, + Redstone) a pec (Echo Shard s plameňom z pece)
+  ako obrázky (U+E014–E016). Nie sú v JSON receptoch → v `gen_book_recipes.py` sú v `RECIPES` ako slovník (`type` anvil/brewing),
+  pec ide z `echo_shard_from_frozen.json`. Fľaše = `potion#RRGGBB` (Thick 385DC6, Satiation F2B230). Ring charms ostali textom (veľa variantov). BOOK_VERSION 21.
+- **Náramok pravým klikom** (`item/TideBraceletItem`): nasadí sa do slotu ako brnenie, doterajší náramok ide do ruky; rovnaký = nič.
+- Test `v159`: výmena náramku, screenshoty baru (pripravený / použitý / po dopade). Skok v teste = `holdKey` 2 ticky (`pressKey` klient nezachytí).
 
 ## v1.5.9 (2026-11-26) – zmeny po 1.5.8, balík nerobený
 - Kniha (BOOK_VERSION 20): strana 3 = obsah, 5 kapitol + „Last page“ ako odkazy, pod každým číslo strany (sekcia „Kniha (GuideBook)“).

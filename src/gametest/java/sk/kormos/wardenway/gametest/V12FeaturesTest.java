@@ -44,6 +44,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
+import sk.kormos.wardenway.accessory.AccessoryContainer;
 import sk.kormos.wardenway.entity.MasonChestLabel;
 import sk.kormos.wardenway.entity.MasonTrees;
 import sk.kormos.wardenway.entity.ModEntities;
@@ -127,12 +128,13 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("bracelet", () -> bracelet(context, world));
 			part("v156", () -> v156(context, world));
 			part("wishWitch", () -> wishWitch(context, world));
+			part("v159", () -> v159(context, world));
 			part("bookPages", () -> bookPages(context));
 		}
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -1337,6 +1339,51 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 	// v1.5.6: Frozen Caches under a frozen river and buried in the ground, the emerald bracelet's Claw slot, the rosite fist,
 	// the Enchanted Golden Apple recipe.
+	// Lonzi 2026-11-26: right-click with a bracelet puts it on like armor; the Cloud Boots' jump bar over the hotbar.
+	private static void v159(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "clear @a");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "tp @a 2000.5 -60 2000.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+
+		String[] swap = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			AccessoryContainer accessories = AccessoryContainer.of(player);
+			ItemStack plain = new ItemStack(ModItems.TIDE_RING);
+			ItemStack named = new ItemStack(ModItems.TIDE_RING);
+			named.set(DataComponents.CUSTOM_NAME, Component.literal("Second"));
+			player.setItemInHand(InteractionHand.MAIN_HAND, plain);
+			plain.use(player.level(), player, InteractionHand.MAIN_HAND);
+			String first = accessories.hasRing() + "/" + player.getMainHandItem().isEmpty();
+			player.setItemInHand(InteractionHand.MAIN_HAND, named);
+			player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+			String second = accessories.getItem(AccessoryContainer.RING).getHoverName().getString() + "/" + player.getMainHandItem().is(ModItems.TIDE_RING);
+			accessories.clearContent();
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			return new String[] { first, second };
+		});
+		check(swap[0].equals("true/true"), "right-click puts the bracelet on, the hand is empty (" + swap[0] + ")");
+		check(swap[1].equals("Second/true"), "a second bracelet swaps with the worn one (" + swap[1] + ")");
+
+		// Cloud Boots: in the air the XP bar is the jump's bar - light blue ready, dark once used.
+		cmd(world, "item replace entity @a armor.feet with wardenheart:cloud_boots");
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		cmd(world, "tp @a 2000.5 -40 2000.5 0 10");
+		context.waitTicks(3);
+		context.takeScreenshot("v159_cloud_bar_ready");
+		context.getInput().holdKey(options -> options.keyJump); // a fresh press seen by the client tick
+		context.waitTicks(2);
+		context.getInput().releaseKey(options -> options.keyJump);
+		context.waitTicks(2);
+		context.takeScreenshot("v159_cloud_bar_used");
+		context.waitTicks(80);
+		context.takeScreenshot("v159_cloud_bar_landed");
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		cmd(world, "clear @a");
+	}
+
 	private static void v156(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=!player]");
 		cmd(world, "clear @a");
@@ -2483,7 +2530,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		for (int i = 0; i < pages.size(); i++) {
 			String text = pages.get(i).getString();
 			boolean plate = text.length() == 1 && text.charAt(0) == 0xE044;
-			if (plate || text.startsWith("Contents") || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
+			if (plate || text.startsWith("Tide Bracelet\n\n") || text.startsWith("Potion of Satiation\n\n") || text.startsWith("Echo Shard\n\n") || text.startsWith("Contents") || text.startsWith("Builder's Wand\n\n") || text.startsWith("Sculk Digester\n\n") || text.startsWith("Have you heard") || text.startsWith("In this order") || text.startsWith("Echo Sentinel")) {
 				shots.add(i);
 			}
 		}

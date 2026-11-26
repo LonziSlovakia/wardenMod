@@ -60,7 +60,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 20;
+	private static final int BOOK_VERSION = 21;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -87,6 +87,9 @@ public class GuideBook {
 	private static final String ECHO_PEARL = "\uE011";
 	private static final String SPORE_HONEY = "\uE012";
 	private static final String CLOUD_BOOTS = "\uE013";
+	private static final String TIDE_BRACELET = "\uE014";
+	private static final String SATIATION = "\uE015";
+	private static final String ECHO_SHARD_SMELTING = "\uE016";
 	private static final String PLATE_COVER = "\uE040";
 	private static final String PLATE_CHAPTER_1 = "\uE041";
 	private static final String PLATE_CHAPTER_2 = "\uE042";
@@ -99,6 +102,8 @@ public class GuideBook {
 	private static final int HEADING_COLOR = 0x0B6E7A;
 	private static final int GRID_LINES = 7;    // 3x3 picture = 54 px = 6 text lines of 9 px, +1 gap
 	private static final int SMITHING_LINES = 3; // one row of slots = 18 px = 2 lines, +1 gap
+	private static final int BREWING_LINES = 5;  // two rows = 38 px
+	private static final int FURNACE_LINES = 5;  // slot + flame = 34 px
 
 	private GuideBook() {
 	}
@@ -316,8 +321,10 @@ public class GuideBook {
 			recipe("Echo Pearl", ECHO_PEARL, GRID_LINES, "Ender Pearl + Echo Shard"),
 			recipe("Spore Honey", SPORE_HONEY, GRID_LINES, "Honey Bottle + Spore Blossom"),
 			recipe("Cloud Boots", CLOUD_BOOTS, GRID_LINES, "Frozen Echo Shard, Gold Ingot, Feather, Leather Boots"),
-			text("**Tide Bracelet**\nAnvil: a Dried Kelp Block and a Pearl, either way round, 3 levels.\n\n**Ring charms**\nCrafting table: the bracelet + String + a Copper, Iron or Gold Nugget, a Diamond, Netherite Scrap or an Emerald. A new charm replaces the old one."),
-			text("**Potion of Satiation**\nBrewing Stand: Thick Potion + Spore Honey = 4 minutes.\nAdd Redstone = 20 minutes.\n\n**Echo Shard**\nFurnace: a Frozen Echo Shard melts into a plain Echo Shard."),
+			recipe("Tide Bracelet", TIDE_BRACELET, SMITHING_LINES, "Anvil: a Dried Kelp Block and a Pearl, either way round, 3 levels."),
+			text("**Ring charms**\nCrafting table: the bracelet + String + a Copper, Iron or Gold Nugget, a Diamond, Netherite Scrap or an Emerald. A new charm replaces the old one."),
+			recipe("Potion of Satiation", SATIATION, BREWING_LINES, "Brewing Stand: Thick Potion + Spore Honey = 4 minutes. Add Redstone = 20 minutes."),
+			recipe("Echo Shard", ECHO_SHARD_SMELTING, FURNACE_LINES, "Furnace: a Frozen Echo Shard melts into a plain Echo Shard."),
 
 			// --- Chapter 5: everything, fully spoiled ---
 			plate(PLATE_CHAPTER_5),

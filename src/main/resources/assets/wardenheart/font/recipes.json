@@ -182,6 +182,33 @@
     },
     {
       "type": "bitmap",
+      "file": "wardenheart:font/recipe_tide_bracelet.png",
+      "height": 18,
+      "ascent": 7,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_satiation.png",
+      "height": 38,
+      "ascent": 7,
+      "chars": [
+        "\ue015"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "wardenheart:font/recipe_echo_shard_smelting.png",
+      "height": 34,
+      "ascent": 7,
+      "chars": [
+        "\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "wardenheart:font/plate_cover.png",
       "height": 120,
       "ascent": 7,

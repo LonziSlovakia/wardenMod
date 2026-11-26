@@ -387,7 +387,7 @@ public class ModItems {
 	// on a tool it would look like an enchantment it doesn't have).
 	public static final Item PEARL = register(ModItemIds.PEARL, Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
 			.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
-	public static final Item TIDE_RING = register(ModItemIds.TIDE_RING, Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+	public static final Item TIDE_RING = register(ModItemIds.TIDE_RING, TideBraceletItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	public static final Item PEARL_CLAM =
 			register(ModItemIds.PEARL_CLAM, properties -> new BlockItem(ModBlocks.PEARL_CLAM, properties), new Item.Properties());
 
