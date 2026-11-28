@@ -96,9 +96,7 @@ public class ResonantIgniterItem extends Item {
 	}
 
 	private static boolean isWithinAncientCity(final ServerLevel level, final BlockPos pos) {
-		Structure ancientCity = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).getValueOrThrow(BuiltinStructures.ANCIENT_CITY);
-		StructureStart start = level.structureManager().getStructureWithPieceAt(pos, ancientCity);
-		return start != StructureStart.INVALID_START;
+		return level.structureManager().getStructureWithPieceAt(pos, structure -> structure.is(BuiltinStructures.ANCIENT_CITY)) != null;
 	}
 
 	private static void announce(final Player player, final String translationKey) {

@@ -2,7 +2,6 @@ package sk.kormos.wardenway.block;
 
 import java.util.Map;
 
-import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,14 +30,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * can float like vanilla skulls). Ceiling is never chosen on placement, see getStateForPlacement.
  */
 public class WardenSkullBlock extends FaceAttachedHorizontalDirectionalBlock {
-	public static final MapCodec<WardenSkullBlock> CODEC = simpleCodec(WardenSkullBlock::new);
 	private static final VoxelShape FLOOR_SHAPE = Block.box(4.0, 0.0, 4.0, 12.0, 8.0, 12.0);
 	private static final Map<Direction, VoxelShape> WALL_SHAPES = Shapes.rotateHorizontal(Block.box(4.0, 4.0, 8.0, 12.0, 12.0, 16.0));
 
-	@Override
-	protected MapCodec<WardenSkullBlock> codec() {
-		return CODEC;
-	}
 
 	public WardenSkullBlock(final BlockBehaviour.Properties properties) {
 		super(properties);

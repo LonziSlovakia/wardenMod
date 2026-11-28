@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.entity;
 
+import sk.kormos.wardenway.ModSounds;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -78,7 +79,7 @@ public class FrostHound extends Wolf {
 				living.setTicksFrozen(Math.max(living.getTicksFrozen(), FROST_TICKS));
 			}
 			level.sendParticles(ParticleTypes.SNOWFLAKE, target.getX(), target.getY() + target.getBbHeight() / 2.0, target.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
-			level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.POWDER_SNOW_STEP, SoundSource.NEUTRAL, 1.0F, 0.8F);
+			level.playSound(null, target.getX(), target.getY(), target.getZ(), ModSounds.vanilla("block.powder_snow.step"), SoundSource.NEUTRAL, 1.0F, 0.8F);
 		}
 		return hit;
 	}
@@ -93,7 +94,7 @@ public class FrostHound extends Wolf {
 			this.heal(SNOWBALL_HEAL);
 			held.consume(1, player);
 			level.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.6, getZ(), 8, 0.3, 0.3, 0.3, 0.02);
-			level.playSound(null, getX(), getY(), getZ(), SoundEvents.SNOW_PLACE, SoundSource.NEUTRAL, 1.0F, 1.2F);
+			level.playSound(null, getX(), getY(), getZ(), ModSounds.vanilla("block.snow.place"), SoundSource.NEUTRAL, 1.0F, 1.2F);
 		}
 		return InteractionResult.SUCCESS;
 	}

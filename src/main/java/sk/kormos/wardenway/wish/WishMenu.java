@@ -64,9 +64,9 @@ public class WishMenu extends AbstractContainerMenu {
 		super(ModMenuTypes.WISH, containerId);
 		this.player = inventory.player;
 		this.witch = witch;
-		this.addSlot(new Slot(this.offer, 0, OFFER_X, TRADE_Y));
+		this.addSlot(new Slot(this.offer, 0, OFFER_X, TRADE_Y, Slot.Section.INPUT));
 		this.addSlot(new LockedSlot(this.request, REQUEST_X, REQUEST_Y));
-		this.addSlot(new Slot(this.result, 0, RESULT_X, TRADE_Y) {
+		this.addSlot(new Slot(this.result, 0, RESULT_X, TRADE_Y, Slot.Section.RESULT) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return false;
@@ -168,7 +168,7 @@ public class WishMenu extends AbstractContainerMenu {
 	// Shows an item, nothing can be put in or taken out.
 	private static final class LockedSlot extends Slot {
 		private LockedSlot(final Container container, final int x, final int y) {
-			super(container, 0, x, y);
+			super(container, 0, x, y, Slot.Section.CONTAINER);
 		}
 
 		@Override

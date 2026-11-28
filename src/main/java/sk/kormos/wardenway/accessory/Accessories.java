@@ -51,7 +51,7 @@ public final class Accessories {
 		ItemStack claw = AccessoryContainer.of(player).getItem(AccessoryContainer.CLAW);
 		if (!claw.isEmpty() && !hasClawSlot(player) && !player.level().isClientSide()) {
 			AccessoryContainer.of(player).setItem(AccessoryContainer.CLAW, ItemStack.EMPTY);
-			player.drop(claw, false);
+			dropInFront(player, claw);
 		}
 	}
 
@@ -75,6 +75,14 @@ public final class Accessories {
 			instance.addTransientModifier(new AttributeModifier(id, amount, operation));
 		} else {
 			instance.removeModifier(id);
+		}
+	}
+
+	// In front of the player, like a dropped item (26.4's Player.drop also swings the arm).
+	private static void dropInFront(final net.minecraft.world.entity.player.Player player, final net.minecraft.world.item.ItemStack stack) {
+		net.minecraft.world.entity.item.ItemEntity entity = player.createItemStackToDrop(stack, false, false);
+		if (entity != null) {
+			player.level().addFreshEntity(entity);
 		}
 	}
 }

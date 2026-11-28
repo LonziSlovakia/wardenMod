@@ -7,13 +7,11 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.MenuScreens;
 
-import org.lwjgl.glfw.GLFW;
 
 import sk.kormos.wardenway.WardenHeart;
 import sk.kormos.wardenway.block.ModMenuTypes;
@@ -40,7 +38,7 @@ public class WardenHeartClient implements ClientModInitializer {
 	// Shared across every mode-switchable warden tool (pickaxe/axe/shovel for now) - the held
 	// item decides what its own modes mean, per the roadmap's "one keybind, not one per tool" call.
 	private static final KeyMapping TOGGLE_TOOL_MODE = KeyMappingHelper.registerKeyMapping(
-			new KeyMapping("key.wardenheart.toggle_tool_mode", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, KeyMapping.Category.MISC));
+			new KeyMapping("key.wardenheart.toggle_tool_mode", InputConstants.KEY_G, KeyMapping.Category.MISC));
 
 	@Override
 	public void onInitializeClient() {
@@ -50,19 +48,19 @@ public class WardenHeartClient implements ClientModInitializer {
 			}
 		});
 
-		MenuScreens.register(ModMenuTypes.SIPHONING_TABLE, SiphoningTableScreen::new);
-		MenuScreens.register(ModMenuTypes.WISH, WishScreen::new);
-		EntityRendererRegistry.register(ModEntities.WISH_WITCH, WishWitchRenderer::new);
+		MenuScreens.register((net.minecraft.core.WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN, ModMenuTypes.SIPHONING_TABLE, SiphoningTableScreen::new);
+		MenuScreens.register((net.minecraft.core.WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN, ModMenuTypes.WISH, WishScreen::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.WISH_WITCH, WishWitchRenderer::new);
 
 		ParticleProviderRegistry.getInstance().register(ModParticles.SHRINE_ORB, ShrineOrbParticle.Provider::new);
 		ModelLayerRegistry.registerModelLayer(TuffMasonModel.LAYER, TuffMasonModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(SculkWispModel.LAYER, SculkWispModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(SculkColossusModel.LAYER, SculkColossusModel::createBodyLayer);
-		EntityRendererRegistry.register(ModEntities.SCULK_COLOSSUS, SculkColossusRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_COLOSSUS, SculkColossusRenderer::new);
 		ModelLayerRegistry.registerModelLayer(EchoSentinelModel.LAYER, EchoSentinelModel::createBodyLayer);
-		EntityRendererRegistry.register(ModEntities.ECHO_SENTINEL, EchoSentinelRenderer::new);
-		EntityRendererRegistry.register(ModEntities.SCULK_HOUND, SculkHoundRenderer::new);
-		EntityRendererRegistry.register(ModEntities.FROST_HOUND, FrostHoundRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.ECHO_SENTINEL, EchoSentinelRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_HOUND, SculkHoundRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.FROST_HOUND, FrostHoundRenderer::new);
 		WardenHints.register();
 		ModelLayerRegistry.registerModelLayer(sk.kormos.wardenway.client.entity.BraceletLayer.LAYER, sk.kormos.wardenway.client.entity.BraceletLayer::createLayer);
 		sk.kormos.wardenway.client.entity.BraceletLayer.registerClient();
@@ -77,12 +75,12 @@ public class WardenHeartClient implements ClientModInitializer {
 				helper.register(new sk.kormos.wardenway.client.entity.BraceletLayer(avatar));
 			}
 		});
-		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE_ENTITY,
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register((net.minecraft.core.WritableRegistry<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE_ENTITY,
 				sk.kormos.wardenway.client.block.FrozenCacheRenderer::new);
-		EntityRendererRegistry.register(ModEntities.TUFF_MASON, TuffMasonRenderer::new);
-		EntityRendererRegistry.register(ModEntities.SCULK_WISP, SculkWispRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.TUFF_MASON, TuffMasonRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_WISP, SculkWispRenderer::new);
 		ModelLayerRegistry.registerModelLayer(IceWispRenderer.IceShell.LAYER, IceWispRenderer.IceShell::createBodyLayer);
-		EntityRendererRegistry.register(ModEntities.ICE_WISP, IceWispRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.ICE_WISP, IceWispRenderer::new);
 		CloudJumpClient.register();
 	}
 }

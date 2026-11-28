@@ -1,6 +1,5 @@
 package sk.kormos.wardenway.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -41,7 +40,6 @@ import sk.kormos.wardenway.item.ModItems;
  * the clam itself only with Silk Touch).
  */
 public class PearlClamBlock extends Block implements SimpleWaterloggedBlock {
-	public static final MapCodec<PearlClamBlock> CODEC = simpleCodec(PearlClamBlock::new);
 	public static final BooleanProperty HAS_PEARL = BooleanProperty.create("has_pearl");
 	public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 	// how far the lid is open, 4 = open (with or without the Pearl), 0 = shut; it closes one step every CLOSE_STEP_TICKS
@@ -57,10 +55,6 @@ public class PearlClamBlock extends Block implements SimpleWaterloggedBlock {
 		this.registerDefaultState(this.stateDefinition.any().setValue(HAS_PEARL, false).setValue(LID, 0).setValue(WATERLOGGED, false));
 	}
 
-	@Override
-	public MapCodec<PearlClamBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	public @Nullable BlockState getStateForPlacement(final BlockPlaceContext context) {
@@ -79,7 +73,7 @@ public class PearlClamBlock extends Block implements SimpleWaterloggedBlock {
 			server.scheduleTick(pos, this, CLOSE_STEP_TICKS);
 			ItemStack pearl = new ItemStack(ModItems.PEARL);
 			if (!player.getInventory().add(pearl)) {
-				player.drop(pearl, false);
+				dropInFront(player, pearl);
 			}
 			server.playSound(null, pos, SoundEvents.SHULKER_OPEN, SoundSource.BLOCKS, 0.6F, 1.6F);
 			server.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.8F, 1.4F);
@@ -147,11 +141,19 @@ public class PearlClamBlock extends Block implements SimpleWaterloggedBlock {
 
 	@Override
 	protected FluidState getFluidState(final BlockState state) {
-		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource() : super.getFluidState(state);
 	}
 
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {
 		builder.add(HAS_PEARL, LID, WATERLOGGED);
+	}
+
+	// In front of the player, like a dropped item (26.4's Player.drop also swings the arm).
+	private static void dropInFront(final net.minecraft.world.entity.player.Player player, final net.minecraft.world.item.ItemStack stack) {
+		net.minecraft.world.entity.item.ItemEntity entity = player.createItemStackToDrop(stack, false, false);
+		if (entity != null) {
+			player.level().addFreshEntity(entity);
+		}
 	}
 }

@@ -106,7 +106,7 @@ public class SculkRealmTest implements FabricClientGameTest {
 			java.util.TreeMap<Integer, Integer> histogram = new java.util.TreeMap<>();
 			for (int x = -640; x < 640; x += 16) {
 				for (int z = -640; z < 640; z += 16) {
-					int y = generator.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, realm, realm.getChunkSource().randomState());
+					int y = generator.getFirstFreeHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, realm, realm.getChunkSource().randomState());
 					histogram.merge(y / 4 * 4, 1, Integer::sum);
 					if (y > peak[1]) {
 						peak[0] = x;
@@ -132,7 +132,7 @@ public class SculkRealmTest implements FabricClientGameTest {
 		if (tower == null) {
 			world.getServer().runOnServer(server -> {
 				ServerLevel realm = server.getLevel(ModDimensions.POCKET);
-				System.out.println("[wardenheart-test] DIAG template: " + server.getStructureManager().get(WardenHeart.id("sculk_tower/tower"))
+				System.out.println("[wardenheart-test] DIAG template: " + server.getStructureTemplateManager().get(WardenHeart.id("sculk_tower/tower"))
 						.map(t -> t.getSize().toString()).orElse("MISSING"));
 				Holder<Structure> structure = realm.registryAccess().lookupOrThrow(Registries.STRUCTURE)
 						.getOrThrow(ResourceKey.create(Registries.STRUCTURE, WardenHeart.id("sculk_tower")));
@@ -142,21 +142,6 @@ public class SculkRealmTest implements FabricClientGameTest {
 				System.out.println("[wardenheart-test] DIAG possible biomes: " + realm.getChunkSource().getGenerator().getBiomeSource().possibleBiomes()
 						.stream().map(h -> h.getRegisteredName()).toList());
 				System.out.println("[wardenheart-test] DIAG placements: " + realm.getChunkSource().getGeneratorState().getPlacementsForStructure(structure));
-				var placement = (net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement)
-						realm.getChunkSource().getGeneratorState().getPlacementsForStructure(structure).getFirst();
-				for (int r = 0; r < 4; r++) {
-					net.minecraft.world.level.ChunkPos cp = placement.getPotentialStructureChunk(realm.getSeed(), r, r);
-					try {
-						var ctx = new Structure.GenerationContext(realm.registryAccess(), realm.getChunkSource().getGenerator(),
-								realm.getChunkSource().getGenerator().getBiomeSource(), realm.getChunkSource().randomState(),
-								server.getStructureManager(), realm.getSeed(), cp, realm, b -> true);
-						System.out.println("[wardenheart-test] DIAG chunk " + cp + " -> " + structure.value().findValidGenerationPoint(ctx)
-								.map(stub -> stub.position().toString()).orElse("EMPTY"));
-					} catch (Throwable t) {
-						System.out.println("[wardenheart-test] DIAG chunk " + cp + " threw " + t);
-						t.printStackTrace(System.out);
-					}
-				}
 			});
 		}
 		check(tower != null, "a sculk tower exists within 100 chunks of 0,0");

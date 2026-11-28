@@ -3,11 +3,11 @@ plugins {
 	id 'maven-publish'
 }
 
-// Names the actual built jar wardenheart_26.2_fabric-<version>.jar instead of the default
+// Names the actual built jar wardenheart_26.4_fabric-<version>.jar instead of the default
 // wardenheart-<version>.jar - the user's own request, so a player can tell from the filename
 // alone which Minecraft version and mod loader it's for, without needing to be told separately.
 base {
-	archivesName = 'wardenheart_26.2_fabric'
+	archivesName = 'wardenheart_26.4_fabric'
 }
 
 repositories {

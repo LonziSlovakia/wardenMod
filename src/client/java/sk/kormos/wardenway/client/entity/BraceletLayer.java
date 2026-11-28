@@ -128,7 +128,7 @@ public class BraceletLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 		poseStack.pushPose();
 		arm.translateAndRotate(poseStack);
 		poseStack.translate(outer / 16.0F, (BAND_Y + 0.5F) / 16.0F, 0.0F);
-		poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(right ? -90.0F : 90.0F)); // facing out from the arm
+		poseStack.rotate(com.mojang.math.Axis.YP.rotationDegrees(right ? -90.0F : 90.0F)); // facing out from the arm
 		poseStack.scale(STONE_SCALE, STONE_SCALE, STONE_SCALE);
 		STONE.submit(poseStack, collector, lightCoords, OverlayTexture.NO_OVERLAY, 0);
 		poseStack.popPose();

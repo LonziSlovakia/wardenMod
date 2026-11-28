@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -88,15 +87,15 @@ public class SiphoningTableScreen extends AbstractContainerScreen<SiphoningTable
 	}
 
 	@Override
-	public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+	public void extractBackground(final GuiGraphicsExtractor graphics) {
 		// Dims the world behind the screen, like every vanilla container screen.
-		super.extractBackground(graphics, mouseX, mouseY, a);
+		super.extractBackground(graphics);
 
 		this.startIndex = Math.min(this.startIndex, this.maxStartIndex());
 
 		int x = this.leftPos;
 		int y = this.topPos;
-		graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, x, y, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+		graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, BACKGROUND, x, y, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x + ICON_X, y + ICON_Y);
@@ -109,7 +108,7 @@ public class SiphoningTableScreen extends AbstractContainerScreen<SiphoningTable
 			drawBorder(graphics, x + ITEM_SLOT_X - 1, y + ITEM_SLOT_Y - 1, 18, 18, PREVIEW_BORDER_COLOR);
 		}
 
-		this.extractEnchantList(graphics, x, y, mouseX, mouseY);
+		this.extractEnchantList(graphics, x, y, graphics.mouseX(), graphics.mouseY());
 	}
 
 	private void extractEnchantList(final GuiGraphicsExtractor graphics, final int x, final int y, final int mouseX, final int mouseY) {
@@ -133,7 +132,7 @@ public class SiphoningTableScreen extends AbstractContainerScreen<SiphoningTable
 
 		boolean scrollable = this.isScrollable();
 		int thumbY = y + SCROLLER_Y + (int) ((SCROLLER_TRACK - SCROLLER_HEIGHT) * this.scrollOffs);
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, scrollable ? SCROLLER : SCROLLER_DISABLED,
+		graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, scrollable ? SCROLLER : SCROLLER_DISABLED,
 				x + SCROLLER_X, scrollable ? thumbY : y + SCROLLER_Y, SCROLLER_WIDTH, SCROLLER_HEIGHT);
 	}
 
@@ -205,7 +204,7 @@ public class SiphoningTableScreen extends AbstractContainerScreen<SiphoningTable
 	public boolean mouseDragged(final MouseButtonEvent event, final double dx, final double dy) {
 		if (this.scrolling && this.isScrollable()) {
 			int top = this.topPos + SCROLLER_Y;
-			this.scrollOffs = Mth.clamp(((float) event.y() - top - SCROLLER_HEIGHT / 2.0F) / (SCROLLER_TRACK - SCROLLER_HEIGHT), 0.0F, 1.0F);
+			this.scrollOffs = Math.clamp(((float) event.y() - top - SCROLLER_HEIGHT / 2.0F) / (SCROLLER_TRACK - SCROLLER_HEIGHT), 0.0F, 1.0F);
 			this.updateStartIndex();
 			return true;
 		}
@@ -226,7 +225,7 @@ public class SiphoningTableScreen extends AbstractContainerScreen<SiphoningTable
 		}
 
 		if (this.isScrollable()) {
-			this.scrollOffs = Mth.clamp(this.scrollOffs - (float) scrollY / this.maxStartIndex(), 0.0F, 1.0F);
+			this.scrollOffs = Math.clamp(this.scrollOffs - (float) scrollY / this.maxStartIndex(), 0.0F, 1.0F);
 			this.updateStartIndex();
 		}
 

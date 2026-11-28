@@ -1,6 +1,5 @@
 package sk.kormos.wardenway.effect;
 
-import net.fabricmc.fabric.api.registry.FabricPotionBrewingBuilder;
 
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -10,12 +9,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.Potions;
 
 import sk.kormos.wardenway.WardenHeart;
-import sk.kormos.wardenway.item.ModItems;
 
 /**
  * Satiated: fills the food bar when it starts, and while it lasts the food bar doesn't go down (PlayerMixin cancels food exhaustion; healing from
@@ -49,10 +45,7 @@ public final class ModEffects {
 		}
 	}
 
+	// 26.4: the brewing recipes are data now - data/wardenheart/recipe/brewing, made by tools/datagen/gen_brewing.py.
 	public static void initialize() {
-		FabricPotionBrewingBuilder.BUILD.register(builder -> {
-			builder.addMix(Potions.THICK, ModItems.SPORE_HONEY, SATIATION);
-			builder.addMix(SATIATION, Items.REDSTONE, LONG_SATIATION);
-		});
 	}
 }

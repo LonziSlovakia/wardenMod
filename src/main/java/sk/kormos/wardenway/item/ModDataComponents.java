@@ -51,7 +51,7 @@ public class ModDataComponents {
 	public static final DataComponentType<MasonPlan> MASON_PLAN = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			WardenHeart.id("mason_plan"),
-			DataComponentType.<MasonPlan>builder().persistent(MasonPlan.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(MasonPlan.CODEC)).build());
+			DataComponentType.<MasonPlan>builder().persistent(MasonPlan.CODEC).networkSynchronized(ByteBufCodecs.fromCodecTrusted(MasonPlan.CODEC)).build());
 
 	public static void initialize() {
 		// Nothing to do here beyond forcing this class (and its static TOOL_MODE field) to load.

@@ -20,7 +20,7 @@ public class AccessorySlot extends Slot {
 	private final net.minecraft.world.entity.player.Player owner;
 
 	public AccessorySlot(final AccessoryContainer container, final int slot, final net.minecraft.world.entity.player.Player owner) {
-		super(container, slot, X, YS[slot]);
+		super(container, slot, X, YS[slot], Slot.Section.EQUIPMENT);
 		this.owner = owner;
 	}
 

@@ -687,7 +687,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		boolean[] result = world.getServer().computeOnServer(server -> {
 			ServerLevel overworld = server.overworld();
 			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
-			boolean listed = realm.getBiome(new BlockPos(300, 64, 300)).value().getMobSettings().getMobs(MobCategory.CREATURE).unwrap().stream()
+			boolean listed = realm.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.NATURAL_MOB_SPAWNS, new BlockPos(300, 64, 300)).getMobsToSpawn(MobCategory.CREATURE).unwrap().stream()
 					.anyMatch(entry -> entry.value().type() == ModEntities.SCULK_WISP);
 			boolean onSculk = false;
 			boolean onGrass = false;
@@ -1347,7 +1347,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			int deep = 0;
 			for (int x = at.getX() - 12; x <= at.getX() + 12; x++) {
 				for (int z = at.getZ() - 12; z <= at.getZ() + 12; z++) {
-					int top = generator.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, realm, realm.getChunkSource().randomState()) - 1;
+					int top = generator.getFirstFreeHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, realm, realm.getChunkSource().randomState()) - 1;
 					for (int y = top - 8; y <= top; y++) {
 						BlockPos pos = new BlockPos(x, y, z);
 						if (realm.getBlockState(pos).is(ModBlocks.ROSITE_ORE)) {
@@ -2508,10 +2508,15 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 		// Satiation: brewed from a Thick Potion + Spore Honey, Redstone makes it longer; while it lasts no food is used.
 		boolean[] satiation = world.getServer().computeOnServer(server -> {
-			var brewing = server.potionBrewing();
+			// 26.4: brewing recipes are data (recipe type minecraft:brewing)
+			java.util.function.BiFunction<ItemStack, ItemStack, ItemStack> brew = (potion, reagent) -> {
+				var input = new net.minecraft.world.item.crafting.BrewingInput(potion, reagent);
+				return server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.BREWING, input, server.overworld())
+						.map(holder -> holder.value().assemble(input)).orElse(ItemStack.EMPTY);
+			};
 			ItemStack thick = net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.THICK);
-			ItemStack brewed = brewing.mix(new ItemStack(ModItems.SPORE_HONEY), thick);
-			ItemStack longer = brewing.mix(new ItemStack(Items.REDSTONE), brewed);
+			ItemStack brewed = brew.apply(thick, new ItemStack(ModItems.SPORE_HONEY));
+			ItemStack longer = brew.apply(brewed, new ItemStack(Items.REDSTONE));
 			boolean brews = brewed.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY).is(sk.kormos.wardenway.effect.ModEffects.SATIATION)
 					&& longer.getOrDefault(net.minecraft.core.component.DataComponents.POTION_CONTENTS, net.minecraft.world.item.alchemy.PotionContents.EMPTY).is(sk.kormos.wardenway.effect.ModEffects.LONG_SATIATION);
 			ServerPlayer player = player(server);
@@ -2772,7 +2777,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// Contents: 5 links, each to the title plate of chapter 1..5 (ChangePage counts pages from 1).
 		Component contents = pages.stream().filter(page -> page.getString().startsWith("Contents")).findFirst().orElseThrow();
 		List<Integer> targets = new java.util.ArrayList<>();
-		contents.visit((style, part) -> {
+		contents.visitUnbounded((style, part) -> {
 			if (style.getClickEvent() instanceof net.minecraft.network.chat.ClickEvent.ChangePage change) {
 				targets.add(change.page());
 			}

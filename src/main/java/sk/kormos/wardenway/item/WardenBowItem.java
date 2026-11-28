@@ -181,7 +181,7 @@ public class WardenBowItem extends BowItem {
 	// Closest distance from point to the [source, source + direction*length] segment - used so the
 	// AOE only catches entities actually near the beam, not just anywhere inside its bounding box.
 	private static double distanceFromSegment(Vec3 point, Vec3 source, Vec3 direction, double length) {
-		double t = Mth.clamp(point.subtract(source).dot(direction), 0.0, length);
+		double t = Math.clamp(point.subtract(source).dot(direction), 0.0, length);
 		Vec3 closest = source.add(direction.scale(t));
 		return point.distanceTo(closest);
 	}

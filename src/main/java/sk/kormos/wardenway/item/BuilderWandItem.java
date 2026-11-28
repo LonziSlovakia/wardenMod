@@ -70,7 +70,7 @@ public class BuilderWandItem extends Item {
 		};
 		if (changed > 0) {
 			BlockState sound = level.getBlockState(pos);
-			level.playSound(null, pos, sound.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
+			sound.getSounds(level).placeSound().ifPresent(place -> level.playSound(null, pos, place, SoundSource.BLOCKS, 1.0F, 1.0F));
 		}
 		return changed > 0 ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 	}
@@ -161,7 +161,7 @@ public class BuilderWandItem extends Item {
 	private static void giveBack(final ServerPlayer player, final BlockState old) {
 		ItemStack stack = new ItemStack(old.getBlock().asItem());
 		if (!stack.isEmpty() && !player.hasInfiniteMaterials() && !player.getInventory().add(stack)) {
-			player.drop(stack, false);
+			dropInFront(player, stack);
 		}
 	}
 
@@ -289,6 +289,14 @@ public class BuilderWandItem extends Item {
 				stack.shrink(taken);
 				left -= taken;
 			}
+		}
+	}
+
+	// In front of the player, like a dropped item (26.4's Player.drop also swings the arm).
+	private static void dropInFront(final net.minecraft.world.entity.player.Player player, final net.minecraft.world.item.ItemStack stack) {
+		net.minecraft.world.entity.item.ItemEntity entity = player.createItemStackToDrop(stack, false, false);
+		if (entity != null) {
+			player.level().addFreshEntity(entity);
 		}
 	}
 }

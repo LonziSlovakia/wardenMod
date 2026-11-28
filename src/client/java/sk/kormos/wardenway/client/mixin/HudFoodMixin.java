@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
@@ -25,7 +24,7 @@ public abstract class HudFoodMixin {
 			return;
 		}
 		for (int i = 0; i < 10; i++) {
-			graphics.blit(RenderPipelines.GUI_TEXTURED, GOLDEN_OUTLINE, xRight - i * 8 - 9, yLineBase, 0.0F, 0.0F, 9, 9, 9, 9);
+			graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, GOLDEN_OUTLINE, xRight - i * 8 - 9, yLineBase, 0.0F, 0.0F, 9, 9, 9, 9);
 		}
 	}
 }

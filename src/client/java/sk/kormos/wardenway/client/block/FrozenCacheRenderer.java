@@ -56,7 +56,7 @@ public class FrozenCacheRenderer implements BlockEntityRenderer<FrozenCacheBlock
 			// frozen: in the middle of the see-through ice, turning slowly
 			poseStack.pushPose();
 			poseStack.translate(0.5F, 0.42F, 0.5F);
-			poseStack.mulPose(Axis.YP.rotationDegrees(state.spin));
+			poseStack.rotate(Axis.YP.rotationDegrees(state.spin));
 			poseStack.scale(0.55F, 0.55F, 0.55F);
 			state.itemState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);
 			poseStack.popPose();
@@ -67,9 +67,9 @@ public class FrozenCacheRenderer implements BlockEntityRenderer<FrozenCacheBlock
 		poseStack.pushPose();
 		poseStack.translate(0.5F + state.face.getStepX() * out, 0.5F + state.face.getStepY() * out, 0.5F + state.face.getStepZ() * out);
 		boolean eastWest = state.face == Direction.EAST || state.face == Direction.WEST;
-		poseStack.mulPose(Axis.YP.rotationDegrees((eastWest ? 90 : 0) + 11));
+		poseStack.rotate(Axis.YP.rotationDegrees((eastWest ? 90 : 0) + 11));
 		if (state.face.getAxis() == Direction.Axis.Y) {
-			poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+			poseStack.rotate(Axis.XP.rotationDegrees(90.0F));
 		}
 		poseStack.scale(0.5F, 0.5F, 0.5F);
 		state.itemState.submit(poseStack, submitNodeCollector, state.lightCoords, OverlayTexture.NO_OVERLAY, 0);

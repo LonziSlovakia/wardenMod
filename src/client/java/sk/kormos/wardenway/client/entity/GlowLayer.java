@@ -29,7 +29,7 @@ public class GlowLayer<S extends LivingEntityRenderState, M extends EntityModel<
 		Identifier glow = this.texture.apply(state);
 		if (glow != null && !state.isInvisible) {
 			collector.order(1).submitModel(this.getParentModel(), state, poseStack, RenderTypes.eyes(glow), lightCoords,
-					OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null);
+					OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
 		}
 	}
 }

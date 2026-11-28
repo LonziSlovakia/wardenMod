@@ -121,8 +121,8 @@ public class SculkColossusModel extends EntityModel<SculkColossusRenderState> {
 		float age = state.ageInTicks;
 		float breath = Mth.sin(age * 0.05F);
 		this.torso.xRot += breath * 0.025F;
-		this.head.yRot = Mth.clamp(state.yRot, -80.0F, 80.0F) * Mth.DEG_TO_RAD;
-		this.head.xRot += Mth.clamp(state.xRot, -35.0F, 35.0F) * Mth.DEG_TO_RAD;
+		this.head.yRot = Math.clamp(state.yRot, -80.0F, 80.0F) * Mth.DEG_TO_RAD;
+		this.head.xRot += Math.clamp(state.xRot, -35.0F, 35.0F) * Mth.DEG_TO_RAD;
 		this.jaw.xRot += (breath + 1.0F) * 0.05F;
 		this.leftArm.zRot += breath * 0.04F;
 		this.rightArm.zRot -= breath * 0.04F;
@@ -154,7 +154,7 @@ public class SculkColossusModel extends EntityModel<SculkColossusRenderState> {
 
 	// 0 before start, 1 after end, eased in between.
 	private static float ramp(final float t, final float start, final float end) {
-		float x = Mth.clamp((t - start) / (end - start), 0.0F, 1.0F);
+		float x = Math.clamp((t - start) / (end - start), 0.0F, 1.0F);
 		return x * x * (3.0F - 2.0F * x);
 	}
 

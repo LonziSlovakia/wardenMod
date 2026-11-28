@@ -70,7 +70,7 @@ public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderSta
 		poseStack.pushPose();
 		float bob = Mth.sin(state.ageInTicks * 0.12F) * 0.04F;
 		poseStack.translate(0.0F, state.boundingBoxHeight + 0.45F + bob, 0.0F);
-		poseStack.mulPose(camera.orientation);
+		poseStack.rotate(camera.orientation);
 		poseStack.scale(0.7F, 0.7F, 0.7F);
 		state.activityIcon.submit(poseStack, collector, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
 		poseStack.popPose();

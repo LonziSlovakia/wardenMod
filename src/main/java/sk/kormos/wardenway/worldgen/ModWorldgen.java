@@ -19,9 +19,11 @@ import sk.kormos.wardenway.WardenHeart;
  *     frozen rivers (1 in 20), buried in the ground or in a cave wall of the cold biomes (1 in 28) - v1.5.8 Lonzi: a little more than v1.5.7.
  */
 public final class ModWorldgen {
-	public static final FrozenCacheFeature FROZEN_CACHE = Registry.register(BuiltInRegistries.FEATURE, WardenHeart.id("frozen_cache"), new FrozenCacheFeature(FrozenCacheFeature.Kind.ICEBERG));
-	public static final FrozenCacheFeature FROZEN_CACHE_RIVER = Registry.register(BuiltInRegistries.FEATURE, WardenHeart.id("frozen_cache_river"), new FrozenCacheFeature(FrozenCacheFeature.Kind.RIVER));
-	public static final FrozenCacheFeature FROZEN_CACHE_GROUND = Registry.register(BuiltInRegistries.FEATURE, WardenHeart.id("frozen_cache_ground"), new FrozenCacheFeature(FrozenCacheFeature.Kind.GROUND));
+	static {
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, WardenHeart.id("frozen_cache"), FrozenCacheFeature.ICEBERG_CODEC);
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, WardenHeart.id("frozen_cache_river"), FrozenCacheFeature.RIVER_CODEC);
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, WardenHeart.id("frozen_cache_ground"), FrozenCacheFeature.GROUND_CODEC);
+	}
 	private static final ResourceKey<PlacedFeature> PEARL_CLAM_PLACED = ResourceKey.create(Registries.PLACED_FEATURE, WardenHeart.id("pearl_clam"));
 	private static final ResourceKey<PlacedFeature> FROZEN_CACHE_PLACED = ResourceKey.create(Registries.PLACED_FEATURE, WardenHeart.id("frozen_cache"));
 	private static final ResourceKey<PlacedFeature> FROZEN_CACHE_RIVER_PLACED = ResourceKey.create(Registries.PLACED_FEATURE, WardenHeart.id("frozen_cache_river"));

@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.item;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -133,7 +134,7 @@ public class GuideBook {
 	// with "allow commands" every player gets OWNER. So in an integrated world only the host counts,
 	// on a dedicated server ops of level 4 (and the console).
 	private static boolean isAdmin(final CommandSourceStack source) {
-		if (!Commands.hasPermission(Commands.LEVEL_OWNERS).test(source)) {
+		if (!Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS).test(source)) {
 			return false;
 		}
 		ServerPlayer player = source.getPlayer();
@@ -152,7 +153,7 @@ public class GuideBook {
 	private static int give(final CommandContext<CommandSourceStack> context, final ItemStack book, final String message) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		if (!player.getInventory().add(book)) {
-			player.drop(book, false);
+			dropInFront(player, book);
 		}
 		context.getSource().sendSuccess(() -> Component.translatable(message), false);
 		return 1;
@@ -402,5 +403,13 @@ public class GuideBook {
 
 			// --- Closing ---
 			text("With love,\n**Lonzi & Claude**\n\n\nLost this book? Type /wardenbook for a new copy."));
+	}
+
+	// In front of the player, like a dropped item (26.4's Player.drop also swings the arm).
+	private static void dropInFront(final net.minecraft.world.entity.player.Player player, final net.minecraft.world.item.ItemStack stack) {
+		net.minecraft.world.entity.item.ItemEntity entity = player.createItemStackToDrop(stack, false, false);
+		if (entity != null) {
+			player.level().addFreshEntity(entity);
+		}
 	}
 }

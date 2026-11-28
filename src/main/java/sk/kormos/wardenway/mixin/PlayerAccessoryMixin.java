@@ -49,7 +49,10 @@ public abstract class PlayerAccessoryMixin implements AccessoryHolder {
 		for (int i = 0; i < this.wardenheart$accessories.getContainerSize(); i++) {
 			ItemStack stack = this.wardenheart$accessories.removeItemNoUpdate(i);
 			if (!stack.isEmpty()) {
-				self.drop(stack, true, false);
+				net.minecraft.world.entity.item.ItemEntity drop = self.createItemStackToDrop(stack, true, false); // like Inventory.dropAll
+				if (drop != null) {
+					self.level().addFreshEntity(drop);
+				}
 			}
 		}
 	}

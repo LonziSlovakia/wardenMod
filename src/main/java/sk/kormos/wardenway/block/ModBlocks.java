@@ -3,7 +3,7 @@ package sk.kormos.wardenway.block;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
@@ -15,7 +15,7 @@ public class ModBlocks {
 					.setId(ModBlockIds.SIPHONING_TABLE)
 					.strength(3.5F)
 					.requiresCorrectToolForDrops()
-					.sound(SoundType.DEEPSLATE_BRICKS)));
+					.sound(BlockSoundSets.DEEPSLATE_BRICKS)));
 
 	// Properties mirror vanilla's own Blocks.NETHER_PORTAL registration exactly (verified against
 	// decompiled Blocks.java) - noCollision/randomTicks/strength(-1)/lightLevel(11)/GLASS sound
@@ -28,9 +28,9 @@ public class ModBlocks {
 					.noCollision()
 					.randomTicks()
 					.strength(-1.0F)
-					.sound(SoundType.GLASS)
+					.sound(BlockSoundSets.GLASS)
 					.lightLevel(state -> 11)
-					.pushReaction(PushReaction.BLOCK)));
+					.pushReaction(PushReaction.IMMOVEABLE)));
 
 	// Properties mirror vanilla's skull blocks (strength 1, DESTROY push reaction, noOcclusion since
 	// the model is smaller than a full block), plus the BONE_BLOCK sound for a skull-ish clack.
@@ -40,8 +40,8 @@ public class ModBlocks {
 			new WardenSkullBlock(BlockBehaviour.Properties.of()
 					.setId(ModBlockIds.WARDEN_SKULL)
 					.strength(1.0F)
-					.sound(SoundType.BONE_BLOCK)
-					.pushReaction(PushReaction.DESTROY)
+					.sound(BlockSoundSets.BONE_BLOCK)
+					.pushReaction(PushReaction.POPPED)
 					.noOcclusion()));
 
 	public static final Block SCULK_DIGESTER = Registry.register(
@@ -50,7 +50,7 @@ public class ModBlocks {
 			new SculkDigesterBlock(BlockBehaviour.Properties.of()
 					.setId(ModBlockIds.SCULK_DIGESTER)
 					.strength(0.6F)
-					.sound(SoundType.SCULK)
+					.sound(BlockSoundSets.SCULK)
 					.noOcclusion()));
 
 	// Secret pink ore under the Sculk Realm's surface (worldgen: tools/worldgen/gen_sculk_realm.py). See RositeInfusion.
@@ -61,7 +61,7 @@ public class ModBlocks {
 					.setId(ModBlockIds.ROSITE_ORE)
 					.strength(3.0F)
 					.requiresCorrectToolForDrops()
-					.sound(SoundType.SCULK)
+					.sound(BlockSoundSets.SCULK)
 					.lightLevel(state -> 2)));
 
 	// v1.5: on the ocean floor (worldgen: data/wardenheart/worldgen/placed_feature/pearl_clam.json, ModWorldgen).
@@ -71,7 +71,7 @@ public class ModBlocks {
 			new PearlClamBlock(BlockBehaviour.Properties.of()
 					.setId(ModBlockIds.PEARL_CLAM)
 					.strength(1.5F)
-					.sound(SoundType.CALCITE)
+					.sound(BlockSoundSets.CALCITE)
 					.noOcclusion()
 					.lightLevel(state -> state.getValue(PearlClamBlock.HAS_PEARL) ? PearlClamBlock.PEARL_LIGHT : 0)));
 
@@ -84,7 +84,7 @@ public class ModBlocks {
 					.setId(ModBlockIds.DEEP_ICE)
 					.strength(0.5F)
 					.friction(0.98F)
-					.sound(SoundType.GLASS)));
+					.sound(BlockSoundSets.GLASS)));
 
 	public static final Block FROZEN_CACHE = Registry.register(
 			BuiltInRegistries.BLOCK,
@@ -94,8 +94,8 @@ public class ModBlocks {
 					.strength(0.8F)
 					.noOcclusion() // see-through ice, the item inside shows (FrozenCacheRenderer)
 					.friction(0.98F)
-					.sound(SoundType.GLASS)
-					.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+					.sound(BlockSoundSets.GLASS)
+					.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)));
 
 	public static final net.minecraft.world.level.block.entity.BlockEntityType<FrozenCacheBlockEntity> FROZEN_CACHE_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE,

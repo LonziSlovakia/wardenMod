@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.item;
 
+import sk.kormos.wardenway.ModSounds;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -66,7 +67,7 @@ public final class CloudJump {
 		ServerLevel level = player.level();
 		level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY(), player.getZ(), 14, 0.35, 0.05, 0.35, 0.02);
 		level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY(), player.getZ(), 6, 0.3, 0.05, 0.3, 0.01);
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 0.8F, 1.6F);
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), ModSounds.vanilla("block.wool.place"), SoundSource.PLAYERS, 0.8F, 1.6F);
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.PHANTOM_FLAP, SoundSource.PLAYERS, 0.5F, 1.8F);
 	}
 }

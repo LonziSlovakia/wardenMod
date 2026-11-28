@@ -24,7 +24,7 @@ public class MasonBeltLayer extends RenderLayer<TuffMasonRenderState, TuffMasonM
 			final float yRot, final float xRot) {
 		if (state.beltColor != null && !state.isInvisible) {
 			collector.order(1).submitModel(this.getParentModel(), state, poseStack, RenderTypes.entityCutout(BELT), lightCoords,
-					OverlayTexture.NO_OVERLAY, state.beltColor.getTextureDiffuseColor(), null, state.outlineColor, null);
+					OverlayTexture.NO_OVERLAY, net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick(state.beltColor), null, state.outlineColor);
 		}
 	}
 }

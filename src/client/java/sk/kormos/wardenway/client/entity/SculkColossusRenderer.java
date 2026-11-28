@@ -95,7 +95,7 @@ public class SculkColossusRenderer extends MobRenderer<SculkColossus, SculkColos
 
 		private void submitGlow(final PoseStack poseStack, final SubmitNodeCollector collector, final int lightCoords, final SculkColossusRenderState state,
 				final RenderType type, final int tint) {
-			collector.order(1).submitModel(this.getParentModel(), state, poseStack, type, lightCoords, OverlayTexture.NO_OVERLAY, tint, null, state.outlineColor, null);
+			collector.order(1).submitModel(this.getParentModel(), state, poseStack, type, lightCoords, OverlayTexture.NO_OVERLAY, tint, null, state.outlineColor);
 		}
 	}
 }

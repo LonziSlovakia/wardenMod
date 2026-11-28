@@ -32,7 +32,7 @@ public final class WardenHints {
 
 	public static void register() {
 		ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> tooltip(stack, lines));
-		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, WardenHeart.id("look_hint"), (graphics, delta) -> lookHint(graphics));
+		HudElementRegistry.attachElementAfter(VanillaHudElements.CROSSHAIR, WardenHeart.id("look_hint"), graphics -> lookHint(graphics));
 	}
 
 	// Lonzi: no descriptions (vanilla items have none either) - only the bracelet's charm, the way vanilla lists an armor trim.

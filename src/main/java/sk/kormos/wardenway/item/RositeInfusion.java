@@ -42,7 +42,7 @@ public final class RositeInfusion {
 			boolean infusedArrow = source.getDirectEntity() instanceof AbstractArrow arrow && arrow.getWeaponItem() != null && isInfused(arrow.getWeaponItem());
 			if (infusedArrow && !blocked && !dealingBonus && entity.isAlive() && entity.level() instanceof ServerLevel level) {
 				dealingBonus = true; // the bonus hit comes through this same event
-				entity.invulnerableTime = 0;
+				entity.setInvulnerableTime(0);
 				entity.hurtServer(level, source, (float) BONUS_DAMAGE);
 				dealingBonus = false;
 			}

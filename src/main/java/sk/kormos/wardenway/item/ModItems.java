@@ -16,16 +16,13 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.ShearsItem;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.SmithingTemplateItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
@@ -94,8 +91,9 @@ public class ModItems {
 	// attackDamageBonus field already, so the baseline numbers here match vanilla diamond/netherite
 	// axe exactly: 5.0F attack damage baseline, -3.0F attack speed baseline).
 	public static final Item WARDEN_AXE =
-			register(ModItemIds.WARDEN_AXE, properties -> new AxeItem(ModToolMaterials.WARDEN, 5.0F, -3.0F, properties),
+			register(ModItemIds.WARDEN_AXE, Item::new,
 					new Item.Properties()
+							.axe(ModToolMaterials.WARDEN, 5.0F, -3.0F) // 26.4: tools are properties, no AxeItem class
 							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
 							.rarity(Rarity.RARE)
 							.fireResistant());
@@ -115,8 +113,9 @@ public class ModItems {
 
 	// Baseline matches vanilla diamond/netherite shovel exactly (1.5F, -3.0F).
 	public static final Item WARDEN_SHOVEL =
-			register(ModItemIds.WARDEN_SHOVEL, properties -> new ShovelItem(ModToolMaterials.WARDEN, 1.5F, -3.0F, properties),
+			register(ModItemIds.WARDEN_SHOVEL, Item::new,
 					new Item.Properties()
+							.shovel(ModToolMaterials.WARDEN, 1.5F, -3.0F)
 							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
 							.rarity(Rarity.RARE)
 							.fireResistant());
@@ -124,8 +123,9 @@ public class ModItems {
 	// Baseline matches vanilla NETHERITE hoe specifically (-4.0F, 0.0F) - diamond's hoe baseline
 	// differs (-3.0F), vanilla itself isn't consistent across tiers here.
 	public static final Item WARDEN_HOE =
-			register(ModItemIds.WARDEN_HOE, properties -> new HoeItem(ModToolMaterials.WARDEN, -4.0F, 0.0F, properties),
+			register(ModItemIds.WARDEN_HOE, Item::new,
 					new Item.Properties()
+							.hoe(ModToolMaterials.WARDEN, -4.0F, 0.0F)
 							.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
 							.rarity(Rarity.RARE)
 							.fireResistant());
@@ -234,7 +234,7 @@ public class ModItems {
 	public static final Item ECHO_SHEARS =
 			register(ModItemIds.ECHO_SHEARS, ShearsItem::new, new Item.Properties()
 					.durability(476)
-					.component(DataComponents.TOOL, ShearsItem.createToolProperties())
+					.delayedComponent(DataComponents.TOOL, ShearsItem::createToolProperties)
 					.rarity(Rarity.UNCOMMON));
 
 	// Grants 3x block AND entity interaction range while held in either hand (EquipmentSlotGroup.HAND
@@ -296,7 +296,7 @@ public class ModItems {
 
 	// Model preview only, see SculkColossus.
 	public static final Item SCULK_COLOSSUS_SPAWN_EGG =
-			register(ModItemIds.SCULK_COLOSSUS_SPAWN_EGG, SpawnEggItem::new, new Item.Properties().spawnEgg(ModEntities.SCULK_COLOSSUS));
+			register(ModItemIds.SCULK_COLOSSUS_SPAWN_EGG, SpawnEggItem::new, new Item.Properties().spawns(ModEntities.SCULK_COLOSSUS));
 
 	public static final Item SCULK_WISP_BUCKET =
 			register(ModItemIds.SCULK_WISP_BUCKET, properties -> new CompanionItem(() -> ModEntities.SCULK_WISP, properties),

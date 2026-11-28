@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.entity;
 
+import sk.kormos.wardenway.ModSounds;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
@@ -114,7 +115,7 @@ public class IceWisp extends PathfinderMob {
 			this.meltSeconds = 0;
 			int phase = getPhase() - 1;
 			this.entityData.set(DATA_PHASE, phase);
-			level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 0.7F, phase == 0 ? 1.4F : 0.7F);
+			level.playSound(null, this.getX(), this.getY(), this.getZ(), ModSounds.vanilla("block.glass.break"), SoundSource.NEUTRAL, 0.7F, phase == 0 ? 1.4F : 0.7F);
 			level.sendParticles(ParticleTypes.SNOWFLAKE, this.getX(), this.getY() + 0.5, this.getZ(), phase == 0 ? 40 : 15, 0.4, 0.4, 0.4, 0.05);
 			if (phase == 0) {
 				this.setPersistenceRequired();

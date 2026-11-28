@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.command;
 
+import net.minecraft.commands.CommandPermissionLevels;
 import java.util.UUID;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -38,7 +39,7 @@ public class BossCommands {
 		dispatcher.register(
 				Commands.literal("wardenheart")
 						.then(Commands.literal("killstray")
-								.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+								.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 								.executes(BossCommands::killStrayWardens)));
 	}
 

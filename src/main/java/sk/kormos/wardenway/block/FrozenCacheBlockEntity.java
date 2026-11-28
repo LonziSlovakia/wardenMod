@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.block;
 
+import sk.kormos.wardenway.ModSounds;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -131,7 +132,7 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 		}
 		level.sendParticles(ParticleTypes.SPLASH, side.x, side.y, side.z, 20, 0.3, 0.3, 0.3, 0.1);
 		net.minecraft.world.entity.ExperienceOrb.award(level, Vec3.atCenterOf(pos), 3 + level.getRandom().nextInt(5)); // v1.5.5 Lonzi: a little XP
-		level.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.0F, 0.7F);
+		level.playSound(null, pos, ModSounds.vanilla("block.glass.break"), SoundSource.BLOCKS, 1.0F, 0.7F);
 		level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.5F);
 	}
 
@@ -229,7 +230,7 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 
 	// The client draws the item coming out (FrozenCacheRenderer) - it needs the item, the melt and the side.
 	@Override
-	public CompoundTag getUpdateTag(final HolderLookup.Provider registries) {
+	public CompoundTag getUpdateTag(final net.minecraft.core.HolderGetter.Provider registries) {
 		return saveWithoutMetadata(registries);
 	}
 

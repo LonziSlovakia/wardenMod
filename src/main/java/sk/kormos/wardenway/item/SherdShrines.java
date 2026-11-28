@@ -211,11 +211,15 @@ public class SherdShrines {
 				&& Math.abs(player.getZ() - center.z) <= radius;
 	}
 
+	private static Optional<Item> item(final Optional<net.minecraft.world.item.ItemStackTemplate> side) {
+		return side.map(template -> template.item().value());
+	}
+
 	// The effect of a pot with 4 identical sherds, empty for anything else (bricks, mixed sherds).
 	private static Optional<ShrineEffect> shrineEffect(final PotDecorations decorations) {
-		Optional<Item> sherd = decorations.front();
-		boolean allSame = sherd.isPresent() && sherd.equals(decorations.back())
-				&& sherd.equals(decorations.left()) && sherd.equals(decorations.right());
+		Optional<Item> sherd = decorations.front().map(template -> template.item().value());
+		boolean allSame = sherd.isPresent() && sherd.equals(item(decorations.back()))
+				&& sherd.equals(item(decorations.left())) && sherd.equals(item(decorations.right()));
 		return allSame ? Optional.ofNullable(SHRINE_EFFECTS.get(sherd.get())) : Optional.empty();
 	}
 

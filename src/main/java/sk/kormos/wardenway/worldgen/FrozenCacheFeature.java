@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
-import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
-import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import com.mojang.serialization.MapCodec;
 import sk.kormos.wardenway.block.ModBlocks;
 
 /**
@@ -27,25 +27,30 @@ import sk.kormos.wardenway.block.ModBlocks;
  *             ice gives it away;
  *   GROUND  - buried 3-5 deep in the ground of a cold biome (trail + patch at the surface), or half the time in a cave wall.
  */
-public class FrozenCacheFeature extends Feature<NoneFeatureConfiguration> {
+// 26.4: a feature is a record with a codec, its type registered in FEATURE_TYPE (ModWorldgen) - one type per kind.
+public record FrozenCacheFeature(Kind kind) implements Feature {
 	public enum Kind { ICEBERG, RIVER, GROUND }
+
+	public static final MapCodec<FrozenCacheFeature> ICEBERG_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.ICEBERG));
+	public static final MapCodec<FrozenCacheFeature> RIVER_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.RIVER));
+	public static final MapCodec<FrozenCacheFeature> GROUND_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.GROUND));
 
 	private static final int MAX_TRAIL = 16;
 	private static final int WRAP = 3;
 	private static final float CORE = 1.6F;  // all Deep Ice up to here
 	private static final float FADE = 3.4F;  // then fewer and fewer single blocks until here (v1.5.8 Lonzi: "do stratena")
-	private final Kind kind;
-
-	public FrozenCacheFeature(final Kind kind) {
-		super(NoneFeatureConfiguration.CODEC);
-		this.kind = kind;
+	@Override
+	public MapCodec<FrozenCacheFeature> codec() {
+		return switch (this.kind) {
+			case ICEBERG -> ICEBERG_CODEC;
+			case RIVER -> RIVER_CODEC;
+			case GROUND -> GROUND_CODEC;
+		};
 	}
 
 	@Override
-	public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
-		WorldGenLevel level = context.level();
-		RandomSource random = context.random();
-		ChunkPos chunk = ChunkPos.containing(context.origin());
+	public boolean place(final WorldGenLevel level, final ChunkGenerator generator, final RandomSource random, final BlockPos origin) {
+		ChunkPos chunk = ChunkPos.containing(origin);
 		return switch (this.kind) {
 			case ICEBERG -> iceberg(level, chunk, random);
 			case RIVER -> river(level, chunk, random);

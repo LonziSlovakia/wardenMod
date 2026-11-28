@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 
@@ -45,9 +44,9 @@ public final class CloudJumpClient {
 
 	public static void register() {
 		HudElementRegistry.replaceElement(VanillaHudElements.INFO_BAR, CloudJumpClient::barOrVanilla);
-		HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, vanilla -> (graphics, delta) -> {
+		HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, vanilla -> graphics -> {
 			if (!showBar(Minecraft.getInstance().player)) {
-				vanilla.extractRenderState(graphics, delta);
+				vanilla.extractRenderState(graphics);
 			}
 		});
 	}
@@ -82,11 +81,11 @@ public final class CloudJumpClient {
 
 	// In the air with Cloud Boots: our bar instead of the XP bar (or the locator bar).
 	private static HudElement barOrVanilla(final HudElement vanilla) {
-		return (graphics, delta) -> {
+		return graphics -> {
 			if (showBar(Minecraft.getInstance().player)) {
 				drawBar(graphics);
 			} else {
-				vanilla.extractRenderState(graphics, delta);
+				vanilla.extractRenderState(graphics);
 			}
 		};
 	}
@@ -99,6 +98,6 @@ public final class CloudJumpClient {
 	private static void drawBar(final GuiGraphicsExtractor graphics) {
 		int left = (graphics.guiWidth() - BAR_WIDTH) / 2;
 		int top = graphics.guiHeight() - BAR_BOTTOM - BAR_HEIGHT;
-		graphics.blitSprite(RenderPipelines.GUI_TEXTURED, used ? BAR_USED : BAR_READY, left, top, BAR_WIDTH, BAR_HEIGHT);
+		graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, used ? BAR_USED : BAR_READY, left, top, BAR_WIDTH, BAR_HEIGHT);
 	}
 }

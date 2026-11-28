@@ -54,7 +54,7 @@ public class EchoSentinelModel extends EntityModel<EchoSentinelRenderState> {
 	public void setupAnim(final EchoSentinelRenderState state) {
 		super.setupAnim(state);
 		this.head.yRot = state.yRot * Mth.DEG_TO_RAD;
-		this.head.xRot = Mth.clamp(state.xRot, -MAX_PITCH, MAX_PITCH) * Mth.DEG_TO_RAD;
+		this.head.xRot = Math.clamp(state.xRot, -MAX_PITCH, MAX_PITCH) * Mth.DEG_TO_RAD;
 		float arms = state.eyes == EchoSentinel.STRIKING ? STRIKE_ARMS : 0.0F;
 		this.leftArm.xRot = arms;
 		this.rightArm.xRot = arms;

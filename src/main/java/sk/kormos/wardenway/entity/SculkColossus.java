@@ -356,7 +356,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 						&& victim.hurtServer(level, this.damageSources().mobAttack(this), SLAM_DAMAGE)) {
 					Vec3 away = victim.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
 					victim.setDeltaMovement(away.x * 1.4, 0.5, away.z * 1.4);
-					victim.hurtMarked = true;
+					victim.syncVelocity = true;
 				}
 			}
 			playLoud(level, SoundEvents.WARDEN_ATTACK_IMPACT, 0.5F);
@@ -377,7 +377,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 				if (canHurt(player) && distance <= PULL_RANGE && distance > PULL_MIN_DISTANCE) {
 					Vec3 toward = this.position().subtract(player.position()).multiply(1.0, 0.0, 1.0).normalize();
 					player.setDeltaMovement(toward.x * PULL_SPEED, PULL_HOP, toward.z * PULL_SPEED);
-					player.hurtMarked = true;
+					player.syncVelocity = true;
 				}
 			}
 			playLoud(level, SoundEvents.WARDEN_SONIC_BOOM, 0.5F);
@@ -426,7 +426,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			if (this.chargeHit.add(victim.getUUID()) && victim.hurtServer(level, this.damageSources().mobAttack(this), CHARGE_DAMAGE)) {
 				Vec3 away = victim.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
 				victim.setDeltaMovement(away.x * 1.6 + facing.x * 0.8, 0.7, away.z * 1.6 + facing.z * 0.8);
-				victim.hurtMarked = true;
+				victim.syncVelocity = true;
 				if (victim instanceof Player) {
 					victim.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, CHARGE_SLOW_TICKS, 1), this);
 				}
@@ -648,7 +648,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			if (along > 0.0 && along < BEAM_RANGE && offset.subtract(direction.scale(along)).length() <= BEAM_WIDTH
 					&& victim.hurtServer(level, this.damageSources().sonicBoom(this), BEAM_DAMAGE)) {
 				victim.setDeltaMovement(direction.x * 2.0, 0.6, direction.z * 2.0);
-				victim.hurtMarked = true;
+				victim.syncVelocity = true;
 			}
 		}
 		playLoud(level, SoundEvents.WARDEN_SONIC_BOOM, 0.7F);

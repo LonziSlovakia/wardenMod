@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.entity;
 
+import sk.kormos.wardenway.ModSounds;
 import java.util.EnumSet;
 import java.util.List;
 
@@ -221,7 +222,7 @@ public class SculkHound extends Wolf {
 		});
 		if (into == ModEntities.FROST_HOUND) {
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_HURT_FREEZE, SoundSource.NEUTRAL, 1.0F, 0.8F);
-			level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.NEUTRAL, 0.6F, 1.4F);
+			level.playSound(null, at.x, at.y, at.z, ModSounds.vanilla("block.glass.break"), SoundSource.NEUTRAL, 0.6F, 1.4F);
 			level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y + 0.5, at.z, 30, 0.3, 0.4, 0.3, 0.05);
 		} else {
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.SCULK_BLOCK_CHARGE, SoundSource.NEUTRAL, 1.0F, 1.2F);

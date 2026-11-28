@@ -1,6 +1,5 @@
 package sk.kormos.wardenway.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -33,7 +32,6 @@ import org.jspecify.annotations.Nullable;
  * still inside, so it can be carried away. Creative: right-click with an item to freeze that item inside.
  */
 public class FrozenCacheBlock extends BaseEntityBlock {
-	public static final MapCodec<FrozenCacheBlock> CODEC = simpleCodec(FrozenCacheBlock::new);
 	public static final IntegerProperty MELT = IntegerProperty.create("melt", 0, 3);
 
 	public FrozenCacheBlock(final BlockBehaviour.Properties properties) {
@@ -41,10 +39,6 @@ public class FrozenCacheBlock extends BaseEntityBlock {
 		this.registerDefaultState(this.stateDefinition.any().setValue(MELT, 0));
 	}
 
-	@Override
-	protected MapCodec<? extends BaseEntityBlock> codec() {
-		return CODEC;
-	}
 
 	@Override
 	protected void createBlockStateDefinition(final StateDefinition.Builder<Block, BlockState> builder) {

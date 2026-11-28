@@ -85,26 +85,26 @@ public class SiphoningTableMenu extends AbstractContainerMenu {
 		// Standard 176px-wide vanilla layout (user's own sketch): item/book/sponge stacked in the left
 		// column, result beside the bottom (sponge) slot, decorative sponge block above the result.
 		// Positions must match tools/texgen/gen_siphoning_gui.py, which paints the slot frames.
-		this.itemSlot = this.addSlot(new Slot(this.inputContainer, ITEM_SLOT, 8, 17) {
+		this.itemSlot = this.addSlot(new Slot(this.inputContainer, ITEM_SLOT, 8, 17, Slot.Section.INPUT) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return EnchantmentHelper.hasAnyEnchantments(stack);
 			}
 		});
-		this.bookSlot = this.addSlot(new Slot(this.inputContainer, BOOK_SLOT, 8, 35) {
+		this.bookSlot = this.addSlot(new Slot(this.inputContainer, BOOK_SLOT, 8, 35, Slot.Section.SECOND_INPUT) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return stack.is(Items.BOOK);
 			}
 		});
-		this.spongeSlot = this.addSlot(new Slot(this.inputContainer, SPONGE_SLOT, 8, 53) {
+		this.spongeSlot = this.addSlot(new Slot(this.inputContainer, SPONGE_SLOT, 8, 53, Slot.Section.SECOND_INPUT) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return stack.is(Items.SPONGE);
 			}
 		});
 		// Beside the bottom ingredient slot, with a small arrow painted between them.
-		this.addSlot(new Slot(this.resultContainer, 0, 36, 53) {
+		this.addSlot(new Slot(this.resultContainer, 0, 36, 53, Slot.Section.RESULT) {
 			@Override
 			public boolean mayPlace(final ItemStack stack) {
 				return false;
@@ -220,7 +220,7 @@ public class SiphoningTableMenu extends AbstractContainerMenu {
 		if (!spongeUsed.isEmpty()) {
 			ItemStack wetSponge = new ItemStack(Items.WET_SPONGE);
 			if (!player.getInventory().add(wetSponge)) {
-				player.drop(wetSponge, false);
+				dropInFront(player, wetSponge);
 			}
 		}
 
@@ -303,5 +303,13 @@ public class SiphoningTableMenu extends AbstractContainerMenu {
 		}
 
 		return copy;
+	}
+
+	// In front of the player, like a dropped item (26.4's Player.drop also swings the arm).
+	private static void dropInFront(final net.minecraft.world.entity.player.Player player, final net.minecraft.world.item.ItemStack stack) {
+		net.minecraft.world.entity.item.ItemEntity entity = player.createItemStackToDrop(stack, false, false);
+		if (entity != null) {
+			player.level().addFreshEntity(entity);
+		}
 	}
 }

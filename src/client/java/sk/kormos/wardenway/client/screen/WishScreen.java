@@ -2,7 +2,6 @@ package sk.kormos.wardenway.client.screen;
 
 import java.util.List;
 
-import org.lwjgl.glfw.GLFW;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
@@ -11,7 +10,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -101,7 +99,7 @@ public class WishScreen extends AbstractContainerScreen<WishMenu> {
 			this.minecraft.player.closeContainer();
 			return true;
 		}
-		if (event.key() == GLFW.GLFW_KEY_TAB && !this.suggestions.isEmpty()) {
+		if (event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_TAB && !this.suggestions.isEmpty()) {
 			this.wish.setValue(WishPool.displayName(this.suggestions.getFirst()));
 			return true;
 		}
@@ -129,9 +127,9 @@ public class WishScreen extends AbstractContainerScreen<WishMenu> {
 	}
 
 	@Override
-	public void extractBackground(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
-		super.extractBackground(graphics, mouseX, mouseY, a);
-		graphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
+	public void extractBackground(final GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
+		graphics.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, BACKGROUND, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);
 		ItemStack offered = this.menu.getSlot(WishMenu.OFFER_SLOT).getItem();
 		ItemStack asked = this.menu.getSlot(WishMenu.REQUEST_SLOT).getItem();
 		if (!offered.isEmpty() && !asked.isEmpty() && !this.menu.isWishUsed()) {
@@ -151,8 +149,10 @@ public class WishScreen extends AbstractContainerScreen<WishMenu> {
 	}
 
 	@Override
-	protected void extractLabels(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY) {
-		super.extractLabels(graphics, mouseX, mouseY);
+	protected void extractLabels(final GuiGraphicsExtractor graphics) {
+		super.extractLabels(graphics);
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		if (this.menu.isWishUsed()) {
 			graphics.text(this.font, USED, (this.imageWidth - this.font.width(USED)) / 2, WishMenu.TRADE_Y + 19, USED_COLOR, false);
 			return;

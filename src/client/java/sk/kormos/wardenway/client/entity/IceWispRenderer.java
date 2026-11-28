@@ -109,7 +109,7 @@ public class IceWispRenderer extends MobRenderer<IceWisp, IceWispRenderer.State,
 			}
 			Identifier texture = WardenHeart.id("textures/entity/ice_wisp_shell_" + Math.clamp(state.phase, 1, IceWisp.FROZEN_PHASES) + ".png");
 			collector.order(1).submitModel(this.shell, state, poseStack, RenderTypes.entityTranslucent(texture), lightCoords,
-					OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor, null);
+					OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
 		}
 	}
 }

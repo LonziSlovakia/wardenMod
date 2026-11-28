@@ -1,5 +1,6 @@
 package sk.kormos.wardenway.entity;
 
+import net.minecraft.world.item.component.SwingAnimation;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -603,7 +604,7 @@ public class TuffMason extends PathfinderMob {
 				mineBlock(level, target);
 				target = nextMinePos(level);
 			}
-			this.swing(InteractionHand.MAIN_HAND);
+			this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 			this.workDelay = MINE_DELAY_TICKS;
 		}
 	}
@@ -713,15 +714,15 @@ public class TuffMason extends PathfinderMob {
 	// Only real blocks: no seeds, saplings, flowers, torches or rails (nothing you walk through), nothing that holds items.
 	private static boolean isBuildingBlock(final ItemStack stack) {
 		return stack.getItem() instanceof BlockItem item && !(item.getBlock() instanceof EntityBlock)
-				&& !(item.getBlock() instanceof VegetationBlock) && item.getBlock().defaultBlockState().blocksMotion();
+				&& !(item.getBlock() instanceof VegetationBlock) && item.getBlock().defaultBlockState().isSolid();
 	}
 
 	private void placeBlock(final ServerLevel level, final BlockPos target) {
 		Block block = ((BlockItem) this.carried.getItem()).getBlock();
 		BlockState state = block.defaultBlockState();
 		level.setBlock(target, state, 3);
-		level.playSound(null, target, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1.0F, 1.0F);
-		this.swing(InteractionHand.MAIN_HAND);
+		state.getSounds(level).placeSound().ifPresent(sound -> level.playSound(null, target, sound, SoundSource.BLOCKS, 1.0F, 1.0F));
+		this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 		this.carried.shrink(1);
 		this.workDelay = PLACE_DELAY_TICKS;
 		if (this.getBoundingBox().intersects(new AABB(target))) {
@@ -788,7 +789,7 @@ public class TuffMason extends PathfinderMob {
 		} else if (walkTo(animal.blockPosition(), ANIMAL_REACH)) {
 			animal.setInLove(null);
 			this.carried.shrink(1);
-			this.swing(InteractionHand.MAIN_HAND);
+			this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 			this.feedQueue.poll();
 		}
 	}
@@ -864,7 +865,7 @@ public class TuffMason extends PathfinderMob {
 			if (crop.canSurvive(level, pos)) {
 				level.setBlock(pos, crop, 3);
 				level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
-				this.swing(InteractionHand.MAIN_HAND);
+				this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 				this.carried.shrink(1);
 			}
 			this.sowQueue.poll();
@@ -921,7 +922,7 @@ public class TuffMason extends PathfinderMob {
 		} else if (walkTo(pos, CROP_REACH)) {
 			if (BoneMealItem.growCrop(this.carried, level, pos)) {
 				level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_PLANT_GROWTH, pos, 15);
-				this.swing(InteractionHand.MAIN_HAND);
+				this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 			}
 			this.boneMealQueue.poll();
 			this.workDelay = PLACE_DELAY_TICKS;
@@ -956,14 +957,14 @@ public class TuffMason extends PathfinderMob {
 		for (int i = 0; i < (leaves ? LEAVES_PER_TICK : 1) && !this.cutQueue.isEmpty(); i++) {
 			breakForHarvest(level, this.cutQueue.poll());
 		}
-		this.swing(InteractionHand.MAIN_HAND);
+		this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 		this.workDelay = leaves ? 0 : PLACE_DELAY_TICKS / 2;
 	}
 
 	private void breakForHarvest(final ServerLevel level, final BlockPos pos) {
 		BlockState state = level.getBlockState(pos);
 		if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.is(Blocks.BAMBOO) || state.is(Blocks.SUGAR_CANE)) {
-			Block.getDrops(state, level, pos, null).stream().filter(stack -> !stack.isEmpty()).forEach(this.harvest::add);
+			Block.getDrops(state, level, pos, null, this, ItemStack.EMPTY).stream().filter(stack -> !stack.isEmpty()).forEach(this.harvest::add);
 			level.destroyBlock(pos, false);
 		}
 	}
@@ -978,7 +979,7 @@ public class TuffMason extends PathfinderMob {
 			if (walkTo(pos, TREE_REACH)) {
 				level.setBlock(pos, this.saplingBlock.defaultBlockState(), 3);
 				level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
-				this.swing(InteractionHand.MAIN_HAND);
+				this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 				this.carried.shrink(1);
 				this.replantQueue.poll();
 				this.workDelay = PLACE_DELAY_TICKS;
@@ -1023,11 +1024,11 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	private void harvestCrop(final ServerLevel level, final BlockPos pos, final BlockState state, final CropBlock crop) {
-		List<ItemStack> drops = new ArrayList<>(Block.getDrops(state, level, pos, null));
+		List<ItemStack> drops = new ArrayList<>(Block.getDrops(state, level, pos, null, this, ItemStack.EMPTY));
 		boolean replanted = useSeed(drops, state.getBlock().asItem().getDefaultInstance());
 		level.setBlock(pos, replanted ? crop.getStateForAge(0) : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
 		level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
-		this.swing(InteractionHand.MAIN_HAND);
+		this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 		drops.stream().filter(stack -> !stack.isEmpty()).forEach(this.harvest::add);
 		this.workDelay = PLACE_DELAY_TICKS;
 	}

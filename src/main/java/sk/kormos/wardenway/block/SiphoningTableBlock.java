@@ -1,6 +1,5 @@
 package sk.kormos.wardenway.block;
 
-import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -28,13 +27,8 @@ import org.jspecify.annotations.Nullable;
  * + SimpleMenuProvider) verified directly against decompiled StonecutterBlock.java, not guessed.
  */
 public class SiphoningTableBlock extends Block {
-	public static final MapCodec<SiphoningTableBlock> CODEC = simpleCodec(SiphoningTableBlock::new);
 	private static final Component CONTAINER_TITLE = Component.translatable("container.wardenheart.siphoning_table");
 
-	@Override
-	protected MapCodec<SiphoningTableBlock> codec() {
-		return CODEC;
-	}
 
 	public SiphoningTableBlock(final BlockBehaviour.Properties properties) {
 		super(properties);

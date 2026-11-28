@@ -3,7 +3,6 @@ package sk.kormos.wardenway.client.mixin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
@@ -51,7 +50,7 @@ public abstract class CreativeInventoryMixin {
 			if (i == sk.kormos.wardenway.accessory.AccessoryContainer.CLAW && !sk.kormos.wardenway.accessory.Accessories.hasClawSlot(net.minecraft.client.Minecraft.getInstance().player)) {
 				continue; // the Claw slot only with an emerald bracelet
 			}
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT, screen.wardenheart$leftPos() + X - 1, screen.wardenheart$topPos() + Y[i] - 1, 18, 18);
+			graphics.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, SLOT, screen.wardenheart$leftPos() + X - 1, screen.wardenheart$topPos() + Y[i] - 1, 18, 18);
 		}
 	}
 }

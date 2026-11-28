@@ -21,6 +21,12 @@ public final class ModSounds {
 		return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
 	}
 
+	// A vanilla sound by its name. 26.4 moved block sounds into data (block_sound_set), so e.g. SoundEvents.GLASS_BREAK is gone -
+	// the sound "minecraft:block.glass.break" itself still exists and plays like this.
+	public static SoundEvent vanilla(final String name) {
+		return SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(name));
+	}
+
 	public static void initialize() {
 	}
 }
