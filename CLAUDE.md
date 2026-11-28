@@ -55,7 +55,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
-- **v1.6.4** (bez balíka): creative usporiadaný + všetky náramky, svetlo 15. **v1.6.3**: Lantern charm plynulo (fade + stopa). **v1.6.2**: výkon – Masoni rozhodení v čase, prilba posiela menej. **v1.6.1**: Lantern charm, bar Cloud Boots 0,45 s. **v1.6.0** (balík): Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
+- **v1.6.5** (bez balíka): Echo Sentinel ako echo golem. **v1.6.4**: creative usporiadaný + všetky náramky, svetlo 15. **v1.6.3**: Lantern charm plynulo (fade + stopa). **v1.6.2**: výkon – Masoni rozhodení v čase, prilba posiela menej. **v1.6.1**: Lantern charm, bar Cloud Boots 0,45 s. **v1.6.0** (balík): Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
 
 ## Tipy pre agenta (z doterajšej práce)
@@ -249,6 +249,15 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v1.6.5 (2026-11-28) – Echo Sentinel ako echo golem, balík nerobený
+- Lonzi poslal obrázok echo golema (z Minecraft románov): kamenné tyrkysovo-sivé telo so špirálami, nohy, ruky, hranatá hlava s tvárou
+  (oči, bledý nos), okraj na temene a navrchu svietiaca „soul“ kocka. Model `EchoSentinelModel` (64×64): hlava + okraj + kocka + nos sa
+  otáčajú spolu za cieľom, telo nie; pri útoku ruky -0,5 rad. Hitbox a správanie nezmenené.
+- Textúry generuje `python3 tools/texgen/gen_echo_golem.py` (UV musia sedieť s modelom). Stavy cez GlowLayer ako predtým:
+  spí = zatvorené oči, sleduje = svietiace otvorené oči, útočí = oči + rozžiarená kocka; „tired“ verzie na 45 %.
+  `gen_v12_art.py` Sentinela už nepíše (prepísal by nový vzhľad).
+- Test `sentinel`: screenshoty v165_golem_asleep / watching / striking (striking čaká, kým stav uvidí aj klient).
 
 ## Kompatibilita s inými módmi (2026-11-27)
 - `gradlew runClientGameTest -Ptests=... -PextraMods=build/compat-mods` → jary z toho priečinka sa načítajú tiež (`fabric.addMods` v build.gradle).

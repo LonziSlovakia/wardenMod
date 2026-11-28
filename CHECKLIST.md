@@ -201,3 +201,6 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Creative, záložka Combat: za Totem of Undying je 8 náramkov (bez šperku + 7 so šperkom).
 - [ ] Itemy módu sú pri príbuzných vanilla itemoch (napr. Echo Shears za nožnicami, Deep Ice za modrým ľadom, Spore Honey za medom).
 - [ ] Lantern charm svieti o kúsok silnejšie (15).
+
+## v1.6.5
+- [ ] Echo Sentinel vyzerá ako echo golem; keď príde monštrum, otvorí oči; pri útoku sa kocka na hlave rozžiari.

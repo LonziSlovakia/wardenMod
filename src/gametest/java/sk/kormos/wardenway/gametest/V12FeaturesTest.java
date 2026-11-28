@@ -991,6 +991,12 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		boolean built = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true).size() == 1
 				&& server.overworld().getBlockState(new BlockPos(370, Y, 370)).isAir() && server.overworld().getBlockState(new BlockPos(370, Y + 1, 370)).isAir());
 		check(built, "a Sculk Sensor placed on a Sculk Catalyst becomes an Echo Sentinel");
+		cmd(world, "tp @a 370.5 -60 367.2 0 5"); // close up, in front of its face
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		context.waitTicks(15);
+		context.takeScreenshot("v165_golem_asleep"); // v1.6.5 echo golem look: eyes closed, calm cube
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		cmd(world, "tp @a 370.5 -60 364.5 0 10");
 		int asleep = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true).getFirst().getState());
 		boolean solid = world.getServer().computeOnServer(server -> {
 			ServerLevel level = server.overworld();
@@ -1014,6 +1020,21 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				"the Sentinel's head turned " + turned[0] + " degrees toward the zombie while its body stayed put (" + turned[1] + ")");
 		check(asleep == EchoSentinel.ASLEEP && health[0] == 18.0F && health[1] == 10.0F && health[2] != EchoSentinel.ASLEEP,
 				"sentinel: asleep first (" + asleep + "), zombie 20 -> " + health[0] + " from 22 blocks away, cow untouched " + health[1] + ", eyes open " + health[2]);
+		// v1.6.5: watching (eyes open) and a strike (the cube lights up), seen from in front of its face - it looks at the zombie behind us
+		cmd(world, "tp @a 370.5 -60 373.8 180 5");
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		context.waitTicks(10);
+		context.takeScreenshot("v165_golem_watching");
+		boolean struck = false;
+		for (int i = 0; i < 90 && !struck; i++) {
+			context.waitTick();
+			struck = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(EchoSentinel.class), e -> true).getFirst().getState() == EchoSentinel.STRIKING);
+		}
+		context.waitTicks(2); // the client gets the new state a tick later
+		boolean clientSees = context.computeOnClient(mc -> mc.level.getEntitiesOfClass(EchoSentinel.class, mc.player.getBoundingBox().inflate(10)).getFirst().getState() == EchoSentinel.STRIKING);
+		context.takeScreenshot("v165_golem_striking");
+		context.runOnClient(mc -> mc.gui.hud.toggle());
+		check(struck && clientSees, "the strike was caught for the screenshot (server " + struck + ", client " + clientSees + ")");
 		cmd(world, "kill @e[type=!player]");
 		cmd(world, "clear @a");
 		context.waitTicks(5);

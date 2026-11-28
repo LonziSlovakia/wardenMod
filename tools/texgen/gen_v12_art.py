@@ -641,13 +641,7 @@ def main():
     skin, glow = hound_textures(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png")))
     write_png(skin, os.path.join(tex, "entity/sculk_hound.png"))
     write_png(glow, os.path.join(tex, "entity/sculk_hound_glow.png"))
-    skin, watching, striking = sentinel_textures(block("sculk_catalyst_top"), block("sculk_catalyst_bottom"), block("sculk_catalyst_side"),
-                                                 block("sculk_sensor_top"), block("sculk_sensor_side"), block("sculk_sensor_bottom"))
-    write_png(skin, os.path.join(tex, "entity/echo_sentinel.png"))
-    write_png(watching, os.path.join(tex, "entity/echo_sentinel_watching.png"))
-    write_png(striking, os.path.join(tex, "entity/echo_sentinel_striking.png"))
-    write_png(tired_eyes(watching), os.path.join(tex, "entity/echo_sentinel_watching_tired.png"))
-    write_png(tired_eyes(striking), os.path.join(tex, "entity/echo_sentinel_striking_tired.png"))
+    # Echo Sentinel textures: tools/texgen/gen_echo_golem.py since v1.6.5 (echo golem look) - not written here any more
     write_png(icon_image(ICONS["staff"]), os.path.join(tex, "item/staff.png"))
     witch = wish_witch_texture(read_png(jar.read("assets/minecraft/textures/entity/witch/witch.png")))
     write_png(witch, os.path.join(tex, "entity/wish_witch.png"))
