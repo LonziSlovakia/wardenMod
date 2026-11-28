@@ -204,3 +204,4 @@ Sculk Sensor polož na Sculk Catalyst.
 
 ## v1.6.5
 - [ ] Echo Sentinel vyzerá ako echo golem; keď príde monštrum, otvorí oči; pri útoku sa kocka na hlave rozžiari.
+- [ ] Shift + ľavé tlačidlo a ťahanie po veciach v truhlici/inventári ich presúva (main aj mc-26.4).

@@ -250,6 +250,13 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## Po v1.6.5 (2026-11-28, verzia nezvýšená – 1 zmena)
+- **Shift + ťahanie myšou** (Lonzi): Shift + ľavé tlačidlo a prejsť myšou po veciach v truhlici/inventári = každá sa presunie ako pri Shift+kliku
+  (`client/mixin/ShiftDragMixin`, iba keď hráč nič nedrží; prvý slot presunie už vanilla klik). Test `shiftDrag` – testovacie rozhranie
+  neprenáša Shift do kliknutí, preto test posiela udalosti priamo obrazovke (kurzor nad slotom).
+- **Vetva `mc-26.4`** (port na 26.4-pre-2, verzia 1.7.0) – podrobnosti v `CLAUDE.md` tej vetvy: `git checkout mc-26.4`.
+  Ľadové jaskyne a Frostbite existujú iba v 26.4, preto tie novinky sú iba tam.
+
 ## v1.6.5 (2026-11-28) – Echo Sentinel ako echo golem, balík nerobený
 - Lonzi poslal obrázok echo golema (z Minecraft románov): kamenné tyrkysovo-sivé telo so špirálami, nohy, ruky, hranatá hlava s tvárou
   (oči, bledý nos), okraj na temene a navrchu svietiaca „soul“ kocka. Model `EchoSentinelModel` (64×64): hlava + okraj + kocka + nos sa
