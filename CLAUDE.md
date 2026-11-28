@@ -250,6 +250,31 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## Vetva `mc-26.4` – port na Minecraft 26.4-pre-2 (2026-11-28, Lonzi)
+- `main` ostáva na 26.2 (hrá sa z neho, balík v1.6). Vetva `mc-26.4`: `minecraft_version=26.4-pre-2`, Loader 0.20.1, Fabric API 0.167.1+26.4,
+  jar `wardenheart_26.4_fabric-<verzia>.jar`, `fabric.mod.json` minecraft `~26.4-`. Loom ostal 1.17-SNAPSHOT (funguje).
+- Zdrojáky 26.4: `gradlew genSources` (Loom cache `minecraft-common/clientOnly-21ab539485/26.4-pre-2/*-sources.jar`).
+- **Čo sa v 26.4 zmenilo a ako sme to riešili** (nech sa to nehľadá znova):
+  - bloky bez `codec()`; zvuky blokov sú dáta (`BlockSoundSets.X` v `.sound(...)`, `state.getSounds(level).placeSound()`,
+    vanilla zvuk podľa mena `ModSounds.vanilla("block.glass.break")`); `PushReaction.BLOCK/DESTROY` → `IMMOVEABLE/POPPED`
+  - nástroje sú vlastnosti: `new Item.Properties().axe/hoe/shovel(...)` + `Item::new`; nožnice `delayedComponent(TOOL, ShearsItem::createToolProperties)`; vajce `.spawns(type)`
+  - `swing(hand, SwingAnimation.DEFAULT)`, `hurtMarked` → `syncVelocity`, `drop(..)` hádže rukou → `createItemStackToDrop` + `addFreshEntity`,
+    `Slot(..., Slot.Section.X)`, `getDrops(state, level, pos, be, breaker, tool)`, `invulnerableTime` → setter, `Mth.clamp` → `Math.clamp`
+  - príkazy: `CommandPermissionLevels.LEVEL_*`, `requires` berie iba PermissionProviderCheck (host-only kontrola `/wardenprobook` je v príkaze)
+  - brewing = dátové recepty `recipe/brewing/*.json` (`tools/datagen/gen_brewing.py`), nie Fabric builder
+  - worldgen: feature = record + kodek v `FEATURE_TYPE`; dáta `configured_feature` → `feature` (bez `config`), bloky `{"id","properties"}`,
+    poskytovateľ bloku `{"id": ...}` (holý reťazec = odkaz na pomenovaného poskytovateľa!), `noise_settings` s `material_rule` (súbor),
+    density functions `left/right`, `input`, `interpolated` → `upscale` 8×4×8, `y_clamped_gradient` → `gradient`, `end_islands` → `minecraft:end/islands`,
+    noise `base_octave`, `random_offset` → `offset`, spawny v bióme = atribút `natural_mob_spawns`; loot `condition`/`modifier`/`type`, `match_block`.
+    Prevod: `tools/port/port_data_26_4.py` + `_pass2.py` (raz spustené, ostávajú ako záznam).
+  - klient: renderery do `BuiltInClientRegistries.ENTITY_RENDERER/BLOCK_ENTITY_RENDERER/MENU_SCREEN`, `GuiPipeline.TEXTURED`, `poseStack.rotate(q)`,
+    `submitModel` bez posledného null, `extractBackground(graphics)` (myš `graphics.mouseX()`), HUD element `graphics -> ...`, klávesy SDL `InputConstants.KEY_G`
+  - mixiny: `JukeboxBlockEntity.tickWithRecord`, `AvatarRenderer.submitHand`, creative sloty v `showTab`
+  - chýbajúci tag je chyba → `tags/block/incorrect_for_warden_tool.json` (prázdny)
+- **Rozdiely v hre**: Colossus ťah `PULL_SPEED` 1.8 → 1.0 (fyzika v 26.4 ťahala 8,9 bloku namiesto 5); zombík v 26.4 nezamrzne (mení sa na Frostbite),
+  takže Frost Hound ho iba spomalí. Test hrnca: `sherds` sú pomenované strany.
+- Celý beh testov v 26.4 prešiel (po opravách).
+
 ## v1.6.5 (2026-11-28) – Echo Sentinel ako echo golem, balík nerobený
 - Lonzi poslal obrázok echo golema (z Minecraft románov): kamenné tyrkysovo-sivé telo so špirálami, nohy, ruky, hranatá hlava s tvárou
   (oči, bledý nos), okraj na temene a navrchu svietiaca „soul“ kocka. Model `EchoSentinelModel` (64×64): hlava + okraj + kocka + nos sa

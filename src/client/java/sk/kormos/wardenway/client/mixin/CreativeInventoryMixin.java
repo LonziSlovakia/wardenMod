@@ -28,7 +28,7 @@ public abstract class CreativeInventoryMixin {
 	@Shadow
 	private static CreativeModeTab selectedTab;
 
-	@Inject(method = "selectTab", at = @At("TAIL"))
+	@Inject(method = "showTab", at = @At("TAIL"))  // 26.4: the slots are laid out in showTab (selectTab only picks the tab in the bar)
 	private void wardenheart$placeAccessories(final CreativeModeTab tab, final CallbackInfo ci) {
 		// in creative every slot is wrapped and getContainerSlot() gives the menu index (46, 47) - so go by their order: totem, bracelet
 		int next = 0;

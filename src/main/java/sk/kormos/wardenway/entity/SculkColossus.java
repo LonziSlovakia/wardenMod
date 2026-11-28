@@ -102,7 +102,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private static final float SLAM_DAMAGE = 16.0F;
 	private static final double PULL_RANGE = 28.0;
 	private static final double PULL_MIN_DISTANCE = 4.0;
-	private static final double PULL_SPEED = 1.8;   // measured in game: 0.7 moved a player 1.9 blocks, this gives ~5
+	private static final double PULL_SPEED = 1.0;   // 26.4 measured: 1.8 dragged a player 8.9 blocks (26.2: ~5) - 1.0 for ~5 again
 	private static final double PULL_HOP = 0.42;
 	private static final double BEAM_RANGE = 44.0;
 	private static final double BEAM_WIDTH = 2.0;

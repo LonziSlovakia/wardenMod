@@ -230,7 +230,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 	private static String pot(final String sherd) {
 		String one = "\"minecraft:" + sherd + "_pottery_sherd\"";
-		return "minecraft:decorated_pot{sherds:[" + one + "," + one + "," + one + "," + one + "]}";
+		String side = "{id:" + one + "}"; // 26.4: sherds are named sides, each an item template
+		return "minecraft:decorated_pot{sherds:{back:" + side + ",left:" + side + ",right:" + side + ",front:" + side + "}}";
 	}
 
 	private static void shrineTier(final ClientGameTestContext context, final TestSingleplayerContext world, final String base, final int near, final int far) {
@@ -2126,7 +2127,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				return new boolean[] { false, false };
 			}
 			sk.kormos.wardenway.entity.FrostHound frost = hounds.getFirst();
-			net.minecraft.world.entity.monster.zombie.Zombie zombie = net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, null, new BlockPos(1401, Y, 1410), EntitySpawnReason.EVENT, false, false);
+			// a creeper: 26.4 zombies can't freeze (cold turns them into Frostbites instead)
+			net.minecraft.world.entity.monster.Creeper zombie = net.minecraft.world.entity.EntityTypes.CREEPER.create(level, null, new BlockPos(1401, Y, 1410), EntitySpawnReason.EVENT, false, false);
 			level.addFreshEntity(zombie);
 			frost.doHurtTarget(level, zombie);
 			boolean bite = zombie.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS) && zombie.getTicksFrozen() >= 100;
