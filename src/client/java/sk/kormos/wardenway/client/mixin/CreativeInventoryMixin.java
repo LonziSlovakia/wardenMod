@@ -41,7 +41,7 @@ public abstract class CreativeInventoryMixin {
 	}
 
 	@Inject(method = "extractBackground", at = @At("TAIL"))
-	private void wardenheart$accessoryFrames(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a, final CallbackInfo ci) {
+	private void wardenheart$accessoryFrames(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
 		if (selectedTab.getType() != CreativeModeTab.Type.INVENTORY) {
 			return;
 		}

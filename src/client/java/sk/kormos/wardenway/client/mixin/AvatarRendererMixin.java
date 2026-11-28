@@ -18,7 +18,7 @@ import sk.kormos.wardenway.client.entity.BraceletLayer;
 // v1.5.1: your own Tide Bracelet in first person - on the arm you see when your main hand is empty.
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
-	@Inject(method = "renderHand", at = @At("TAIL"))
+	@Inject(method = "submitHand", at = @At("TAIL"))  // 26.4: renderHand -> submitHand
 	private void wardenheart$braceletInFirstPerson(final PoseStack poseStack, final SubmitNodeCollector collector, final int lightCoords,
 			final Identifier skinTexture, final ModelPart arm, final boolean hasSleeve, final CallbackInfo ci) {
 		Minecraft minecraft = Minecraft.getInstance();

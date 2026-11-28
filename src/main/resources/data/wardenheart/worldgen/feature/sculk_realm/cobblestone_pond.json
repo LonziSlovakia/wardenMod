@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:disk",
+  "half_height": 2,
+  "radius": {
+    "type": "minecraft:uniform",
+    "min_inclusive": 2,
+    "max_inclusive": 6
+  },
+  "state_provider": {
+    "id": "minecraft:cobblestone"
+  },
+  "target": {
+    "type": "minecraft:matching_blocks",
+    "blocks": [
+      "minecraft:sculk",
+      "minecraft:deepslate"
+    ]
+  }
+}

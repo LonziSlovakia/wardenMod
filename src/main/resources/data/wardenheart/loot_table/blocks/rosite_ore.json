@@ -7,17 +7,15 @@
         {
           "type": "minecraft:item",
           "name": "wardenheart:rosite",
-          "conditions": [
-            {
-              "condition": "minecraft:match_tool",
-              "predicate": {
-                "items": [
-                  "minecraft:netherite_pickaxe",
-                  "wardenheart:warden_pickaxe"
-                ]
-              }
+          "condition": {
+            "type": "minecraft:match_tool",
+            "predicate": {
+              "items": [
+                "minecraft:netherite_pickaxe",
+                "wardenheart:warden_pickaxe"
+              ]
             }
-          ]
+          }
         }
       ]
     }

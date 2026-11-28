@@ -17,7 +17,7 @@ import sk.kormos.wardenway.block.DiscFiveSecret;
 // The Disc 5 easter egg, see DiscFiveSecret.
 @Mixin(JukeboxBlockEntity.class)
 public class JukeboxBlockEntityMixin {
-	@Inject(method = "tick", at = @At("TAIL"))
+	@Inject(method = "tickWithRecord", at = @At("TAIL"))  // 26.4: one tick for a jukebox with a record, one without
 	private static void wardenheart$discFive(final Level level, final BlockPos pos, final BlockState state, final JukeboxBlockEntity jukebox, final CallbackInfo ci) {
 		if (level instanceof ServerLevel serverLevel && jukebox.getTheItem().is(Items.MUSIC_DISC_5)) {
 			DiscFiveSecret.tick(serverLevel, pos, jukebox);

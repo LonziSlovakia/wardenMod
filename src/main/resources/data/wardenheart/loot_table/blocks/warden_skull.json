@@ -4,9 +4,14 @@
     {
       "rolls": 1.0,
       "entries": [
-        { "type": "minecraft:item", "name": "wardenheart:warden_skull" }
+        {
+          "type": "minecraft:item",
+          "name": "wardenheart:warden_skull"
+        }
       ],
-      "conditions": [ { "condition": "minecraft:survives_explosion" } ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ],
   "random_sequence": "wardenheart:blocks/warden_skull"

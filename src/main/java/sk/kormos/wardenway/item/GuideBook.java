@@ -117,7 +117,7 @@ public class GuideBook {
 				Commands.literal("wardenbook").executes(GuideBook::giveNewCopy)));
 		// requires(...) hides the command from everyone without the permission - it isn't even suggested to them.
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(
-				Commands.literal("wardenprobook").requires(GuideBook::isAdmin).executes(GuideBook::giveProCopy)));
+				Commands.literal("wardenprobook").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS)).executes(GuideBook::giveProCopy)));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ServerPlayer player = handler.player;
 			Integer received = player.getAttached(GUIDE_BOOK_VERSION);
@@ -147,6 +147,12 @@ public class GuideBook {
 	}
 
 	private static int giveProCopy(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		// 26.4: requires() takes only permission checks, so "only the host in an integrated world" is checked here
+		// (a LAN guest with cheats sees the command, but gets nothing).
+		if (!isAdmin(context.getSource())) {
+			context.getSource().sendFailure(net.minecraft.network.chat.Component.translatable("command.unknown.command"));
+			return 0;
+		}
 		return give(context, createProBookStack(), "commands.wardenheart.wardenprobook");
 	}
 

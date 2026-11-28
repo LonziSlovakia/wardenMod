@@ -69,9 +69,9 @@
           "name": "minecraft:copper_boots"
         }
       ],
-      "functions": [
+      "modifier": [
         {
-          "function": "minecraft:enchant_with_levels",
+          "type": "minecraft:enchant_with_levels",
           "levels": {
             "type": "minecraft:uniform",
             "min": 3,

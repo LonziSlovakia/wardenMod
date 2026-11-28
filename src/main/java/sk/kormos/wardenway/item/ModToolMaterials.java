@@ -17,7 +17,7 @@ public class ModToolMaterials {
 	// reinforced_deepslate even with that tag override in place). The actual "only warden
 	// pickaxe gets the drop" gate lives in the reinforced_deepslate loot table instead, via a
 	// minecraft:match_tool condition, which evaluates live against the held item at break time
-	// and isn't subject to this bootstrap-baking problem. Left as an empty, file-less tag here.
+	// and isn't subject to this bootstrap-baking problem. An empty tag (26.4 needs the file - a missing tag is an error now).
 	public static final TagKey<Block> INCORRECT_FOR_WARDEN_TOOL =
 			TagKey.create(Registries.BLOCK, WardenHeart.id("incorrect_for_warden_tool"));
 

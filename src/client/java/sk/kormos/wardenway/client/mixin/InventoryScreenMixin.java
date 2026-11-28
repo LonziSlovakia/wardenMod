@@ -15,7 +15,7 @@ public abstract class InventoryScreenMixin {
 	private static final Identifier SLOT = Identifier.withDefaultNamespace("container/slot");
 
 	@Inject(method = "extractBackground", at = @At("TAIL"))
-	private void wardenheart$accessoryFrames(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a, final CallbackInfo ci) {
+	private void wardenheart$accessoryFrames(final GuiGraphicsExtractor graphics, final CallbackInfo ci) {
 		ContainerScreenAccessor screen = (ContainerScreenAccessor) this;
 		for (int i = 0; i < AccessorySlot.YS.length; i++) {
 			if (i == sk.kormos.wardenway.accessory.AccessoryContainer.CLAW && !sk.kormos.wardenway.accessory.Accessories.hasClawSlot(net.minecraft.client.Minecraft.getInstance().player)) {
