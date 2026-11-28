@@ -61,7 +61,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 26;
+	private static final int BOOK_VERSION = 27;
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -198,6 +198,7 @@ public class GuideBook {
 				text("**Ice Wisp**\nIn 1 of 5 igloos (40 % of igloo basements), frozen in a block of ice in the basement. Light 3 campfires within 4 blocks: it melts in 3 phases of 50 s, flies to you, laughs and leaves a Frozen Echo Shard (smelt = Echo Shard)."),
 				text("**Frozen Cache**\nIn creative, right-click one with any item: that item is frozen inside instead of the loot.\n\nLoot: 21 % map, 22 % gear, 12 % emeralds, 13 % gold, iron or coal, 11 % ice, 6 % lapis, 5 % diamonds, 5 % horn, 3 % Frozen Echo Shard, 2 % Heart."),
 				text("**Rosite bracelet**\nThe bracelet + String + Rosite: +10 damage, but only with a bare fist.\n\n**Frozen Caches**\nIcebergs and icy peaks, under the ice of frozen rivers, buried in cold ground or in cave walls."),
+				text("**Ice caves**\nFrozen Caches hide in their packed ice walls too - a quarter fewer than in ice spikes.\n\n**Frostbite**\nKilled by a player, 2 % of them drop a Frozen Echo Shard."),
 				text("**Sentinels**\nn of them within 25 blocks: each strikes n^0.25 times less often and weaker, a crowd hits like the square root of n.\n\n**Colossus' charge**\nLeaves a furrow - only sculk and sculk veins, never the portal or the challenges."),
 				text("Cloud Boots: ground jump 0.7 (3 blocks), second jump 1.2 (8 blocks), never any fall damage.\n\n**Colossus**\nRarely it charges: mouth open, straight at where you stood. Afterwards it is dazed for a second."),
 				text("Never Nether Star, Warden Skull or Warden Heart.\n\n**Villagers**\nCartographer (novice): Mason's Plan. Expert cleric: 15 % Netherite Scrap. Master mason: 5 % Tuff Mason. Master leatherworker: 50 % Sponge."));

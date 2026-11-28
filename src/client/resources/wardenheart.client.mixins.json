@@ -13,7 +13,8 @@
 		"CreativeInventoryMixin",
 		"AvatarRendererMixin",
 		"PlayerJumpAccessor",
-		"LocalPlayerCloudJumpMixin"
+		"LocalPlayerCloudJumpMixin",
+		"ShiftDragMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -29,11 +29,12 @@ import sk.kormos.wardenway.block.ModBlocks;
  */
 // 26.4: a feature is a record with a codec, its type registered in FEATURE_TYPE (ModWorldgen) - one type per kind.
 public record FrozenCacheFeature(Kind kind) implements Feature {
-	public enum Kind { ICEBERG, RIVER, GROUND }
+	public enum Kind { ICEBERG, RIVER, GROUND, ICE_CAVE }
 
 	public static final MapCodec<FrozenCacheFeature> ICEBERG_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.ICEBERG));
 	public static final MapCodec<FrozenCacheFeature> RIVER_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.RIVER));
 	public static final MapCodec<FrozenCacheFeature> GROUND_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.GROUND));
+	public static final MapCodec<FrozenCacheFeature> ICE_CAVE_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.ICE_CAVE));
 
 	private static final int MAX_TRAIL = 16;
 	private static final int WRAP = 3;
@@ -45,6 +46,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			case ICEBERG -> ICEBERG_CODEC;
 			case RIVER -> RIVER_CODEC;
 			case GROUND -> GROUND_CODEC;
+			case ICE_CAVE -> ICE_CAVE_CODEC;
 		};
 	}
 
@@ -55,6 +57,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			case ICEBERG -> iceberg(level, chunk, random);
 			case RIVER -> river(level, chunk, random);
 			case GROUND -> random.nextBoolean() ? buried(level, chunk, random) : cave(level, chunk, random);
+			case ICE_CAVE -> iceCave(level, origin, random);
 		};
 	}
 
@@ -160,6 +163,27 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 	}
 
 	// In the wall of a cave: a stone block with cave air beside it.
+	// 26.4 ice caves (Lonzi): in a wall of their packed ice, near the height the placement picked - a block of packed ice
+	// with cave air on exactly one side, wrapped in Deep Ice like the others. How often: placed_feature/frozen_cache_ice_cave.
+	private static boolean iceCave(final WorldGenLevel level, final BlockPos origin, final RandomSource random) {
+		for (int tries = 0; tries < 60; tries++) {
+			BlockPos pos = origin.offset(random.nextInt(16), random.nextInt(25) - 12, random.nextInt(16));
+			if (!level.getBlockState(pos).is(Blocks.PACKED_ICE) || level.canSeeSky(pos)) {
+				continue;
+			}
+			int open = 0;
+			for (Direction side : Direction.values()) {
+				open += level.getBlockState(pos.relative(side)).isAir() ? 1 : 0;
+			}
+			if (open == 1) {
+				wrap(level, pos, random, state -> state.is(Blocks.PACKED_ICE));
+				level.setBlock(pos, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static boolean cave(final WorldGenLevel level, final ChunkPos chunk, final RandomSource random) {
 		for (int tries = 0; tries < 60; tries++) {
 			BlockPos pos = new BlockPos(chunk.getMinBlockX() + random.nextInt(16), level.getMinY() + 12 + random.nextInt(60), chunk.getMinBlockZ() + random.nextInt(16));

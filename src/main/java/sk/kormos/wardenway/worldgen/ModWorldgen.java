@@ -23,11 +23,13 @@ public final class ModWorldgen {
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, WardenHeart.id("frozen_cache"), FrozenCacheFeature.ICEBERG_CODEC);
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, WardenHeart.id("frozen_cache_river"), FrozenCacheFeature.RIVER_CODEC);
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, WardenHeart.id("frozen_cache_ground"), FrozenCacheFeature.GROUND_CODEC);
+		Registry.register(BuiltInRegistries.FEATURE_TYPE, WardenHeart.id("frozen_cache_ice_cave"), FrozenCacheFeature.ICE_CAVE_CODEC);
 	}
 	private static final ResourceKey<PlacedFeature> PEARL_CLAM_PLACED = ResourceKey.create(Registries.PLACED_FEATURE, WardenHeart.id("pearl_clam"));
 	private static final ResourceKey<PlacedFeature> FROZEN_CACHE_PLACED = ResourceKey.create(Registries.PLACED_FEATURE, WardenHeart.id("frozen_cache"));
 	private static final ResourceKey<PlacedFeature> FROZEN_CACHE_RIVER_PLACED = ResourceKey.create(Registries.PLACED_FEATURE, WardenHeart.id("frozen_cache_river"));
 	private static final ResourceKey<PlacedFeature> FROZEN_CACHE_GROUND_PLACED = ResourceKey.create(Registries.PLACED_FEATURE, WardenHeart.id("frozen_cache_ground"));
+	private static final ResourceKey<PlacedFeature> FROZEN_CACHE_ICE_CAVE_PLACED = ResourceKey.create(Registries.PLACED_FEATURE, WardenHeart.id("frozen_cache_ice_cave"));
 
 	private ModWorldgen() {
 	}
@@ -41,5 +43,7 @@ public final class ModWorldgen {
 		BiomeModifications.addFeature(BiomeSelectors.includeByKey(Biomes.FROZEN_RIVER), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, FROZEN_CACHE_RIVER_PLACED);
 		BiomeModifications.addFeature(BiomeSelectors.includeByKey(Biomes.SNOWY_PLAINS, Biomes.SNOWY_TAIGA, Biomes.SNOWY_SLOPES, Biomes.GROVE, Biomes.ICE_SPIKES,
 				Biomes.FROZEN_PEAKS, Biomes.JAGGED_PEAKS, Biomes.SNOWY_BEACH), GenerationStep.Decoration.TOP_LAYER_MODIFICATION, FROZEN_CACHE_GROUND_PLACED);
+		// 26.4 ice caves (Lonzi): as often as in ice spikes, a quarter less - ice spikes get 1/7 + 1/28 = 0.179 tries a chunk, here 0.134
+		BiomeModifications.addFeature(BiomeSelectors.includeByKey(Biomes.ICE_CAVES), GenerationStep.Decoration.UNDERGROUND_DECORATION, FROZEN_CACHE_ICE_CAVE_PLACED);
 	}
 }

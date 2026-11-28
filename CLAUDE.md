@@ -274,6 +274,16 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - **Rozdiely v hre**: Colossus ťah `PULL_SPEED` 1.8 → 1.0 (fyzika v 26.4 ťahala 8,9 bloku namiesto 5); zombík v 26.4 nezamrzne (mení sa na Frostbite),
   takže Frost Hound ho iba spomalí. Test hrnca: `sherds` sú pomenované strany.
 - Celý beh testov v 26.4 prešiel (po opravách).
+- **Verzia vetvy 1.7.0** (26.4). Novinky iba vo vetve (sú iba v 26.4):
+  - **Frozen Cache v ľadových jaskyniach** (biome `ice_caves`): druh `ICE_CAVE`, v stene z packed ice s jaskynným vzduchom z jednej strany,
+    obalená Deep Ice. Hustota (Lonzi: „ako v ice spikes, o 25 % menej“): ice spikes majú 1/7 + 1/28 = 0,179 pokusu/chunk → tu
+    `random_chance` 0,134, výška od dna+16 po 256, filter biómu (`placed_feature/frozen_cache_ice_cave.json`).
+  - **Frostbite** (nový studený zombík 26.4): 2 % Frozen Echo Shard, iba keď ho zabije hráč (ako vzácna korisť zombíka) –
+    `item/FrostbiteLoot` cez Fabric `LootTableEvents.MODIFY` (pridá pool, vanilla korisť ostane). Pro kniha: strana Ice caves / Frostbite (BOOK_VERSION 27).
+  - **Shift + ťahanie myšou** (Lonzi, platí aj pre main): Shift + ľavé tlačidlo a prejsť myšou po veciach = každá sa presunie ako pri Shift+kliku
+    (`client/mixin/ShiftDragMixin`, iba keď hráč nič nedrží; prvý slot presunie už vanilla klik).
+  - Test `v264`: Frostbite 1000 zabití hráčom ≈ 21 shardov, 0 bez hráča; `/place feature` do steny z packed ice; Shift-ťahanie cez 3 sloty.
+    Pozor: testovacie rozhranie v 26.4 neprenáša Shift do kliknutí a ľavé tlačidlo je 1 (SDL) – udalosti sa posielajú priamo obrazovke.
 
 ## v1.6.5 (2026-11-28) – Echo Sentinel ako echo golem, balík nerobený
 - Lonzi poslal obrázok echo golema (z Minecraft románov): kamenné tyrkysovo-sivé telo so špirálami, nohy, ruky, hranatá hlava s tvárou

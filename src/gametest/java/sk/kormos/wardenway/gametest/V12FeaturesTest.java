@@ -30,6 +30,7 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -131,12 +132,13 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("v159", () -> v159(context, world));
 			part("lanternCharm", () -> lanternCharm(context, world));
 			part("burningMelt", () -> burningMelt(context, world));
+			part("v264", () -> v264(context, world));
 			part("bookPages", () -> bookPages(context));
 		}
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -1369,6 +1371,98 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 	// v1.5.6: Frozen Caches under a frozen river and buried in the ground, the emerald bracelet's Claw slot, the rosite fist,
 	// the Enchanted Golden Apple recipe.
+	// 26.4 (Lonzi): Frostbites drop a Frozen Echo Shard 2 % of the time when a player kills them; Frozen Caches in ice cave walls.
+	private static void v264(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "gamemode survival @a");
+		cmd(world, "tp @a 2300.5 -60 2300.5 0 10");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+		cmd(world, "summon minecraft:frostbite 2305 -60 2305 {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b}");
+		java.util.function.Supplier<Long> shards = () -> world.getServer().computeOnServer(server -> server.overworld()
+				.getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.item.ItemEntity.class), e -> e.getItem().is(ModItems.FROZEN_ECHO_SHARD)).stream()
+				.mapToLong(e -> e.getItem().getCount()).sum());
+		for (int i = 0; i < 1000; i++) {
+			cmd(world, "execute as @p at @s run loot spawn 2300 -59 2310 kill @e[type=minecraft:frostbite,limit=1]");
+		}
+		long byPlayer = shards.get();
+		cmd(world, "kill @e[type=minecraft:item]");
+		for (int i = 0; i < 300; i++) {
+			cmd(world, "loot spawn 2300 -59 2310 kill @e[type=minecraft:frostbite,limit=1]"); // the server, no player
+		}
+		long noPlayer = shards.get();
+		check(byPlayer >= 5 && byPlayer <= 45 && noPlayer == 0, "Frostbite: " + byPlayer + " Frozen Echo Shards in 1000 player kills (about 20 = 2 %), " + noPlayer + " without a player");
+		cmd(world, "kill @e[type=!player]");
+
+		// an ice cave wall: packed ice with a cave gap through it - the feature puts a cache into the wall
+		cmd(world, "fill 2320 -50 2320 2335 -41 2335 minecraft:packed_ice");
+		cmd(world, "fill 2320 -46 2320 2335 -46 2335 minecraft:cave_air");
+		cmd(world, "place feature wardenheart:frozen_cache_ice_cave 2320 -50 2320");
+		long caches = world.getServer().computeOnServer(server -> java.util.stream.StreamSupport.stream(
+				BlockPos.betweenClosed(new BlockPos(2320, -62, 2320), new BlockPos(2335, -38, 2335)).spliterator(), false)
+				.filter(pos -> server.overworld().getBlockState(pos).is(sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE)).count());
+		long deepIce = world.getServer().computeOnServer(server -> java.util.stream.StreamSupport.stream(
+				BlockPos.betweenClosed(new BlockPos(2320, -62, 2320), new BlockPos(2335, -38, 2335)).spliterator(), false)
+				.filter(pos -> server.overworld().getBlockState(pos).is(sk.kormos.wardenway.block.ModBlocks.DEEP_ICE)).count());
+		check(caches == 1 && deepIce > 0, "ice cave wall: the feature placed " + caches + " Frozen Cache wrapped in " + deepIce + " Deep Ice");
+
+		// Shift + left button swept over three inventory slots: all three go into the chest.
+		cmd(world, "clear @a");
+		cmd(world, "setblock 2301 -60 2302 minecraft:chest");
+		cmd(world, "item replace entity @a container.9 with minecraft:stone 64");
+		cmd(world, "item replace entity @a container.10 with minecraft:dirt 64");
+		cmd(world, "item replace entity @a container.11 with minecraft:sand 64");
+		world.getServer().runOnServer(server -> player(server).openMenu(
+				(net.minecraft.world.MenuProvider) server.overworld().getBlockEntity(new BlockPos(2301, -60, 2302))));
+		context.waitTicks(10);
+		double[][] spots = context.computeOnClient(mc -> {
+			var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
+			var at = (sk.kormos.wardenway.client.mixin.ContainerScreenAccessor) screen;
+			double scale = mc.getWindow().getGuiScale();
+			double[][] out = new double[3][2];
+			for (int i = 0; i < 3; i++) {
+				Slot slot = screen.getMenu().slots.get(27 + i); // the first row of the player's inventory under a small chest
+				out[i][0] = (at.wardenheart$leftPos() + slot.x + 8) * scale;
+				out[i][1] = (at.wardenheart$topPos() + slot.y + 8) * scale;
+			}
+			return out;
+		});
+		// The mouse events go straight to the chest screen with Shift set: the test harness doesn't pass Shift on to clicks in 26.4
+		// (a plain click works, Shift+click didn't even move the first stack). The screen picks the slot under the real cursor.
+		context.getInput().setCursorPos(spots[0][0], spots[0][1]);
+		context.waitTick();
+		context.runOnClient(mc -> {
+			var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
+			double scale = mc.getWindow().getGuiScale();
+			var button = new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT);
+			screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(spots[0][0] / scale, spots[0][1] / scale, button), false);
+		});
+		for (int i = 1; i < 3; i++) {
+			context.getInput().setCursorPos(spots[i][0], spots[i][1]);
+			context.waitTick();
+			final double[] at = spots[i];
+			context.runOnClient(mc -> {
+				var screen = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.gui.screen();
+				double scale = mc.getWindow().getGuiScale();
+				var button = new net.minecraft.client.input.MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, com.mojang.blaze3d.platform.InputConstants.MOD_SHIFT);
+				screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(at[0] / scale, at[1] / scale, button), 18.0, 0.0);
+			});
+			context.waitTick();
+		}
+		context.waitTicks(5);
+		context.takeScreenshot("v264_shift_drag");
+		int moved = world.getServer().computeOnServer(server -> {
+			var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(2301, -60, 2302));
+			int n = 0;
+			for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+				n += chest.getItem(slot).isEmpty() ? 0 : 1;
+			}
+			return n;
+		});
+		context.setScreen(() -> null);
+		check(moved == 3, "Shift + left button swept over 3 stacks: " + moved + " of them went into the chest");
+	}
+
 	// after v1.6.1, Lonzi: a burning player melts a Frozen Cache, and fire next to it only while it burns.
 	private static void burningMelt(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=!player]");

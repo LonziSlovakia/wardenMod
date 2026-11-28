@@ -83,6 +83,7 @@ public class WardenHeart implements ModInitializer {
 		GuideBook.register();
 		ModEffects.initialize();
 		CloudJump.register();
+		sk.kormos.wardenway.item.FrostbiteLoot.register();
 		sk.kormos.wardenway.accessory.Accessories.register();
 		sk.kormos.wardenway.accessory.LanternLight.register();
 		sk.kormos.wardenway.accessory.BraceletSync.register();

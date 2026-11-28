@@ -204,3 +204,9 @@ Sculk Sensor polož na Sculk Catalyst.
 
 ## v1.6.5
 - [ ] Echo Sentinel vyzerá ako echo golem; keď príde monštrum, otvorí oči; pri útoku sa kocka na hlave rozžiari.
+
+## mc-26.4 (1.7.0)
+- [ ] Hra 26.4-pre-2 s módom naštartuje, svet sa vytvorí, Sculk Realm vyzerá ako predtým.
+- [ ] V ľadových jaskyniach sú občas Frozen Caches v stenách z packed ice.
+- [ ] Frostbite občas hodí Frozen Echo Shard.
+- [ ] Shift + ľavé tlačidlo a ťahanie po veciach v truhlici/inventári ich presúva.
