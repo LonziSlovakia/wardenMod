@@ -10,6 +10,8 @@
 - Mód je pre dvoch hráčov na LAN, balans nemusí byť „férový“ pre verejnosť.
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
+- Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
+  nové návrhy `<názov>_new.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
 Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):
 ```
 cd /mnt/c/Users/lonzi/Downloads/Projects/wardenMod
@@ -250,10 +252,12 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
-## Vetva `mc-26.4` – port na Minecraft 26.4-pre-2 (2026-11-28, Lonzi)
-- `main` ostáva na 26.2 (hrá sa z neho, balík v1.6). Vetva `mc-26.4`: `minecraft_version=26.4-pre-2`, Loader 0.20.1, Fabric API 0.167.1+26.4,
-  jar `wardenheart_26.4_fabric-<verzia>.jar`, `fabric.mod.json` minecraft `~26.4-`. Loom ostal 1.17-SNAPSHOT (funguje).
-- Zdrojáky 26.4: `gradlew genSources` (Loom cache `minecraft-common/clientOnly-21ab539485/26.4-pre-2/*-sources.jar`).
+## Vetva `26.4` – port na Minecraft 26.4 (pre-2 2026-11-28, finálna 26.4 2026-12-09; vetva sa predtým volala `mc-26.4`)
+- `main` ostáva na 26.2 (hrá sa z neho, balík v1.6). Vetva `26.4`: `minecraft_version=26.4` (finálna), Loader 0.20.1, Fabric API 0.169.3+26.4,
+  jar `wardenheart_26.4_fabric-<verzia>.jar`, `fabric.mod.json` minecraft `~26.4`.
+  Finálna 26.4 potrebuje Loom 1.19.7 a ten Gradle ≥ 9.8 → wrapper iba v tejto vetve na Gradle 9.9.3 (Loom 1.17 padal na `NumberFormatException "3-mojang"`).
+  Prechod z pre-2 na finálnu: bez zmeny kódu, celý `runClientGameTest` prešiel (161 kontrol, 2026-12-09).
+- Zdrojáky 26.4: `gradlew genSources` (Loom cache `.gradle/caches/fabric-loom/26.4/`).
 - **Čo sa v 26.4 zmenilo a ako sme to riešili** (nech sa to nehľadá znova):
   - bloky bez `codec()`; zvuky blokov sú dáta (`BlockSoundSets.X` v `.sound(...)`, `state.getSounds(level).placeSound()`,
     vanilla zvuk podľa mena `ModSounds.vanilla("block.glass.break")`); `PushReaction.BLOCK/DESTROY` → `IMMOVEABLE/POPPED`
