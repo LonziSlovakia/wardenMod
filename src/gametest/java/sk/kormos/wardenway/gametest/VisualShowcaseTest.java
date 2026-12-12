@@ -58,6 +58,10 @@ public class VisualShowcaseTest implements FabricClientGameTest {
 			world.getServer().runCommand("item replace entity @a hotbar.1 with wardenheart:siphoning_table");
 			world.getServer().runCommand("item replace entity @a hotbar.2 with minecraft:wither_skeleton_skull");
 			world.getServer().runCommand("item replace entity @a hotbar.3 with minecraft:smithing_table");
+			// Colossus egg next to vanilla eggs (same drawing style)
+			world.getServer().runCommand("item replace entity @a hotbar.4 with wardenheart:sculk_colossus_spawn_egg");
+			world.getServer().runCommand("item replace entity @a hotbar.5 with minecraft:warden_spawn_egg");
+			world.getServer().runCommand("item replace entity @a hotbar.6 with minecraft:zombie_spawn_egg");
 			setHudHidden(context, false);
 			shot(context, world, "5_hotbar_items", "tp @a 1 -60 -3.2 0 25");
 
