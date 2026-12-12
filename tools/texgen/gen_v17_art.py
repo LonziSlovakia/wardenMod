@@ -66,7 +66,8 @@ def ancient_flint(variant):
     return recolor(vanilla("flint"), ramps[variant])
 
 
-STAR = ["..Y..", "YYWYY", ".YYY.", ".Y.y."]
+# 12-14 Lonzi: bigger star sitting right on the stick (the stick is 2 pixels shorter, its top touches the lower left point)
+STAR = ["...Y...", "..YWY..", "YYYWWYy", ".YYWYy.", "..YYYy.", ".YY.yy."]
 STAR_COLORS = {"a": {"Y": (255, 215, 64), "W": (255, 250, 210), "y": (214, 150, 30)},
                "b": {"Y": GLOW, "W": (220, 255, 255), "y": (20, 110, 125)},
                "c": {"Y": (196, 122, 255), "W": (244, 222, 255), "y": (120, 58, 190)}}  # c: purple, Lonzi's pick
@@ -74,10 +75,10 @@ STAR_COLORS = {"a": {"Y": (255, 215, 64), "W": (255, 250, 210), "y": (214, 150, 
 
 # Builder's Wand with a star on the tip instead of the purple crystal (a: gold, b: sculk cyan, c: purple), two sparkles.
 def builder_wand(variant, sparkles=True):
-    rows = ["." * 16] * 4 + v12.ICONS["builder_wand"][4:]
+    rows = ["." * 16] * 6 + v12.ICONS["builder_wand"][6:]
     img = v12.icon_image(rows)
     pal = STAR_COLORS[variant]
-    paint(img, 11, 0, STAR, pal)
+    paint(img, 9, 0, STAR, pal)
     if sparkles:
         put(img, 9, 1, pal["W"] + (255,))
         put(img, 15, 5, pal["W"] + (255,))
@@ -86,20 +87,22 @@ def builder_wand(variant, sparkles=True):
 
 WHITE = (255, 255, 255)
 # 8 frames: the star twinkles (centre or tips go white) and sparks fly off it and fade (white -> purple -> dark purple).
-WAND_TWINKLE = {1: [(13, 1), (13, 0)], 2: [(11, 1), (15, 1)], 4: [(13, 1)], 6: [(12, 3), (14, 3)]}
-WAND_SPARKS = [((10, 2), (9, 1), (8, 0), 0), ((14, 4), (15, 5), (15, 6), 3), ((11, 0), (10, 0), (9, 0), 5)]
+# 12-14 Lonzi: a 32-frame version was worse - back to 8, only without the frame where both bottom points went white.
+WAND_FRAMES = 8
+WAND_TWINKLE = {1: [(12, 2), (12, 0)], 2: [(9, 2), (15, 2)], 4: [(12, 2)]}
+WAND_SPARKS = [((8, 1), (7, 0), (6, 0), 0), ((15, 4), (15, 5), (15, 6), 3), ((10, 0), (9, 0), (8, 0), 5)]
 
 
 # Builder's Wand as an animated strip (purple star, Lonzi 12-14: "twinkle and let sparks fly off it").
 def builder_wand_frames():
     pal = STAR_COLORS["c"]
     frames = []
-    for f in range(8):
+    for f in range(WAND_FRAMES):
         img = builder_wand("c", sparkles=False)
         for x, y in WAND_TWINKLE.get(f, []):
             put(img, x, y, WHITE + (255,))
         for *path, start in WAND_SPARKS:
-            age = (f - start) % 8
+            age = (f - start) % WAND_FRAMES
             if age < 3:
                 x, y = path[age]
                 put(img, x, y, (pal["W"], pal["Y"], pal["y"])[age] + (255,))
@@ -139,17 +142,34 @@ def pearl(variant):
     return img
 
 
-# Lonzi liked the old pearl best: the same pearl, only shaded a bit darker toward the bottom right,
-# with a white shine top left and a pinkish and a bluish shimmer.
+# Lonzi liked the old pearl best: same shape and outline, but shaded round like an ender pearl (12-14: "not a straight
+# shadow"): a ball lit from the top left, darker in a ring toward the edge, a white shine, a pink and a blue shimmer.
+PEARL_RING = [(172, 152, 184), (190, 172, 200), (208, 193, 217), (225, 214, 231), (240, 233, 244), (250, 247, 251)]
+PEARL_OUTLINE = (150, 130, 150)
+
+
 def pearl_touched(old):
     img = new_image(16, 16)
+    cx, cy, r = 8.0, 9.0, 5.0
+    light = (-0.45, -0.55, 0.7)
+    norm = math.sqrt(sum(a * a for a in light))
     for y in range(16):
         for x in range(16):
-            r, g, b, a = get(old, x, y)
-            f = 1.0 if x + y < 15 else 0.95 if x + y < 18 else 0.88
-            put(img, x, y, (int(r * f), int(g * f), int(b * f), a))
-    for x, y, col in ((6, 6, (255, 255, 255)), (5, 7, (255, 255, 255)), (6, 7, (250, 246, 252)),
-                      (10, 9, (236, 196, 222)), (5, 10, (198, 212, 238))):
+            c = get(old, x, y)
+            if not c[3]:
+                continue
+            if c[:3] == PEARL_OUTLINE:
+                put(img, x, y, c)
+                continue
+            dx, dy = (x + 0.5 - cx) / r, (y + 0.5 - cy) / r
+            d = min(1.0, dx * dx + dy * dy)
+            shade = (dx * light[0] + dy * light[1] + math.sqrt(1 - d) * light[2]) / norm
+            tone = min(5, max(0, int((shade + 0.3) * 4.4)))
+            if d > 0.55:
+                tone = max(0, tone - 1)
+            put(img, x, y, PEARL_RING[tone] + (255,))
+    for x, y, col in ((6, 6, (255, 255, 255)), (5, 7, (255, 255, 255)), (6, 7, (252, 250, 253)),
+                      (10, 10, (232, 198, 220)), (5, 11, (200, 210, 234))):
         put(img, x, y, col + (255,))
     return img
 
@@ -179,8 +199,8 @@ def cloud_boots(variant):
     return img
 
 
-GOLD_BAND = [(4, 5, (252, 222, 92)), (5, 5, (232, 186, 48)), (6, 5, (176, 128, 28)),  # 12-14 Lonzi: higher (was row 8)
-             (10, 5, (252, 222, 92)), (11, 5, (232, 186, 48)), (12, 5, (176, 128, 28))]
+# 12-14 Lonzi: row 6 (was 8, then 5), two pixels per boot are enough
+GOLD_BAND = [(4, 6, (252, 222, 92)), (5, 6, (232, 186, 48)), (10, 6, (252, 222, 92)), (11, 6, (232, 186, 48))]
 
 
 # Lonzi's pick: blue Cloud Boots with white wings (b) and a gold band around the ankle (the recipe has a gold ingot).
@@ -224,7 +244,7 @@ def warden_horn(variant):
     for x, y, col in band:
         if get(img, x, y)[3]:
             put(img, x, y, col + (255,))
-    for x, col in ((2, (12, 30, 36)), (3, (3, 6, 8)), (4, (1, 2, 3)), (5, (3, 6, 8)), (6, (12, 30, 36))):  # 12-14 Lonzi: dark inside
+    for x, col in ((2, (16, 62, 60)), (3, (12, 48, 48)), (4, (9, 38, 38)), (5, (12, 48, 48)), (6, (16, 62, 60))):  # 12-14 Lonzi: dark sculk green inside
         put(img, x, 4, col + (255,))
     return img
 
