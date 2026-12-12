@@ -9,6 +9,13 @@
 - Dizajn a poradie funkcií: `DESIGN.md` (zdroj pravdy). Pri návrhoch kriticky, s číslami z vanilly – nie „glazing“, nie zbytočný hater.
 - Mód je pre dvoch hráčov na LAN, balans nemusí byť „férový“ pre verejnosť.
 
+## Nápady a grafika
+- `NAPADY.md` = Lonziho nápady na pokračovanie (esencie, Herobrine/Notch, domčeky v Realme…) – NEROBENÉ, rozoberáme. Je v oboch vetvách.
+- Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
+  návrhy `<názov>_new_a/_b.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
+- Vajíčko Colossa: `tools/texgen/gen_colossus_egg.py <a|b> <out.png>` (a = s rebrami, b = bez). Čaká na Lonziho výber, do `src/` ešte nedané.
+- Spoločné zmeny pre 26.2 aj 26.4: commit na `main`, potom `git checkout 26.4 && git cherry-pick <commit>`.
+
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
 Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):
 ```
