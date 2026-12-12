@@ -24,7 +24,10 @@
   Pearl = stará perla len jemne dotieňovaná (nové gule sa Lonzimu nepáčili), vedro s wispom má tykadlá.
   Ancient Flint ostáva pôvodný (Lonzi). Cloud Boots (12-14) = modré s bielymi krídielkami (návrh B) + zlatý prúžok okolo členka (riadok 5, Lonzi chcel vyššie); oblečené na hráčovi (`entity/equipment/humanoid/cloud.png`) nezmenené.
   `grafika/item`: `<názov>_new` = čo je v móde (GIF = blikajúce), `_old` iba pri nezmenených veciach; nahradené a zamietnuté sa mažú.
-- 12-14: Builder Wand ikona je animovaná (8 snímok, hviezdička sa trblieta, odletujú z nej iskry – `builder_wand_frames`),
+- 12-14: Builder Wand ikona je animovaná (8 snímok, hviezdička sa trblieta, odletujú z nej iskry – `builder_wand_frames`;
+  32 snímok bolo horších – Lonzi chcel späť 8, bez snímky s bielymi spodnými cípmi; hviezda je väčšia a sedí na skrátenej rúčke),
+  Pearl = stará perla s okrúhlym tieňom ako ender perla (Lonzi „super“), roh má ústie tmavo sculk zelené (čierne bolo príliš),
+  Cloud Boots zlatý prúžok 2 pixely na čižmu v riadku 6. 26.4.1 = hotfix (RC1: iba nahrávanie svetov > 5 GB na Realms).
   vajíčko Colossa bliká (bodky + srdce „bije“, `gen_colossus_egg.py a out.png` píše pás + .mcmeta), Warden Horn má tmavé ústie
   (svetlé sa Lonzimu nepáčilo), vedro s wispom má pod svietiacim koncom tykadla tmavší pixel.
 - Builder Wand iskrí ako prskavka, keď je v ruke: server posiela častice ostatným hráčom (`BuilderWandItem.inventoryTick`),
