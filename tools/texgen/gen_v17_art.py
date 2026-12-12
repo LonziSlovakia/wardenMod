@@ -68,10 +68,11 @@ def ancient_flint(variant):
 
 STAR = ["..Y..", "YYWYY", ".YYY.", ".Y.y."]
 STAR_COLORS = {"a": {"Y": (255, 215, 64), "W": (255, 250, 210), "y": (214, 150, 30)},
-               "b": {"Y": GLOW, "W": (220, 255, 255), "y": (20, 110, 125)}}
+               "b": {"Y": GLOW, "W": (220, 255, 255), "y": (20, 110, 125)},
+               "c": {"Y": (196, 122, 255), "W": (244, 222, 255), "y": (120, 58, 190)}}  # c: purple, Lonzi's pick
 
 
-# Builder's Wand with a star on the tip instead of the purple crystal (a: gold, b: sculk cyan), two sparkles.
+# Builder's Wand with a star on the tip instead of the purple crystal (a: gold, b: sculk cyan, c: purple), two sparkles.
 def builder_wand(variant):
     rows = ["." * 16] * 4 + v12.ICONS["builder_wand"][4:]
     img = v12.icon_image(rows)
@@ -106,6 +107,21 @@ def pearl(variant):
     put(img, 6, 6, tones[5] + (255,))
     put(img, 5, 7, cool + (255,))
     put(img, 10, 10, warm + (255,))
+    return img
+
+
+# Lonzi liked the old pearl best: the same pearl, only shaded a bit darker toward the bottom right,
+# with a white shine top left and a pinkish and a bluish shimmer.
+def pearl_touched(old):
+    img = new_image(16, 16)
+    for y in range(16):
+        for x in range(16):
+            r, g, b, a = get(old, x, y)
+            f = 1.0 if x + y < 15 else 0.95 if x + y < 18 else 0.88
+            put(img, x, y, (int(r * f), int(g * f), int(b * f), a))
+    for x, y, col in ((6, 6, (255, 255, 255)), (5, 7, (255, 255, 255)), (6, 7, (250, 246, 252)),
+                      (10, 9, (236, 196, 222)), (5, 10, (198, 212, 238))):
+        put(img, x, y, col + (255,))
     return img
 
 
@@ -170,6 +186,23 @@ def warden_horn(variant):
     for x, col in ((2, (12, 30, 36)), (3, GLOW), (4, GLOW_W), (5, GLOW), (6, (12, 30, 36))):
         put(img, x, 4, col + (255,))
     return img
+
+
+# Writes the textures Lonzi chose on 2026-12-13 into the mod (tex = textures dir). Still pictures of the
+# blinking ones are in tools/texgen/still. gen_v12_art.main() calls this at the end, so a full regeneration keeps them.
+def apply_chosen(tex):
+    import gen_sculk_shimmer
+    here = os.path.dirname(os.path.abspath(__file__))
+    for piece in ("helmet", "chestplate", "leggings", "boots"):
+        target = os.path.join(tex, f"item/warden_{piece}.png")
+        write_png(gen_sculk_shimmer.strip(read_png(os.path.join(here, f"still/warden_{piece}.png"))), target)
+        with open(target + ".mcmeta", "w", newline="\n") as fh:
+            fh.write(gen_sculk_shimmer.MCMETA)
+    write_png(warden_horn("b"), os.path.join(tex, "item/warden_horn.png"))
+    write_png(builder_wand("c"), os.path.join(tex, "item/builder_wand.png"))
+    write_png(pearl_touched(read_png(os.path.join(here, "still/pearl.png"))), os.path.join(tex, "item/pearl.png"))
+    write_png(mason_plan("farm_b"), os.path.join(tex, "item/mason_plan_farm.png"))
+    write_png(mason_plan("build_a"), os.path.join(tex, "item/mason_plan_build.png"))
 
 
 if __name__ == "__main__":

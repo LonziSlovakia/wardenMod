@@ -15,6 +15,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -30,9 +33,11 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 
 import sk.kormos.wardenway.block.PocketDimensionBoss;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Builder's Wand (v1.2). No recipe yet on purpose (Lonzi still decides it) - creative / /give only.
@@ -48,6 +53,46 @@ public class BuilderWandItem extends Item {
 
 	public BuilderWandItem(final Item.Properties properties) {
 		super(properties);
+	}
+
+	// 2026-12 Lonzi: the star on the tip sparkles like a sparkler while the wand is in a hand - purple sparks every 3 ticks,
+	// now and then a white one. The server sends them to the OTHER players (at the hand of the body); the holder draws
+	// their own on the client (client/WandSparkles), because in first person a spark at the hand sits right in front of the camera.
+	@Override
+	public void inventoryTick(final ItemStack stack, final ServerLevel level, final Entity owner, final @Nullable EquipmentSlot slot) {
+		if ((slot != EquipmentSlot.MAINHAND && slot != EquipmentSlot.OFFHAND) || !(owner instanceof Player holder)) {
+			return;
+		}
+		final long time = level.getGameTime();
+		if (time % SPARK_TICKS != 0) {
+			return;
+		}
+		final Vec3 tip = handTip(holder, isRightHand(holder, slot == EquipmentSlot.MAINHAND));
+		for (final ServerPlayer viewer : level.players()) {
+			if (viewer != holder && viewer.distanceToSqr(tip) < SPARK_VIEW_RANGE * SPARK_VIEW_RANGE) {
+				level.sendParticles(viewer, ParticleTypes.WITCH, false, false, tip.x, tip.y, tip.z, 1, 0.02, 0.02, 0.02, 0.0);
+				if (time % (SPARK_TICKS * 4) == 0) {
+					level.sendParticles(viewer, ParticleTypes.FIREWORK, false, false, tip.x, tip.y, tip.z, 1, 0.02, 0.02, 0.02, 0.03);
+				}
+			}
+		}
+	}
+
+	public static final int SPARK_TICKS = 3;
+	private static final double SPARK_VIEW_RANGE = 48.0;
+
+	// True when the wand is in the right hand (main hand of a right-handed player, or off hand of a left-handed one).
+	public static boolean isRightHand(final Player player, final boolean mainHand) {
+		return mainHand == (player.getMainArm() == HumanoidArm.RIGHT);
+	}
+
+	// Roughly where the star is when someone else looks at the player: in front of the body, at chest height, on the side of the hand.
+	public static Vec3 handTip(final Player player, final boolean rightHand) {
+		final double yaw = Math.toRadians(player.yBodyRot);
+		final double side = rightHand ? 0.38 : -0.38;
+		final double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
+		final double rightX = -Math.cos(yaw), rightZ = -Math.sin(yaw);
+		return new Vec3(player.getX() + forwardX * 0.5 + rightX * side, player.getEyeY() - 0.45, player.getZ() + forwardZ * 0.5 + rightZ * side);
 	}
 
 	@Override

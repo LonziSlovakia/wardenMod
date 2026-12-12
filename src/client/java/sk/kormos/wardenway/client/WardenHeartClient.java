@@ -62,6 +62,7 @@ public class WardenHeartClient implements ClientModInitializer {
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_HOUND, SculkHoundRenderer::new);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.FROST_HOUND, FrostHoundRenderer::new);
 		WardenHints.register();
+		WandSparkles.register();
 		ModelLayerRegistry.registerModelLayer(sk.kormos.wardenway.client.entity.BraceletLayer.LAYER, sk.kormos.wardenway.client.entity.BraceletLayer::createLayer);
 		sk.kormos.wardenway.client.entity.BraceletLayer.registerClient();
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(sk.kormos.wardenway.entity.ColossusShriek.Payload.TYPE,

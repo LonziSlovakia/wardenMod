@@ -67,6 +67,14 @@ public class VisualShowcaseTest implements FabricClientGameTest {
 			setHudHidden(context, false);
 			shot(context, world, "5_hotbar_items", "tp @a 1 -60 -3.2 0 25");
 
+			// 2026-12-13 textures + the sparkling star of the Builder's Wand in the hand (slot 0 is selected)
+			final String[] redrawn = { "builder_wand", "pearl", "warden_horn", "warden_helmet", "warden_chestplate", "warden_leggings",
+					"warden_boots", "mason_plan[wardenheart:tool_mode=2]", "mason_plan[wardenheart:tool_mode=3]" };
+			for (int i = 0; i < redrawn.length; i++) {
+				world.getServer().runCommand("item replace entity @a hotbar." + i + " with wardenheart:" + redrawn[i]);
+			}
+			shot(context, world, "5b_hotbar_wand_sparkles", "tp @a 1 -60 -3.2 0 25");
+
 			checkEnchantCommandCaps(context, world);
 			checkSkullIsHelmetEquivalent(context, world);
 			siphoningTableGui(context, world);
