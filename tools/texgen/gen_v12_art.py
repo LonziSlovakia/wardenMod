@@ -365,7 +365,8 @@ def wisp_bucket(bucket):
                      # 2026-12-13 Lonzi: the row under the eyes is still the inside of the bucket, not its rim
                      (5, 5, "d"), (6, 5, "d"), (7, 5, "d"), (8, 5, "d"), (9, 5, "d"), (10, 5, "d"),
                      # 2026-12-13 Lonzi: antennae out of the bucket, tips glowing
-                     (5, 2, "t"), (4, 1, "t"), (3, 0, "c"), (10, 2, "t"), (11, 1, "t"), (12, 0, "c")):
+                     (5, 2, "t"), (4, 1, "t"), (3, 0, "c"), (10, 2, "t"), (11, 1, "t"), (12, 0, "c"),
+                     (3, 1, "d"), (12, 1, "d")):  # 12-14: a darker pixel under each glowing tip
         put(out, x, y, (*PALETTE[ch], 255))
     return out
 

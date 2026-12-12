@@ -1,10 +1,10 @@
 # Sculk Colossus spawn egg (16x16), drawn like the 26.4 vanilla eggs: egg body lit from the top left,
 # outline a darker shade of the body (never black at the top), the mob's look on it
 # (bone horns, glowing eyes, ribs, glowing heart).
-# Run: python3 tools/texgen/gen_colossus_egg.py <variant> <out.png>   (variant: a, b)
+# Run: python3 tools/texgen/gen_colossus_egg.py <variant> <out.png>   (variant: a, b) - animated strip + .mcmeta
 import sys
 
-from png import new_image, put, write_png
+from png import get, new_image, put, write_png
 
 COLORS = {
     "K": (1, 1, 3, 255),        # outline bottom right
@@ -82,5 +82,31 @@ def draw(grid, colors):
     return img
 
 
+SPECK_LEVELS = [(20, 110, 125), COLORS["G"][:3], (120, 240, 250), COLORS["W"][:3]]  # dim, base, bright, peak
+SPECK_CURVE = (1, 2, 3, 2, 1, 0)  # one speck over the 6 frames, like the Warden tools
+HEART_BEAT = (110, 245, 252)  # the heart glows brighter on frames 0 and 2 ("lub-dub")
+MCMETA = '{\n  "animation": {\n    "frametime": 2\n  }\n}\n'
+
+
+# 6 frames (12-14 Lonzi: "the egg can blink too"): specks brighten one after another, the heart beats.
+def frames(variant):
+    grid = build(variant)
+    heart = [(5 + dx, 8 + dy) for dy, row in enumerate(HEART) for dx, ch in enumerate(row) if ch == "G"]
+    out = new_image(16, 16 * len(SPECK_CURVE))
+    for f in range(len(SPECK_CURVE)):
+        img = draw(grid, COLORS)
+        for i, (x, y) in enumerate(SPECKS):
+            put(img, x, y, SPECK_LEVELS[SPECK_CURVE[(f + i * 2) % len(SPECK_CURVE)]] + (255,))
+        if f in (0, 2):
+            for x, y in heart:
+                put(img, x, y, HEART_BEAT + (255,))
+        for y in range(16):
+            for x in range(16):
+                put(out, x, 16 * f + y, get(img, x, y))
+    return out
+
+
 if __name__ == "__main__":
-    write_png(draw(build(sys.argv[1]), COLORS), sys.argv[2])
+    write_png(frames(sys.argv[1]), sys.argv[2])
+    with open(sys.argv[2] + ".mcmeta", "w", newline="\n") as fh:
+        fh.write(MCMETA)
