@@ -363,7 +363,9 @@ def wisp_bucket(bucket):
     for x, y, ch in ((5, 3, "d"), (6, 3, "d"), (7, 3, "t"), (8, 3, "d"), (9, 3, "d"), (10, 3, "d"),
                      (5, 4, "d"), (6, 4, "C"), (7, 4, "d"), (8, 4, "d"), (9, 4, "C"), (10, 4, "d"),
                      # 2026-12-13 Lonzi: the row under the eyes is still the inside of the bucket, not its rim
-                     (5, 5, "d"), (6, 5, "d"), (7, 5, "d"), (8, 5, "d"), (9, 5, "d"), (10, 5, "d")):
+                     (5, 5, "d"), (6, 5, "d"), (7, 5, "d"), (8, 5, "d"), (9, 5, "d"), (10, 5, "d"),
+                     # 2026-12-13 Lonzi: antennae out of the bucket, tips glowing
+                     (5, 2, "t"), (4, 1, "t"), (3, 0, "c"), (10, 2, "t"), (11, 1, "t"), (12, 0, "c")):
         put(out, x, y, (*PALETTE[ch], 255))
     return out
 
@@ -658,6 +660,8 @@ def main():
     write_item_json("sculk_wisp_bucket")
     write_png(sculk_wisp_texture(), os.path.join(tex, "entity/sculk_wisp.png"))
     write_png(sculk_wisp_amethyst_texture(), os.path.join(tex, "entity/sculk_wisp_amethyst.png"))
+    import gen_v17_art  # textures chosen 2026-12-13 (armour, horn, wand, pearl, plans) - imported here, it imports this file
+    gen_v17_art.apply_chosen(tex)
     print("ok")
 
 
