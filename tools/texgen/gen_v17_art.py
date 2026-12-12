@@ -150,6 +150,18 @@ def cloud_boots(variant):
     return img
 
 
+GOLD_BAND = [(4, 8, (252, 222, 92)), (5, 8, (232, 186, 48)), (6, 8, (176, 128, 28)),
+             (10, 8, (252, 222, 92)), (11, 8, (232, 186, 48)), (12, 8, (176, 128, 28))]
+
+
+# Lonzi's pick: blue Cloud Boots with white wings (b) and a gold band around the ankle (the recipe has a gold ingot).
+def cloud_boots_chosen():
+    img = cloud_boots("b")
+    for x, y, col in GOLD_BAND:
+        put(img, x, y, col + (255,))
+    return img
+
+
 BADGE_COLORS = {"Y": (232, 196, 80), "y": (176, 130, 40), "g": (110, 150, 50), "O": (242, 140, 40), "o": (196, 88, 20),
                 "G": (70, 170, 50), "R": (196, 64, 52), "r": (150, 44, 40), "w": (226, 212, 172), "c": GLOW, "d": (107, 58, 38),
                 "B": (176, 80, 60), "b": (140, 60, 46), "m": (210, 200, 186)}
@@ -188,7 +200,7 @@ def warden_horn(variant):
     return img
 
 
-# Writes the textures Lonzi chose on 2026-12-13 into the mod (tex = textures dir). Still pictures of the
+# Writes the textures Lonzi chose on 2026-12-13 (Cloud Boots on 12-14) into the mod (tex = textures dir). Still pictures of the
 # blinking ones are in tools/texgen/still. gen_v12_art.main() calls this at the end, so a full regeneration keeps them.
 def apply_chosen(tex):
     import gen_sculk_shimmer
@@ -203,6 +215,7 @@ def apply_chosen(tex):
     write_png(pearl_touched(read_png(os.path.join(here, "still/pearl.png"))), os.path.join(tex, "item/pearl.png"))
     write_png(mason_plan("farm_b"), os.path.join(tex, "item/mason_plan_farm.png"))
     write_png(mason_plan("build_a"), os.path.join(tex, "item/mason_plan_build.png"))
+    write_png(cloud_boots_chosen(), os.path.join(tex, "item/cloud_boots.png"))
 
 
 if __name__ == "__main__":
