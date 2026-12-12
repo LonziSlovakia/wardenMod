@@ -11,7 +11,7 @@
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
 - `NAPADY.md` = Lonziho nápady na pokračovanie – NEROBENÉ, rozoberáme. Je v oboch vetvách (spoločné zmeny: commit na `main` + `git cherry-pick` sem).
-- Vajíčko Colossa: `tools/texgen/gen_colossus_egg.py <a|b> <out.png>` – čaká na Lonziho výber.
+- Vajíčko Colossa: Lonzi vybral A (2026-12-12), v `src/`. Návrhy luk/kopija/brnenie (blikanie) a Double Claw čakajú na výber – podrobne v `CLAUDE.md` na `main`.
 - Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
   nové návrhy `<názov>_new.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
 Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):
