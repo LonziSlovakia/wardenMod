@@ -58,10 +58,12 @@ public class VisualShowcaseTest implements FabricClientGameTest {
 			world.getServer().runCommand("item replace entity @a hotbar.1 with wardenheart:siphoning_table");
 			world.getServer().runCommand("item replace entity @a hotbar.2 with minecraft:wither_skeleton_skull");
 			world.getServer().runCommand("item replace entity @a hotbar.3 with minecraft:smithing_table");
-			// Colossus egg next to vanilla eggs (same drawing style)
+			// textures redrawn 2026-12 (egg in the vanilla 26.4 egg style, blinking bow and template, Double Claw, wisp bucket)
 			world.getServer().runCommand("item replace entity @a hotbar.4 with wardenheart:sculk_colossus_spawn_egg");
-			world.getServer().runCommand("item replace entity @a hotbar.5 with minecraft:warden_spawn_egg");
-			world.getServer().runCommand("item replace entity @a hotbar.6 with minecraft:zombie_spawn_egg");
+			world.getServer().runCommand("item replace entity @a hotbar.5 with wardenheart:warden_bow");
+			world.getServer().runCommand("item replace entity @a hotbar.6 with wardenheart:warden_upgrade_smithing_template");
+			world.getServer().runCommand("item replace entity @a hotbar.7 with wardenheart:double_claw");
+			world.getServer().runCommand("item replace entity @a hotbar.8 with wardenheart:sculk_wisp_bucket");
 			setHudHidden(context, false);
 			shot(context, world, "5_hotbar_items", "tp @a 1 -60 -3.2 0 25");
 
