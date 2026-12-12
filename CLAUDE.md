@@ -18,10 +18,14 @@
   (`tools/texgen/gen_sculk_shimmer.py`, nehybné originály v `tools/texgen/still/`; luk bez blikajúcej bodky na rukoväti – Lonzimu tam vadila;
   pri šablóne nebliká šípka: 3. argument `14d0b2,20f5d2`), vedro s wispom má wispa aj v riadku pod očami (to je vnútro vedra, nie okraj).
   Overené v hotbare (`VisualShowcaseTest`, screenshot `warden_5_hotbar_items`).
-- Návrhy čakajúce na výber (`grafika/item/_PREHLAD_navrhov.png`, kód `tools/texgen/gen_v17_art.py <out dir>`): warden brnenie ako ikony
-  (netheritový tvar s tieňom + blikanie), Ancient Flint A/B (Lonzimu sa aj starý páči), Builder Wand s hviezdičkou A zlatá / B tyrkysová,
-  Pearl A/B, Cloud Boots A–D (B/C/D krídielka ako v inom móde), Warden Horn A/B (tvar kozieho rohu), plán farm A pšenica / B mrkva,
-  plán build A domček / B tehly. Lonzi: plán mine ok, trees „super“, staré nemeniť. Oblečené brnenie animáciu nepodporuje.
+- 2026-12-13 druhé kolo (Lonzi vybral), kód `tools/texgen/gen_v17_art.py` → `apply_chosen(tex)` (volá ho aj koniec `gen_v12_art.main()`):
+  warden brnenie ako ikony = netheritový tvar s tieňom v warden farbách + blikanie (oblečené brnenie animáciu nepodporuje),
+  Warden Horn B (tvar kozieho rohu, tmavý sculk, kostený náustok), plán farm = mrkva, plán build = domček, Builder Wand s fialovou hviezdičkou,
+  Pearl = stará perla len jemne dotieňovaná (nové gule sa Lonzimu nepáčili), vedro s wispom má tykadlá.
+  Ancient Flint ostáva pôvodný (Lonzi). Cloud Boots: 4 návrhy v `grafika/item/cloud_boots_new_*` – Lonzi ešte nevybral.
+- Builder Wand iskrí ako prskavka, keď je v ruke: server posiela častice ostatným hráčom (`BuilderWandItem.inventoryTick`),
+  držiteľ si ich kreslí sám (`client/WandSparkles`) – v prvej osobe 1,3 bloku pred kamerou pri nakreslenej hviezdičke
+  (pri ruke boli tesne pred kamerou obrovské). Screenshot `warden_5b_hotbar_wand_sparkles` (VisualShowcaseTest).
 - Spoločné zmeny pre 26.2 aj 26.4: commit na `main`, potom `git checkout 26.4 && git cherry-pick <commit>`.
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
