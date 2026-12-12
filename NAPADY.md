@@ -38,7 +38,3 @@ Zapísané 2026-12-12. Nič z toho nerob bez Lonziho „sprav“.
 - Návrhy (Claude): 4 kusy do rohov nášho portálu → portál vedie do skrytej krypty s „prebudeným“ Colossom;
   alebo klik echo shardom na blok položený v Realme ukáže smer k skrytej miestnosti.
 
-## Mapy (Lonzi 2026-12-13)
-- Spájanie máp v kovadline: mapa sa zväčší o úroveň, až po úroveň 4, ako v Bedrock edícii (Lonzimu to v Jave chýba).
-- Treba ujasniť pred robením: v Jave sa dá mapa oddialiť v kartografickom stole s papierom (tiež do úrovne 4).
-  Čo presne chýba – kovadlina namiesto stola, alebo spojenie preskúmaných máp tak, aby sa nestratilo, čo už je na nich nakreslené?
