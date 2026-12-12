@@ -73,14 +73,43 @@ STAR_COLORS = {"a": {"Y": (255, 215, 64), "W": (255, 250, 210), "y": (214, 150, 
 
 
 # Builder's Wand with a star on the tip instead of the purple crystal (a: gold, b: sculk cyan, c: purple), two sparkles.
-def builder_wand(variant):
+def builder_wand(variant, sparkles=True):
     rows = ["." * 16] * 4 + v12.ICONS["builder_wand"][4:]
     img = v12.icon_image(rows)
     pal = STAR_COLORS[variant]
     paint(img, 11, 0, STAR, pal)
-    put(img, 9, 1, pal["W"] + (255,))
-    put(img, 15, 5, pal["W"] + (255,))
+    if sparkles:
+        put(img, 9, 1, pal["W"] + (255,))
+        put(img, 15, 5, pal["W"] + (255,))
     return img
+
+
+WHITE = (255, 255, 255)
+# 8 frames: the star twinkles (centre or tips go white) and sparks fly off it and fade (white -> purple -> dark purple).
+WAND_TWINKLE = {1: [(13, 1), (13, 0)], 2: [(11, 1), (15, 1)], 4: [(13, 1)], 6: [(12, 3), (14, 3)]}
+WAND_SPARKS = [((10, 2), (9, 1), (8, 0), 0), ((14, 4), (15, 5), (15, 6), 3), ((11, 0), (10, 0), (9, 0), 5)]
+
+
+# Builder's Wand as an animated strip (purple star, Lonzi 12-14: "twinkle and let sparks fly off it").
+def builder_wand_frames():
+    pal = STAR_COLORS["c"]
+    frames = []
+    for f in range(8):
+        img = builder_wand("c", sparkles=False)
+        for x, y in WAND_TWINKLE.get(f, []):
+            put(img, x, y, WHITE + (255,))
+        for *path, start in WAND_SPARKS:
+            age = (f - start) % 8
+            if age < 3:
+                x, y = path[age]
+                put(img, x, y, (pal["W"], pal["Y"], pal["y"])[age] + (255,))
+        frames.append(img)
+    out = new_image(16, 16 * len(frames))
+    for i, img in enumerate(frames):
+        for y in range(16):
+            for x in range(16):
+                put(out, x, 16 * i + y, get(img, x, y))
+    return out
 
 
 PEARL_TONES = {"a": [(120, 112, 132), (176, 168, 186), (208, 202, 216), (230, 226, 236), (246, 244, 250), (255, 255, 255)],
@@ -150,8 +179,8 @@ def cloud_boots(variant):
     return img
 
 
-GOLD_BAND = [(4, 8, (252, 222, 92)), (5, 8, (232, 186, 48)), (6, 8, (176, 128, 28)),
-             (10, 8, (252, 222, 92)), (11, 8, (232, 186, 48)), (12, 8, (176, 128, 28))]
+GOLD_BAND = [(4, 5, (252, 222, 92)), (5, 5, (232, 186, 48)), (6, 5, (176, 128, 28)),  # 12-14 Lonzi: higher (was row 8)
+             (10, 5, (252, 222, 92)), (11, 5, (232, 186, 48)), (12, 5, (176, 128, 28))]
 
 
 # Lonzi's pick: blue Cloud Boots with white wings (b) and a gold band around the ankle (the recipe has a gold ingot).
@@ -195,7 +224,7 @@ def warden_horn(variant):
     for x, y, col in band:
         if get(img, x, y)[3]:
             put(img, x, y, col + (255,))
-    for x, col in ((2, (12, 30, 36)), (3, GLOW), (4, GLOW_W), (5, GLOW), (6, (12, 30, 36))):
+    for x, col in ((2, (12, 30, 36)), (3, (3, 6, 8)), (4, (1, 2, 3)), (5, (3, 6, 8)), (6, (12, 30, 36))):  # 12-14 Lonzi: dark inside
         put(img, x, 4, col + (255,))
     return img
 
@@ -211,7 +240,9 @@ def apply_chosen(tex):
         with open(target + ".mcmeta", "w", newline="\n") as fh:
             fh.write(gen_sculk_shimmer.MCMETA)
     write_png(warden_horn("b"), os.path.join(tex, "item/warden_horn.png"))
-    write_png(builder_wand("c"), os.path.join(tex, "item/builder_wand.png"))
+    write_png(builder_wand_frames(), os.path.join(tex, "item/builder_wand.png"))
+    with open(os.path.join(tex, "item/builder_wand.png.mcmeta"), "w", newline="\n") as fh:
+        fh.write(gen_sculk_shimmer.MCMETA)
     write_png(pearl_touched(read_png(os.path.join(here, "still/pearl.png"))), os.path.join(tex, "item/pearl.png"))
     write_png(mason_plan("farm_b"), os.path.join(tex, "item/mason_plan_farm.png"))
     write_png(mason_plan("build_a"), os.path.join(tex, "item/mason_plan_build.png"))
