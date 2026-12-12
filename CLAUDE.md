@@ -14,8 +14,14 @@
 - Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
   návrhy `<názov>_new_a/_b.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
 - Vajíčko Colossa (2026-12-12, Lonzi vybral A – „krásne“): `tools/texgen/gen_colossus_egg.py a <out.png>`, štýl 26.4 vanilla vajíčok. Overené v hotbare (`VisualShowcaseTest`, screenshot `warden_5_hotbar_items`).
-- Návrhy čakajúce na výber (v `grafika/item/*_new*`): blikanie bodiek pre luk, kopiju a brnenie (`tools/texgen/gen_sculk_shimmer.py <still.png> <out.png>` – 6 snímok + .mcmeta ako nástroje),
-  nový Double Claw (`tools/texgen/gen_double_claw.py <a|b> claw.png out.png`, a = dva pazúry nad sebou, b = chrbtom k sebe). Oblečené brnenie (equipment textúra) animáciu nepodporuje.
+- 2026-12-13 v móde (Lonzi vybral): Double Claw B (`tools/texgen/gen_double_claw.py`, volá ho aj `gen_v12_art.py`), luk a šablóna blikajú
+  (`tools/texgen/gen_sculk_shimmer.py`, nehybné originály v `tools/texgen/still/`; luk bez blikajúcej bodky na rukoväti – Lonzimu tam vadila;
+  pri šablóne nebliká šípka: 3. argument `14d0b2,20f5d2`), vedro s wispom má wispa aj v riadku pod očami (to je vnútro vedra, nie okraj).
+  Overené v hotbare (`VisualShowcaseTest`, screenshot `warden_5_hotbar_items`).
+- Návrhy čakajúce na výber (`grafika/item/_PREHLAD_navrhov.png`, kód `tools/texgen/gen_v17_art.py <out dir>`): warden brnenie ako ikony
+  (netheritový tvar s tieňom + blikanie), Ancient Flint A/B (Lonzimu sa aj starý páči), Builder Wand s hviezdičkou A zlatá / B tyrkysová,
+  Pearl A/B, Cloud Boots A–D (B/C/D krídielka ako v inom móde), Warden Horn A/B (tvar kozieho rohu), plán farm A pšenica / B mrkva,
+  plán build A domček / B tehly. Lonzi: plán mine ok, trees „super“, staré nemeniť. Oblečené brnenie animáciu nepodporuje.
 - Spoločné zmeny pre 26.2 aj 26.4: commit na `main`, potom `git checkout 26.4 && git cherry-pick <commit>`.
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
