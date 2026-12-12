@@ -22,7 +22,8 @@
   warden brnenie ako ikony = netheritový tvar s tieňom v warden farbách + blikanie (oblečené brnenie animáciu nepodporuje),
   Warden Horn B (tvar kozieho rohu, tmavý sculk, kostený náustok), plán farm = mrkva, plán build = domček, Builder Wand s fialovou hviezdičkou,
   Pearl = stará perla len jemne dotieňovaná (nové gule sa Lonzimu nepáčili), vedro s wispom má tykadlá.
-  Ancient Flint ostáva pôvodný (Lonzi). Cloud Boots: 4 návrhy v `grafika/item/cloud_boots_new_*` – Lonzi ešte nevybral.
+  Ancient Flint ostáva pôvodný (Lonzi). Cloud Boots (12-14) = modré s bielymi krídielkami (návrh B) + zlatý prúžok okolo členka; oblečené na hráčovi (`entity/equipment/humanoid/cloud.png`) nezmenené.
+  `grafika/item`: `<názov>_new` = čo je v móde (GIF = blikajúce), `_old` iba pri nezmenených veciach; nahradené a zamietnuté sa mažú.
 - Builder Wand iskrí ako prskavka, keď je v ruke: server posiela častice ostatným hráčom (`BuilderWandItem.inventoryTick`),
   držiteľ si ich kreslí sám (`client/WandSparkles`) – v prvej osobe 1,3 bloku pred kamerou pri nakreslenej hviezdičke
   (pri ruke boli tesne pred kamerou obrovské). Screenshot `warden_5b_hotbar_wand_sparkles` (VisualShowcaseTest).
