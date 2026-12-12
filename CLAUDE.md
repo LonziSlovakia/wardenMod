@@ -13,7 +13,9 @@
 - `NAPADY.md` = Lonziho nápady na pokračovanie (esencie, Herobrine/Notch, domčeky v Realme…) – NEROBENÉ, rozoberáme. Je v oboch vetvách.
 - Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
   návrhy `<názov>_new_a/_b.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
-- Vajíčko Colossa: `tools/texgen/gen_colossus_egg.py <a|b> <out.png>` (a = s rebrami, b = bez). Čaká na Lonziho výber, do `src/` ešte nedané.
+- Vajíčko Colossa (2026-12-12, Lonzi vybral A – „krásne“): `tools/texgen/gen_colossus_egg.py a <out.png>`, štýl 26.4 vanilla vajíčok. Overené v hotbare (`VisualShowcaseTest`, screenshot `warden_5_hotbar_items`).
+- Návrhy čakajúce na výber (v `grafika/item/*_new*`): blikanie bodiek pre luk, kopiju a brnenie (`tools/texgen/gen_sculk_shimmer.py <still.png> <out.png>` – 6 snímok + .mcmeta ako nástroje),
+  nový Double Claw (`tools/texgen/gen_double_claw.py <a|b> claw.png out.png`, a = dva pazúry nad sebou, b = chrbtom k sebe). Oblečené brnenie (equipment textúra) animáciu nepodporuje.
 - Spoločné zmeny pre 26.2 aj 26.4: commit na `main`, potom `git checkout 26.4 && git cherry-pick <commit>`.
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
