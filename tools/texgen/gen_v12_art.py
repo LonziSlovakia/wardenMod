@@ -8,6 +8,7 @@ import os
 import random
 import zipfile
 
+import gen_double_claw
 from png import get, new_image, put, read_png, write_png
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
@@ -360,7 +361,9 @@ def wisp_bucket(bucket):
         for x in range(16):
             put(out, x, y, get(bucket, x, y))
     for x, y, ch in ((5, 3, "d"), (6, 3, "d"), (7, 3, "t"), (8, 3, "d"), (9, 3, "d"), (10, 3, "d"),
-                     (5, 4, "d"), (6, 4, "C"), (7, 4, "d"), (8, 4, "d"), (9, 4, "C"), (10, 4, "d")):
+                     (5, 4, "d"), (6, 4, "C"), (7, 4, "d"), (8, 4, "d"), (9, 4, "C"), (10, 4, "d"),
+                     # 2026-12-13 Lonzi: the row under the eyes is still the inside of the bucket, not its rim
+                     (5, 5, "d"), (6, 5, "d"), (7, 5, "d"), (8, 5, "d"), (9, 5, "d"), (10, 5, "d")):
         put(out, x, y, (*PALETTE[ch], 255))
     return out
 
@@ -600,7 +603,7 @@ def main():
     write_png(shrine_orb_texture(), os.path.join(tex, "particle/shrine_orb.png"))
 
     claw = read_png(os.path.join(tex, "item/claw.png"))
-    write_png(double_claw(claw), os.path.join(tex, "item/double_claw.png"))
+    write_png(gen_double_claw.double_claw(claw, "b"), os.path.join(tex, "item/double_claw.png"))  # 2026-12-13: new look, Lonzi chose b
     write_item_json("double_claw")
 
     tuff = read_png(zipfile.ZipFile(MC_JAR).read("assets/minecraft/textures/block/tuff.png"))
