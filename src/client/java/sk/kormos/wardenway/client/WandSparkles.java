@@ -46,7 +46,7 @@ public final class WandSparkles {
 	private static Vec3 screenTip(final LocalPlayer player, final boolean rightHand) {
 		final Vec3 look = player.getLookAngle();
 		final double yaw = Math.toRadians(player.getYRot());
-		final double side = rightHand ? 1.2 : -1.2;
-		return player.getEyePosition().add(look.scale(1.3)).add(-Math.cos(yaw) * side, -0.14, -Math.sin(yaw) * side);
+		final double side = rightHand ? 1.1 : -1.1;
+		return player.getEyePosition().add(look.scale(1.3)).add(-Math.cos(yaw) * side, -0.08, -Math.sin(yaw) * side);
 	}
 }

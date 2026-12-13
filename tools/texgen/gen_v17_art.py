@@ -66,8 +66,7 @@ def ancient_flint(variant):
     return recolor(vanilla("flint"), ramps[variant])
 
 
-# 12-14 Lonzi: bigger star sitting right on the stick (the stick is 2 pixels shorter, its top touches the lower left point)
-STAR = ["...Y...", "..YWY..", "YYYWWYy", ".YYWYy.", "..YYYy.", ".YY.yy."]
+STAR = ["..Y..", "YYWYY", ".YYY.", ".Y.y."]  # 12-14: a bigger star and Lonzi's own drawing were tried - he wants this small one
 STAR_COLORS = {"a": {"Y": (255, 215, 64), "W": (255, 250, 210), "y": (214, 150, 30)},
                "b": {"Y": GLOW, "W": (220, 255, 255), "y": (20, 110, 125)},
                "c": {"Y": (196, 122, 255), "W": (244, 222, 255), "y": (120, 58, 190)}}  # c: purple, Lonzi's pick
@@ -75,10 +74,10 @@ STAR_COLORS = {"a": {"Y": (255, 215, 64), "W": (255, 250, 210), "y": (214, 150, 
 
 # Builder's Wand with a star on the tip instead of the purple crystal (a: gold, b: sculk cyan, c: purple), two sparkles.
 def builder_wand(variant, sparkles=True):
-    rows = ["." * 16] * 6 + v12.ICONS["builder_wand"][6:]
+    rows = ["." * 16] * 4 + v12.ICONS["builder_wand"][4:]
     img = v12.icon_image(rows)
     pal = STAR_COLORS[variant]
-    paint(img, 9, 0, STAR, pal)
+    paint(img, 11, 0, STAR, pal)
     if sparkles:
         put(img, 9, 1, pal["W"] + (255,))
         put(img, 15, 5, pal["W"] + (255,))
@@ -89,48 +88,11 @@ WHITE = (255, 255, 255)
 # 8 frames: the star twinkles (centre or tips go white) and sparks fly off it and fade (white -> purple -> dark purple).
 # 12-14 Lonzi: a 32-frame version was worse - back to 8, only without the frame where both bottom points went white.
 WAND_FRAMES = 8
-WAND_TWINKLE = {1: [(12, 2), (12, 0)], 2: [(9, 2), (15, 2)], 4: [(12, 2)]}
-WAND_SPARKS = [((8, 1), (7, 0), (6, 0), 0), ((15, 4), (15, 5), (15, 6), 3), ((10, 0), (9, 0), (8, 0), 5)]
-
-
-# 12-14 Lonzi drew the wanted look (16x16): the stick goes up into the star, the star has a light centre,
-# light purple body, dark purple shade on the right and bottom, one sparkle left of it. a = his drawing,
-# b = the stick hidden behind the star + sparkle top right, c = a cyan (sculk) centre, d = sharper points.
-# Star rows are drawn from x 8, y 0; rows 6-15 are the old stick.
-WAND_STARS = {
-    "a": ["....Y...", "W..YWY..", ".YYYWWYy", "..YYWYy.", "..oYYYy.", ".oYYoyy."],
-    "b": ["....Y..W", "...YWY..", ".YYYWWYy", "..YYWYy.", "..oYYYy.", ".oYYYyy."],
-    "c": ["....Y...", "W..YCY..", ".YYYCCYy", "..YYCYy.", "..oYYYy.", ".oYYoyy."],
-    "d": ["....Y..W", "...YWY..", "YYYWWYYy", ".YYWWYy.", "..oYYYy.", ".oYy.yy."],
-}
-WAND2_COLORS = {"Y": (196, 122, 255), "W": (244, 222, 255), "y": (120, 58, 190), "o": (107, 58, 38), "C": GLOW}
-WAND2_TWINKLE = {1: [(12, 2), (12, 0)], 2: [(9, 2), (14, 2)], 4: [(12, 2)]}
-WAND2_SPARKS = [((7, 2), (6, 1), (5, 0), 0), ((15, 4), (15, 5), (15, 6), 3), ((10, 0), (9, 0), (8, 0), 5)]
-
-
-# One still Builder's Wand in the style of Lonzi's drawing.
-def builder_wand2(variant):
-    img = v12.icon_image(["." * 16] * 6 + v12.ICONS["builder_wand"][6:])
-    return paint(img, 8, 0, WAND_STARS[variant], WAND2_COLORS)
-
-
-# Animated strip of it (8 frames): twinkling centre and tips, sparks flying off and fading.
-def builder_wand2_frames(variant):
-    pal = STAR_COLORS["c"]
-    out = new_image(16, 16 * WAND_FRAMES)
-    for f in range(WAND_FRAMES):
-        img = builder_wand2(variant)
-        for x, y in WAND2_TWINKLE.get(f, []):
-            if get(img, x, y)[3]:
-                put(img, x, y, WHITE + (255,))
-        for *path, start in WAND2_SPARKS:
-            age = (f - start) % WAND_FRAMES
-            if age < 3 and not get(img, *path[age])[3]:
-                put(img, *path[age], (pal["W"], pal["Y"], pal["y"])[age] + (255,))
-        for y in range(16):
-            for x in range(16):
-                put(out, x, 16 * f + y, get(img, x, y))
-    return out
+# 12-14 Lonzi: more sparks flying off it - 7 paths, 2-3 sparks in the air in every frame
+WAND_TWINKLE = {1: [(13, 1), (13, 0)], 2: [(11, 1), (15, 1)], 4: [(13, 1)]}
+WAND_SPARKS = [((10, 2), (9, 1), (8, 0), 0), ((10, 1), (8, 2), (7, 2), 1), ((13, 4), (13, 5), (14, 6), 2),
+               ((14, 4), (15, 5), (15, 6), 3), ((10, 3), (9, 3), (8, 4), 4), ((11, 0), (10, 0), (9, 0), 5),
+               ((15, 3), (15, 4), (15, 5), 6)]
 
 
 # Builder's Wand as an animated strip (purple star, Lonzi 12-14: "twinkle and let sparks fly off it").
