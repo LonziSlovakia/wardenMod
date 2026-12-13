@@ -93,6 +93,46 @@ WAND_TWINKLE = {1: [(12, 2), (12, 0)], 2: [(9, 2), (15, 2)], 4: [(12, 2)]}
 WAND_SPARKS = [((8, 1), (7, 0), (6, 0), 0), ((15, 4), (15, 5), (15, 6), 3), ((10, 0), (9, 0), (8, 0), 5)]
 
 
+# 12-14 Lonzi drew the wanted look (16x16): the stick goes up into the star, the star has a light centre,
+# light purple body, dark purple shade on the right and bottom, one sparkle left of it. a = his drawing,
+# b = the stick hidden behind the star + sparkle top right, c = a cyan (sculk) centre, d = sharper points.
+# Star rows are drawn from x 8, y 0; rows 6-15 are the old stick.
+WAND_STARS = {
+    "a": ["....Y...", "W..YWY..", ".YYYWWYy", "..YYWYy.", "..oYYYy.", ".oYYoyy."],
+    "b": ["....Y..W", "...YWY..", ".YYYWWYy", "..YYWYy.", "..oYYYy.", ".oYYYyy."],
+    "c": ["....Y...", "W..YCY..", ".YYYCCYy", "..YYCYy.", "..oYYYy.", ".oYYoyy."],
+    "d": ["....Y..W", "...YWY..", "YYYWWYYy", ".YYWWYy.", "..oYYYy.", ".oYy.yy."],
+}
+WAND2_COLORS = {"Y": (196, 122, 255), "W": (244, 222, 255), "y": (120, 58, 190), "o": (107, 58, 38), "C": GLOW}
+WAND2_TWINKLE = {1: [(12, 2), (12, 0)], 2: [(9, 2), (14, 2)], 4: [(12, 2)]}
+WAND2_SPARKS = [((7, 2), (6, 1), (5, 0), 0), ((15, 4), (15, 5), (15, 6), 3), ((10, 0), (9, 0), (8, 0), 5)]
+
+
+# One still Builder's Wand in the style of Lonzi's drawing.
+def builder_wand2(variant):
+    img = v12.icon_image(["." * 16] * 6 + v12.ICONS["builder_wand"][6:])
+    return paint(img, 8, 0, WAND_STARS[variant], WAND2_COLORS)
+
+
+# Animated strip of it (8 frames): twinkling centre and tips, sparks flying off and fading.
+def builder_wand2_frames(variant):
+    pal = STAR_COLORS["c"]
+    out = new_image(16, 16 * WAND_FRAMES)
+    for f in range(WAND_FRAMES):
+        img = builder_wand2(variant)
+        for x, y in WAND2_TWINKLE.get(f, []):
+            if get(img, x, y)[3]:
+                put(img, x, y, WHITE + (255,))
+        for *path, start in WAND2_SPARKS:
+            age = (f - start) % WAND_FRAMES
+            if age < 3 and not get(img, *path[age])[3]:
+                put(img, *path[age], (pal["W"], pal["Y"], pal["y"])[age] + (255,))
+        for y in range(16):
+            for x in range(16):
+                put(out, x, 16 * f + y, get(img, x, y))
+    return out
+
+
 # Builder's Wand as an animated strip (purple star, Lonzi 12-14: "twinkle and let sparks fly off it").
 def builder_wand_frames():
     pal = STAR_COLORS["c"]
