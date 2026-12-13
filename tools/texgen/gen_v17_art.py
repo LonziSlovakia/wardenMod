@@ -262,7 +262,9 @@ def apply_chosen(tex):
         with open(target + ".mcmeta", "w", newline="\n") as fh:
             fh.write(gen_sculk_shimmer.MCMETA)
     write_png(warden_horn("b"), os.path.join(tex, "item/warden_horn.png"))
-    write_png(builder_wand_frames(), os.path.join(tex, "item/builder_wand.png"))
+    # 12-14 Lonzi drew his own 8-frame wand (still/builder_wand_lonzi.gif, 32x32 with 2x2 pixels, grey background);
+    # still/builder_wand_lonzi.png is it at 16x16 with a transparent background - used as it is
+    write_png(read_png(os.path.join(here, "still/builder_wand_lonzi.png")), os.path.join(tex, "item/builder_wand.png"))
     with open(os.path.join(tex, "item/builder_wand.png.mcmeta"), "w", newline="\n") as fh:
         fh.write(gen_sculk_shimmer.MCMETA)
     write_png(pearl_touched(read_png(os.path.join(here, "still/pearl.png"))), os.path.join(tex, "item/pearl.png"))
