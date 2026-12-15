@@ -136,6 +136,14 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> CANNOT_DIG =
 			net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, WardenHeart.id("colossus_cannot_dig"));
 	private int lastAction = IDLE;
+	private static final double WANDER_RADIUS = 12.0;
+	private static final double WANDER_SPEED = 0.45;
+	private static final int WANDER_PAUSE_MIN = 120;
+	private static final int WANDER_GIVE_UP = 200;
+	private net.minecraft.core.@Nullable BlockPos home;
+	private @Nullable Vec3 wanderTarget;
+	private int wanderPause = 60;
+	private int wanderLeft;
 	private int shrieks; // how many of SHRIEK_AT_HEALTH it has done
 	private int roars;
 	private int boomShowTicks;
@@ -270,6 +278,40 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			} else {
 				walkTo(target);
 			}
+		} else if (target == null && getAction() == IDLE) {
+			wander();
+		}
+	}
+
+	// Lonzi 12-15: with nobody to fight it strolls around (it used to stand like a statue), but only within WANDER_RADIUS of
+	// where it appeared - in the Realm that is next to the portal. Straight lines like walkTo (its pathfinding spins), a stroll
+	// that gets stuck is given up after WANDER_GIVE_UP ticks.
+	private void wander() {
+		if (this.home == null) {
+			this.home = this.blockPosition();
+		}
+		if (this.wanderTarget != null) {
+			if (this.position().distanceToSqr(this.wanderTarget.x, this.getY(), this.wanderTarget.z) < 4.0 || --this.wanderLeft <= 0) {
+				this.wanderTarget = null;
+				this.wanderPause = WANDER_PAUSE_MIN + this.random.nextInt(WANDER_PAUSE_MIN);
+			} else {
+				this.getMoveControl().setWantedPosition(this.wanderTarget.x, this.wanderTarget.y, this.wanderTarget.z, WANDER_SPEED);
+			}
+			return;
+		}
+		if (--this.wanderPause > 0) {
+			return;
+		}
+		double angle = this.random.nextDouble() * Math.PI * 2.0;
+		double distance = 4.0 + this.random.nextDouble() * (WANDER_RADIUS - 4.0);
+		int x = (int) Math.floor(this.home.getX() + 0.5 + Math.cos(angle) * distance);
+		int z = (int) Math.floor(this.home.getZ() + 0.5 + Math.sin(angle) * distance);
+		int y = this.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+		if (Math.abs(y - this.home.getY()) <= 3) {   // no cliffs, no pits
+			this.wanderTarget = new Vec3(x + 0.5, y, z + 0.5);
+			this.wanderLeft = WANDER_GIVE_UP;
+		} else {
+			this.wanderPause = 20;
 		}
 	}
 
@@ -606,12 +648,16 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	protected void addAdditionalSaveData(final net.minecraft.world.level.storage.ValueOutput output) {
 		super.addAdditionalSaveData(output);
 		output.putInt("Shrieks", this.shrieks);
+		if (this.home != null) {
+			output.putIntArray("Home", new int[] { this.home.getX(), this.home.getY(), this.home.getZ() });
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(final net.minecraft.world.level.storage.ValueInput input) {
 		super.readAdditionalSaveData(input);
 		this.shrieks = input.getIntOr("Shrieks", input.getBooleanOr("Shrieked", false) ? SHRIEK_AT_HEALTH.length : 0);
+		input.getIntArray("Home").filter(home -> home.length == 3).ifPresent(home -> this.home = new net.minecraft.core.BlockPos(home[0], home[1], home[2]));
 	}
 
 	// A second of standing still, head reeling, after the charge.

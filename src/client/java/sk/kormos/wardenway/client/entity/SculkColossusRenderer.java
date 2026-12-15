@@ -23,8 +23,9 @@ public class SculkColossusRenderer extends MobRenderer<SculkColossus, SculkColos
 	private static final RenderType GLOW_CORE = RenderTypes.eyes(WardenHeart.id("textures/entity/sculk_colossus_glow_core.png"));
 	private static final int SPECK_GROUPS = 8;
 	private static final RenderType[] SPECKS = new RenderType[SPECK_GROUPS];
-	// the colours a speck goes through, slowly and smoothly - sculk cyan, deep teal, bright aqua ... (Warden gear's palette)
-	private static final int[] PALETTE = { 0x29DFEB, 0x14B4C8, 0x0A788C, 0x3CF0FA, 0x78FAFF, 0x1EA0B4, 0x0F6478, 0x50E6F0 };
+	// the colours a speck goes through, slowly and smoothly - bright and nearly dark in turn (Lonzi 12-15: the specks went only from
+	// brightness ~6 to 12 of 15, now from ~2: the dark ones almost melt into the body's own 2-4)
+	private static final int[] PALETTE = { 0x29DFEB, 0x082A30, 0x14B4C8, 0x041C22, 0x78FAFF, 0x0A3A44, 0x50E6F0, 0x05242B };
 	private static final float TICKS_PER_COLOUR = 15.0F; // v1.5.5 Lonzi: twice as fast - a whole round of 8 colours = 6 s
 
 	static {
