@@ -12,6 +12,9 @@
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
 - `NAPADY.md` = Lonziho nápady na pokračovanie – NEROBENÉ, rozoberáme. Je v oboch vetvách (spoločné zmeny: commit na `main` + `git cherry-pick` sem).
 - Prekreslené textúry 2026-12 (vajíčko, luk, brnenie, roh, Builder Wand s iskrami…) sú prenesené aj sem cez cherry-pick – podrobne v `CLAUDE.md` na `main`. Overené na 26.4 (`VisualShowcaseTest`).
+- 12-15 prenesené aj sem: podzemné domčeky v Realme (`gen_dwellings.py`, test `-Ptests=dwellings` → svet `run/saves/WardenHeart - domceky`),
+  modré Cloud Boots na nohách s mávajúcimi krídielkami (`CloudWingsLayer`) – podrobne v `CLAUDE.md` na `main`, sekcia 12-15.
+  Commity bez „Co-Authored-By: Claude“ (Lonzi 12-15).
 - Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
   nové návrhy `<názov>_new.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
 Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):

@@ -17,7 +17,7 @@ Zapísané 2026-12-12. Nič z toho nerob bez Lonziho „sprav“.
 
 ## Sculk Realm
 - Echo Pearl aj v Realme, aby sa hráči nezasekli: 2 % v truhliciach veží. Echo shardy padajú z bossa.
-- Podzemné domčeky (náhodná štruktúra, „pocit osady“): vchod do zeme, miestnosť 5×5, výška 2, crafting table, truhla so zhnitým mäsom,
+- HOTOVÉ 12-15 (CLAUDE.md, sekcia 12-15; v domčekoch je aj 2 % Echo Pearl): Podzemné domčeky (náhodná štruktúra, „pocit osady“): vchod do zeme, miestnosť 5×5, výška 2, crafting table, truhla so zhnitým mäsom,
   jedovatým zemiakom, pavučinami a občas náhodnými surovinami, niekedy posteľ, 1–3 náhodné pracovné bloky villagerov, 10 % obraz.
   Vchody: 30 % padacie dvierka + rebrík, 30 % schody, 30 % iný vchod, cez ktorý mobi neprejdú, 10 % piestové dvere.
 - Obrnení mobi, ktorí sa spawnujú až ďalej než ~300 blokov od miesta, kde sa spawnol warden.

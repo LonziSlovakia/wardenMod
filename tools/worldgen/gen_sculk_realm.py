@@ -320,10 +320,27 @@ def biome(with_features):
 
 # --- tower structure -----------------------------------------------------------------------------
 
+# Wrappers for NBT types a plain python value can't tell apart (container Slot is a byte, entity Pos doubles, block_pos an int array).
+class Byte(int):
+    pass
+
+
+class Double(float):
+    pass
+
+
+class IntArray(list):
+    pass
+
+
 # Minimal NBT writer: python values -> tagged binary. Ints are TAG_Int, lists of dicts TAG_List of compounds.
 def nbt_payload(value):
-    if isinstance(value, bool):
+    if isinstance(value, (bool, Byte)):
         return 1, struct.pack(">b", int(value))
+    if isinstance(value, (Double, float)):
+        return 6, struct.pack(">d", value)
+    if isinstance(value, IntArray):
+        return 11, struct.pack(">i", len(value)) + b"".join(struct.pack(">i", v) for v in value)
     if isinstance(value, int):
         return 3, struct.pack(">i", value)
     if isinstance(value, str):
@@ -784,6 +801,8 @@ def main():
     max_levels = vanilla_enchant_max_levels(MC_JAR)
     caps = raised_caps(CAPS_JAVA)
     write_json("loot_table/chests/sculk_tower.json", tower_loot(max_levels, caps))
+    import gen_dwellings  # 12-15: underground dwellings (own file, it uses the helpers above)
+    gen_dwellings.write_all()
     print(f"ok: {len(max_levels) - len(ENCHANT_SKIP)} enchanted books in tower loot, raised caps: {caps}")
 
 
