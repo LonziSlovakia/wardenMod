@@ -69,6 +69,13 @@
   Sculk Hound = kostené rebrá na bokoch so svetlom medzi nimi, svietiaca žila po chrbte, konce uší a chvosta; Frost Hound = cencúle od chrbta,
   modrosivé brucho a labky, ľadové konce uší a chvosta. Pozor: telo a hriva vlka sú v modeli otočené – chrbát je bočná hrana plochy boku (`spine_x`).
   Fotky `-Ptests=hounds` (`HoundShowcaseTest`), porovnanie `grafika/entity/hounds_porovnanie_zboku.png` (pôvodné / A / B), Lonzi ešte nepotvrdil.
+- 12-15 druhé kolo: Colossus – škvrny blikajú od takmer tmavej (paleta v `SculkColossusRenderer.PALETTE` strieda svetlé a tmavé,
+  Lonzi: rozsah jasu 2–12 namiesto 6–12); bez cieľa sa prechádza do 12 blokov od miesta, kde sa objavil (`home` v NBT „Home“,
+  `wander()`, test `colossusStroll`). Shrine: iba hviezdičky (Lonzimu sa guľky nepáčili), väčšie, stúpajú a zmenšujú sa ako plamienky.
+  Frost Hound = variant `c` (A + pásik na boku z B). Deep Ice tyrkysový a Frozen Cache ako zamrznutý ľad (námraza pri okraji,
+  bublinky, v strede priehľadnejší, pri topení praskliny rastú ako pri kopaní) – `tools/texgen/gen_frozen_ice.py`, náhľad
+  `grafika/block/`. Ľad a Colossus paleta zatiaľ overené iba náhľadom (hra nešla spustiť – pád AMD OpenGL drivera `atio6axx.dll` pri štarte).
+- Mason kope všetko (aj hlinu) krompáčom z truhlice a rovnako rýchlo: 2 bloky na švih, pauza `MINE_DELAY_TICKS`, tvrdosť bloku nerozhoduje.
 - Lonzi 12-15: udržiavať 26.2 aj 26.4 – všetko, čo ide, aj do 26.2 (veci s 26.4 blokmi iba v 26.4).
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
