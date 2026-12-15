@@ -28,7 +28,9 @@ public abstract class CreativeInventoryMixin {
 	@Shadow
 	private static CreativeModeTab selectedTab;
 
-	@Inject(method = "showTab", at = @At("TAIL"))  // 26.4: the slots are laid out in showTab (selectTab only picks the tab in the bar)
+	// 26.4: the slots are laid out in showTab (selectTab only picks the tab in the bar), and updateSlotWidgets() then copies the positions
+	// into the widgets that draw and click them - so move the slots just before it (at TAIL the icons stayed over the hotbar, Lonzi 12-15)
+	@Inject(method = "showTab", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen;updateSlotWidgets()V"))
 	private void wardenheart$placeAccessories(final CreativeModeTab tab, final CallbackInfo ci) {
 		// in creative every slot is wrapped and getContainerSlot() gives the menu index (46, 47) - so go by their order: totem, bracelet
 		int next = 0;
