@@ -39,6 +39,8 @@ ENCHANT_SKIP = {"minecraft:binding_curse", "minecraft:vanishing_curse"}
 
 # Writes a JSON file under data/wardenheart/<rel>.
 def write_json(rel, obj):
+    if rel.startswith("loot_table/") and mc_version() >= (26, 4):
+        obj = loot_26_4(obj)
     path = os.path.join(DATA, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", newline="\n") as f:
@@ -51,6 +53,31 @@ def mc_version():
     with open(os.path.join(ROOT, "gradle.properties")) as f:
         line = next(l for l in f if l.startswith("minecraft_version="))
     return tuple(int(n) for n in line.split("=")[1].strip().split("-")[0].split(".")[:2])
+
+
+# Loot syntax of 26.4 (12-15; 26.4 silently IGNORES the old keys, e.g. a random_chance pool then always rolls):
+# "conditions": [...] -> "condition" (one, or all_of), {"condition": x} -> {"type": x}, "functions": [{"function": x}] -> "modifier": [{"type": x}].
+def loot_26_4(node):
+    if isinstance(node, list):
+        return [loot_26_4(v) for v in node]
+    if not isinstance(node, dict):
+        return node
+    out = {}
+    for key, value in node.items():
+        if key == "conditions" and isinstance(value, list):
+            terms = [loot_26_4(retype(c, "condition")) for c in value]
+            out["condition"] = terms[0] if len(terms) == 1 else {"type": "minecraft:all_of", "terms": terms}
+        elif key == "functions" and isinstance(value, list):
+            out["modifier"] = [loot_26_4(retype(f, "function")) for f in value]
+        else:
+            out[key] = loot_26_4(value)
+    return out
+
+
+# {"<kind_key>": x, ...} -> {"type": x, ...}
+def retype(node, kind_key):
+    node = dict(node)
+    return {"type": node.pop(kind_key), **node}
 
 
 # A processor rule's output block: 26.4 wants just the id ("minecraft:air"), 26.2 a state {"Name": ...}.
