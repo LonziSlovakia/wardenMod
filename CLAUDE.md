@@ -13,7 +13,8 @@
 - `NAPADY.md` = Lonziho nápady na pokračovanie – NEROBENÉ, rozoberáme. Je v oboch vetvách (spoločné zmeny: commit na `main` + `git cherry-pick` sem).
 - Prekreslené textúry 2026-12 (vajíčko, luk, brnenie, roh, Builder Wand s iskrami…) sú prenesené aj sem cez cherry-pick – podrobne v `CLAUDE.md` na `main`. Overené na 26.4 (`VisualShowcaseTest`).
 - 12-15 prenesené aj sem: podzemné domčeky v Realme (`gen_dwellings.py`, test `-Ptests=dwellings` → svet `run/saves/WardenHeart - domceky`),
-  modré Cloud Boots na nohách s mávajúcimi krídielkami (`CloudWingsLayer`) – podrobne v `CLAUDE.md` na `main`, sekcia 12-15.
+  modré Cloud Boots na nohách s mávajúcimi krídielkami (`CloudWingsLayer`), shrine 30 min + nové častice, nové skiny psov
+  (`gen_hounds.py`) – podrobne v `CLAUDE.md` na `main`, sekcia 12-15.
   Commity bez „Co-Authored-By: Claude“ (Lonzi 12-15).
 - 12-15 neskôr (iba tu, v 26.4): creative inventár – totem/náramok sa presúvajú PRED `updateSlotWidgets()` v `showTab` (na TAIL ostali ikony
   nad hotbarom a klikalo sa tam). Mapa k ancient city = vanilla `buried_ancient_city_map` (26.4 ju má z truhlíc opustených táborov),
