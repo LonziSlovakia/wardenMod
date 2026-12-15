@@ -202,21 +202,23 @@ public class VisualShowcaseTest implements FabricClientGameTest {
 	// Moves the player (camera) with a tp command, lets chunks/entities settle, saves a screenshot.
 	// 12-15 Lonzi's bug: in the creative inventory tab (26.4) the totem/bracelet slots sat over the hotbar. They must be right of the armor.
 	private static void creativeInventory(final ClientGameTestContext context) {
-		context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,
-				mc.player.connection.enabledFeatures(), true)));
+		// the screen is kept from the supplier: 26.2 has mc.screen, 26.4 mc.gui.screen() - this works on both branches
+		net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen[] screen = { null };
+		context.setScreen(() -> screen[0] = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(
+				net.minecraft.client.Minecraft.getInstance().player, net.minecraft.client.Minecraft.getInstance().player.connection.enabledFeatures(), true));
 		context.waitTicks(5);
 		String where = context.computeOnClient(mc -> {
 			try {
 				var select = net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.class
 						.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
 				select.setAccessible(true);
-				select.invoke(mc.screen, net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB
+				select.invoke(screen[0], net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB
 						.getValueOrThrow(net.minecraft.world.item.CreativeModeTabs.INVENTORY));
 			} catch (ReflectiveOperationException e) {
 				throw new RuntimeException(e);
 			}
 			StringBuilder out = new StringBuilder();
-			for (var slot : ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen).getMenu().slots) {
+			for (var slot : screen[0].getMenu().slots) {
 				if (slot.container instanceof sk.kormos.wardenway.accessory.AccessoryContainer) {
 					out.append(slot.x).append(',').append(slot.y).append(' ');
 				}
@@ -225,7 +227,7 @@ public class VisualShowcaseTest implements FabricClientGameTest {
 		});
 		context.waitTicks(5);
 		context.takeScreenshot("warden_4e_creative_inventory");
-		context.runOnClient(mc -> mc.setScreen(null));
+		context.setScreen(() -> null);
 		System.out.println("[wardenheart-test] creative accessory slots at " + where);
 		if (!where.startsWith("142,11 142,29")) {
 			throw new AssertionError("creative inventory: accessory slots right of the armor (" + where + ")");
