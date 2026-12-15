@@ -46,6 +46,18 @@ def write_json(rel, obj):
         f.write("\n")
 
 
+# Minecraft version of this branch (gradle.properties), e.g. (26, 4).
+def mc_version():
+    with open(os.path.join(ROOT, "gradle.properties")) as f:
+        line = next(l for l in f if l.startswith("minecraft_version="))
+    return tuple(int(n) for n in line.split("=")[1].strip().split("-")[0].split(".")[:2])
+
+
+# A processor rule's output block: 26.4 wants just the id ("minecraft:air"), 26.2 a state {"Name": ...}.
+def output_state(name):
+    return "minecraft:" + name if mc_version() >= (26, 4) else {"Name": "minecraft:" + name}
+
+
 # Shorthand for a block state {"Name": ..., "Properties": ...}.
 def state(name, **props):
     s = {"Name": "minecraft:" + name}
@@ -617,7 +629,7 @@ def remains_processors():
     return {"processors": [{"processor_type": "minecraft:rule", "rules": [{
         "input_predicate": {"predicate_type": "minecraft:random_block_match", "block": "minecraft:chest", "probability": 1.0 - REMAINS_CHEST_CHANCE},
         "location_predicate": {"predicate_type": "minecraft:always_true"},
-        "output_state": {"Name": "minecraft:air"}}]}]}
+        "output_state": output_state("air")}]}]}
 
 
 def remains_structure_set():
