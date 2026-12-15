@@ -72,6 +72,7 @@ public class WardenHeart implements ModInitializer {
 		EchoShears.register();
 		ClawReach.register();
 		SherdShrines.register();
+		sk.kormos.wardenway.item.AncientCityMap.register();
 		WardenStun.register();
 		RositeInfusion.register();
 		WispOreGlow.register();
