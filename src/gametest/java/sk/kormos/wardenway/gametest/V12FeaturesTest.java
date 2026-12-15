@@ -200,6 +200,15 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.waitTicks(90);
 		boolean corner = world.getServer().computeOnServer(server -> player(server).hasEffect(MobEffects.HASTE));
 		check(corner, "a shrine reaches into the corners of its square");
+		// Lonzi 12-15: the effect lasts 30 minutes, so it stays after walking away from the shrine.
+		cmd(world, "tp @a 2.5 -60 70.5 0 0");
+		context.waitTicks(90);
+		int left = world.getServer().computeOnServer(server -> {
+			var haste = player(server).getEffect(MobEffects.HASTE);
+			return haste == null ? 0 : haste.getDuration();
+		});
+		check(left > 25 * 60 * 20, "shrine effect stays after walking away (" + left / 20 + " s left)");
+		cmd(world, "effect clear @a minecraft:haste");
 		cmd(world, "setblock 2 " + Y + " 2 air");
 
 		// One pot per color, all at the top tier, for the particle screenshots.

@@ -44,11 +44,11 @@ public class SherdShrines {
 	private static final int CHUNK_RADIUS = 2; // covers WIDE_RADIUS from anywhere inside the player's chunk
 	private static final int PARTICLE_TICKS = 10;
 	private static final int EFFECT_TICKS = 80;
-	// Longer than EFFECT_TICKS and above 200, otherwise Night Vision flickers (vanilla warning flash).
-	private static final int EFFECT_DURATION = 260;
+	// Lonzi 12-15: 30 minutes, refreshed while near the shrine - so it stays for 30 more minutes after the player walks away.
+	private static final int EFFECT_DURATION = 30 * 60 * 20;
 
-	private static final int ORBS_BASE = 4;
-	private static final int ORBS_PER_TIER = 2;
+	private static final int ORBS_BASE = 6;
+	private static final int ORBS_PER_TIER = 3;
 	private static final double ORB_RING_MIN = 0.45;
 	private static final double ORB_RING_MAX = 1.5;
 	private static final int RING_DOT_DIVISOR = 1;
@@ -251,20 +251,18 @@ public class SherdShrines {
 		return Optional.empty();
 	}
 
-	// Orbs start in a ring around the pot and on top of it and drift upward; better tiers = more orbs.
+	// Lonzi 12-15 (the old ones looked "like 1.7.10"): orbs and sparkles circle the pot and spiral up into a narrowing column above it.
+	// Sent at the pot's axis; with count 0 the "offsets" reach the particle as-is: x = start angle, y = rise speed, z = start radius
+	// (ShrineOrbParticle turns them into the orbit). Better tiers = more of them.
 	private static void spawnOrbs(final ServerLevel level, final BlockPos pot, final ShrineEffect effect, final ShrineTier tier) {
 		RandomSource random = level.getRandom();
 		ColorParticleOption orb = ColorParticleOption.create(ModParticles.SHRINE_ORB, effect.color());
 		int count = ORBS_BASE + ORBS_PER_TIER * tier.ordinal();
 		for (int i = 0; i < count; i++) {
-			boolean onTop = i % 3 == 0;
 			double angle = random.nextDouble() * Math.PI * 2.0;
-			double distance = onTop ? random.nextDouble() * 0.3 : ORB_RING_MIN + random.nextDouble() * (ORB_RING_MAX - ORB_RING_MIN);
-			double x = pot.getX() + 0.5 + Math.cos(angle) * distance;
-			double y = pot.getY() + (onTop ? 1.1 : random.nextDouble() * 0.8);
-			double z = pot.getZ() + 0.5 + Math.sin(angle) * distance;
-			// Count 0 = the three "offsets" are this particle's exact velocity, not a random spread.
-			level.sendParticles(orb, x, y, z, 0, 0.0, 0.03 + random.nextDouble() * 0.025, 0.0, 1.0);
+			double radius = ORB_RING_MIN + random.nextDouble() * (ORB_RING_MAX - ORB_RING_MIN);
+			double y = pot.getY() + random.nextDouble() * 0.9;
+			level.sendParticles(orb, pot.getX() + 0.5, y, pot.getZ() + 0.5, 0, angle, 0.025 + random.nextDouble() * 0.025, radius, 1.0);
 		}
 	}
 }
