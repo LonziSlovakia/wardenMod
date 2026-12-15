@@ -15,6 +15,15 @@
 - 12-15 prenesené aj sem: podzemné domčeky v Realme (`gen_dwellings.py`, test `-Ptests=dwellings` → svet `run/saves/WardenHeart - domceky`),
   modré Cloud Boots na nohách s mávajúcimi krídielkami (`CloudWingsLayer`) – podrobne v `CLAUDE.md` na `main`, sekcia 12-15.
   Commity bez „Co-Authored-By: Claude“ (Lonzi 12-15).
+- 12-15 neskôr (iba tu, v 26.4): creative inventár – totem/náramok sa presúvajú PRED `updateSlotWidgets()` v `showTab` (na TAIL ostali ikony
+  nad hotbarom a klikalo sa tam). Mapa k ancient city = vanilla `buried_ancient_city_map` (26.4 ju má z truhlíc opustených táborov),
+  náš obchod kartografa (úroveň 4) a 5 % / 10 % z vaultov cez prepísané `data/minecraft/loot_table/chests/trial_chambers/reward(_ominous).json`
+  (kópia vanilla 26.4 + bazén). Na `main` (26.2) je vlastná mapa (`AncientCityMap`, vlastná značka) – sem sa nepreberá.
+- **Pozor, loot syntax 26.4**: staré kľúče `conditions`/`functions`/`function` 26.4 TICHO ignoruje (nie chyba!) – napr. bazén s random_chance
+  potom padá vždy. Všetky naše loot JSON sú prevedené (12-15 aj `data/minecraft/...`: warden, ancient city, trial chambers – predtým nefungovali),
+  generátory píšu 26.4 syntax samy (`gen_sculk_realm.loot_26_4` podľa `gradle.properties`). Nový loot JSON píš rovno v 26.4 syntaxi.
+  V prepise `chests/ancient_city.json` je aj vanilla `chiseled_soulshale` (váha 3, chýbal).
+- Test Frozen Cache v rieke (sekcia `v156`) občas náhodne padne (`bed=0`); 2× po sebe prešiel – nie je to chyba zmien.
 - Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
   nové návrhy `<názov>_new.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
 Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):
