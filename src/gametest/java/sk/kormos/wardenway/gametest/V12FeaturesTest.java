@@ -2722,8 +2722,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 					var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
 							.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
 							.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
-					result[t] += table.getRandomItems(params).stream().anyMatch(stack -> stack.getHoverName().getContents()
-							instanceof net.minecraft.network.chat.contents.TranslatableContents tr && tr.getKey().equals("filled_map.wardenheart.ancient_city")) ? 1 : 0;
+					// 26.2: our "Ancient City Map", 26.4: vanilla's "Buried Ancient City Map"
+					result[t] += table.getRandomItems(params).stream().anyMatch(stack -> stack.getHoverName().getString().contains("Ancient City Map")) ? 1 : 0;
 				}
 			}
 			return result;
