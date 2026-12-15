@@ -211,7 +211,8 @@ def trench(put, wall, entrance):
     put(3, 0, -1, wall())
     put(3, 1, -1, state("air"))
     put(3, 2, -1, state("air"))
-    put(3, CEIL, -1, wall())
+    # No ceiling over the landing: stepping onto the first stair the head goes up to y 3.3, a block at y 3 here stopped the player (Lonzi 12-15).
+    put(3, CEIL, -1, state("air"))
     for i in range(1, GROUND + 1):
         z = -1 - i
         for y in range(i):
@@ -309,9 +310,16 @@ def loot():
         chance(0.6, item("poisonous_potato", 1, 1, 3)),
         chance(0.4, item("cobweb", 1, 1, 2)),
         {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 3}, "entries": [
-            item("coal", 20, 2, 8), item("raw_iron", 14, 1, 4), item("iron_ingot", 8, 1, 3), item("bread", 14, 1, 3), item("torch", 12, 2, 6),
-            item("string", 12, 1, 4), item("bone", 12, 1, 4), item("arrow", 8, 3, 10), item("leather", 8, 1, 3), item("paper", 8, 1, 4),
-            item("candle", 6), item("emerald", 4, 1, 2), item("echo_shard", 3, 1, 2)]},
+            item("coal", 20, 2, 8), item("raw_iron", 14, 1, 4), item("iron_ingot", 8, 1, 3), item("string", 12, 1, 4), item("bone", 12, 1, 4),
+            item("arrow", 8, 3, 10), item("leather", 8, 1, 3), item("paper", 8, 1, 4), item("candle", 6), item("emerald", 4, 1, 2),
+            item("echo_shard", 3, 1, 2)]},
+        # Lonzi 12-15: something useful too - plain food, torches, XP bottles (sculk is an XP farm), rarely a water bucket.
+        {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 2}, "entries": [
+            item("bread", 10, 1, 4), item("baked_potato", 8, 2, 5), item("cooked_beef", 6, 1, 3), item("cooked_cod", 6, 1, 3),
+            item("apple", 8, 1, 3), item("carrot", 6, 2, 5)]},
+        chance(0.5, item("torch", 1, 3, 10)),
+        chance(0.35, item("experience_bottle", 1, 1, 4)),
+        chance(0.08, item("water_bucket", 1)),
         chance(0.02, item(f"{NS}:echo_pearl", 1)),
     ], "random_sequence": f"{NS}:chests/sculk_dwelling"}
 

@@ -130,6 +130,8 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 			}
 
 			doors(context, world, ground);
+			walkOut(context, world, ground, 1);   // stairs (the door opened here)
+			walkOut(context, world, ground, 3);   // piston door (open since doors())
 			natural(context, world);
 
 			// Leave the player looking at the rows, save, and hand the world over.
@@ -192,6 +194,31 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 		check(open[1], "iron door opens with the outside button");
 		check(open[2], "piston door opens with the lever (both blocks pulled away)");
 		shot(context, world, "dwelling_5_doors_open", fmt("tp @a %d %d %d 0 50", X0 + 3, y + 8, Z0 + 3 * ROW + 1));
+	}
+
+	// Lonzi 12-15: the way out must be walkable - a ceiling over the landing used to stop the player's head. So really walk it:
+	// survival, from the middle of the room hold W (north) through the door, up the stairs and out onto the ground.
+	private static void walkOut(final ClientGameTestContext context, final TestSingleplayerContext world, final int ground, final int row) {
+		int y = ground - GROUND;
+		int zRoom = Z0 + row * ROW + TRENCH;
+		BlockPos door = new BlockPos(X0 + 3, y + 1, zRoom);
+		world.getServer().runOnServer(server -> {
+			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
+			BlockState state = realm.getBlockState(door);
+			if (state.getBlock() instanceof DoorBlock && !state.getValue(DoorBlock.OPEN)) {
+				state.useWithoutItem(realm, server.getPlayerList().getPlayers().getFirst(), new BlockHitResult(Vec3.atCenterOf(door), Direction.UP, door, false));
+			}
+		});
+		cmd(world, "gamemode survival @a");
+		cmd(world, IN_REALM + fmt("tp @a %.1f %d %.1f 180 0", X0 + 3.5, y + 1, zRoom + 2.5));
+		context.waitTicks(10);
+		context.getInput().holdKey(options -> options.keyUp);
+		context.waitTicks(80);
+		context.getInput().releaseKey(options -> options.keyUp);
+		double[] at = context.computeOnClient(mc -> new double[] { mc.player.getY(), mc.player.getZ() });
+		cmd(world, "gamemode creative @a");
+		System.out.println("[wardenheart-test] walk out of " + ENTRANCES[row] + ": y " + fmt("%.1f", at[0]) + " (ground " + ground + "), z " + fmt("%.1f", at[1]) + " (stairs top " + (zRoom - TRENCH) + ")");
+		check(at[0] >= ground + 0.9 && at[1] < zRoom - TRENCH, "walked out of the " + ENTRANCES[row] + " dwelling up the stairs");
 	}
 
 	// A dwelling the world generated itself: the room must be dug in under the ground (floor 4-8 blocks under the surface).
