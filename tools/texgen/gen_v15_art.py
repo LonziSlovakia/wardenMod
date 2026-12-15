@@ -306,13 +306,9 @@ def main():
     write_png(clam_shell(), os.path.join(TEX, "block/pearl_clam.png"))
     write_png(clam_inside(), os.path.join(TEX, "block/pearl_clam_inside.png"))
     write_png(pearl_block(), os.path.join(TEX, "block/pearl.png"))
-    deep = deep_ice(vanilla("block/packed_ice"))
-    write_png(deep, os.path.join(TEX, "block/deep_ice.png"))
-    # v1.5.1 Lonzi: like the Ice Wisp's shell - see-through ice with the item inside; cracks and thinner ice as it melts
-    ice = vanilla("block/ice")
-    for stage, (alpha, cracks) in enumerate(((190, 0), (170, 4), (150, 9), (125, 16))):
-        name = "frozen_cache" if stage == 0 else f"frozen_cache_melt{stage}"
-        write_png(clear_cache(ice, alpha, cracks, stage), os.path.join(TEX, f"block/{name}.png"))
+    # 12-15: Deep Ice and the Frozen Cache have a new look (turquoise, frosty ice, cracks like mining) - gen_frozen_ice.py
+    import gen_frozen_ice
+    gen_frozen_ice.main()
     write_png(pearl_item(), os.path.join(TEX, "item/pearl.png"))
     write_png(tide_ring_item(), os.path.join(TEX, "item/tide_ring.png"))
     write_item_json("pearl")
@@ -328,9 +324,9 @@ def main():
     rosite = read_png(os.path.join(TEX, "item/rosite.png"))  # ours
     write_png(charmed(ring, rosite), os.path.join(TEX, "item/tide_ring_rosite.png"))
     write_png(silhouette(read_png(os.path.join(TEX, "item/claw.png"))), os.path.join(TEX, "gui/sprites/container/slot/claw.png"))
-    # 12-15: the hound skins are drawn by gen_hounds.py (Lonzi's pick, variant a) - the old frost_hound() stays only as history
+    # 12-15: the hound skins are drawn by gen_hounds.py (Lonzi's pick, variant c) - the old frost_hound() stays only as history
     import gen_hounds
-    gen_hounds.write("frost_hound", gen_hounds.frost_a(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png"))))
+    gen_hounds.write("frost_hound", gen_hounds.frost_c(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png"))))
     write_png(silhouette(vanilla("item/totem_of_undying")), os.path.join(TEX, "gui/sprites/container/slot/totem.png"))
     write_png(ring_silhouette(), os.path.join(TEX, "gui/sprites/container/slot/ring.png"))
     split_colossus_glow()

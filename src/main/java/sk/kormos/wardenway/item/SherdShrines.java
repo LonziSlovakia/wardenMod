@@ -47,8 +47,8 @@ public class SherdShrines {
 	// Lonzi 12-15: 30 minutes, refreshed while near the shrine - so it stays for 30 more minutes after the player walks away.
 	private static final int EFFECT_DURATION = 30 * 60 * 20;
 
-	private static final int ORBS_BASE = 6;
-	private static final int ORBS_PER_TIER = 3;
+	private static final int ORBS_BASE = 5;
+	private static final int ORBS_PER_TIER = 2;
 	private static final double ORB_RING_MIN = 0.45;
 	private static final double ORB_RING_MAX = 1.5;
 	private static final int RING_DOT_DIVISOR = 1;
@@ -251,7 +251,7 @@ public class SherdShrines {
 		return Optional.empty();
 	}
 
-	// Lonzi 12-15 (the old ones looked "like 1.7.10"): orbs and sparkles circle the pot and spiral up into a narrowing column above it.
+	// Lonzi 12-15 (the old ones looked "like 1.7.10"): sparkles rise around the pot and die out like flames (ShrineOrbParticle).
 	// Sent at the pot's axis; with count 0 the "offsets" reach the particle as-is: x = start angle, y = rise speed, z = start radius
 	// (ShrineOrbParticle turns them into the orbit). Better tiers = more of them.
 	private static void spawnOrbs(final ServerLevel level, final BlockPos pot, final ShrineEffect effect, final ShrineTier tier) {
@@ -262,7 +262,7 @@ public class SherdShrines {
 			double angle = random.nextDouble() * Math.PI * 2.0;
 			double radius = ORB_RING_MIN + random.nextDouble() * (ORB_RING_MAX - ORB_RING_MIN);
 			double y = pot.getY() + random.nextDouble() * 0.9;
-			level.sendParticles(orb, pot.getX() + 0.5, y, pot.getZ() + 0.5, 0, angle, 0.025 + random.nextDouble() * 0.025, radius, 1.0);
+			level.sendParticles(orb, pot.getX() + 0.5, y, pot.getZ() + 0.5, 0, angle, 0.035 + random.nextDouble() * 0.03, radius, 1.0);
 		}
 	}
 }

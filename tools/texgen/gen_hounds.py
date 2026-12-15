@@ -1,6 +1,7 @@
 # Sculk Hound and Frost Hound skins, redrawn 12-15 (Lonzi: "vylepšiť grafiku"). Same wolf model, so the drawing follows the
 # vanilla wolf_tame UV map (64x32): the fur shading comes from the wolf, on top of it structured details instead of random specks.
-# Variants for Lonzi to pick: a / b. Run: python3 tools/texgen/gen_hounds.py <sculk a|b> <frost a|b>
+# Variants for Lonzi to pick: a / b (frost c = a + b's stripe). In the mod: sculk a, frost c.
+# Run: python3 tools/texgen/gen_hounds.py <sculk a|b> <frost a|b|c>
 import os
 import random
 import sys
@@ -190,6 +191,18 @@ def frost_b(wolf):
     return skin, glow
 
 
+# Frost Hound c (Lonzi 12-15: "a" with the stripe on the flank from "b"): polar icicles plus a faintly glowing ice-blue crack
+# running diagonally down each flank.
+def frost_c(wolf):
+    skin, glow = frost_a(wolf)
+    for x0, y0, w, h in BODY_SIDES:
+        for dx, dy in ((1, 1), (2, 2), (2, 3), (3, 4), (2, 5), (3, 6), (4, 7)):
+            x = spine_x(x0, w, dx)
+            put(skin, x, y0 + dy, (70, 130, 190, 255))
+            put(glow, x, y0 + dy, (90, 170, 230, 255))
+    return skin, glow
+
+
 # Glowing eyes with a dark socket pixel row under them.
 def eyes(skin, glow, eye, socket):
     for x, y in EYES:
@@ -199,7 +212,7 @@ def eyes(skin, glow, eye, socket):
 
 
 SCULK = {"a": sculk_a, "b": sculk_b}
-FROST = {"a": frost_a, "b": frost_b}
+FROST = {"a": frost_a, "b": frost_b, "c": frost_c}
 
 
 def write(name, skin_glow):

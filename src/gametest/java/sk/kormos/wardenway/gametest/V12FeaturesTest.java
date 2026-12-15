@@ -118,6 +118,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("wardenBookCommand", () -> wardenBookCommand(context, world));
 			part("colossus", () -> colossus(context, world));
 			part("colossusWalk", () -> colossusWalk(context, world));
+			part("colossusStroll", () -> colossusStroll(context, world));
 			part("rosite", () -> rosite(context, world));
 			part("towerLoot", () -> towerLoot(world));
 			part("villagerTrades", () -> villagerTrades(world));
@@ -137,7 +138,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "shiftDrag", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "shiftDrag", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -2686,6 +2687,34 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(counts[0] == 10 && counts[1] >= 30 && counts[1] <= 70 && counts[2] >= 5 && counts[2] <= 28 && counts[3] <= 13 && counts[4] == 0,
 				"trades: Mason's Plan at 10/10 cartographers, sponge at " + counts[1] + "/100 master leatherworkers (~50), netherite scrap at "
 				+ counts[2] + "/100 expert clerics (~15), Tuff Mason at " + counts[3] + "/100 master masons (~5), villagers missing vanilla offers " + counts[4]);
+	}
+
+	// Lonzi 12-15: with nobody to fight (a creative player is ignored) the Colossus strolls around, but stays near where it appeared.
+	private static void colossusStroll(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "gamemode creative @a");
+		cmd(world, "tp @a 2600.5 -60 2580.5 0 20");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
+		cmd(world, "summon wardenheart:sculk_colossus 2600.5 " + Y + " 2600.5");
+		double far = 0.0;
+		double moved = 0.0;
+		for (int i = 0; i < 12; i++) {
+			context.waitTicks(50);
+			double[] at = world.getServer().computeOnServer(server -> {
+				var colossus = server.overworld().getEntities(EntityTypeTest.forClass(sk.kormos.wardenway.entity.SculkColossus.class), e -> true).getFirst();
+				return new double[] { colossus.getX(), colossus.getZ() };
+			});
+			double d = Math.hypot(at[0] - 2600.5, at[1] - 2600.5);
+			far = Math.max(far, d);
+			moved = Math.max(moved, d);
+		}
+		cmd(world, "kill @e[type=wardenheart:sculk_colossus]");
+		check(moved > 2.5 && far < 14.0, "the Colossus strolls (got " + fmt1(moved) + " blocks away) but stays near home (max " + fmt1(far) + " < 14)");
+	}
+
+	private static String fmt1(final double value) {
+		return String.format(java.util.Locale.ROOT, "%.1f", value);
 	}
 
 	// 400 tower chests: the rare extras show up about as often as asked (3 % heart, 10 % sculk, 20 % cobweb).

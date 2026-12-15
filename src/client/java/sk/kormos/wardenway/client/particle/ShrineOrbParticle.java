@@ -10,24 +10,21 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
 /**
- * Shrine orb (Lonzi 12-15: the old plain rising dots looked "like 1.7.10"). Rising ones circle the pot's axis and spiral up into
- * a narrowing column: soft glowing orbs, a quarter of them 4-point sparkles that twinkle. Colors vary a little toward white,
- * always fully lit. With no upward speed it is a tiny dot that stays put - the dashed line on the ground marking how far a shrine reaches.
+ * Shrine sparkle (Lonzi 12-15: plain dots looked "like 1.7.10", soft orbs "outdated" - only the 4-point sparkles, bigger, and they
+ * rise and die out like the flames of a fire): each starts around the pot, flickers its way up leaning toward the pot's axis,
+ * shrinks and fades. Colors vary a little toward white, always fully lit. With no upward speed it is a tiny dot that stays put - the dashed line on the ground marking how far a shrine reaches.
  */
 public class ShrineOrbParticle extends SingleQuadParticle {
-	private static final int MIN_LIFETIME = 50;
-	private static final int EXTRA_LIFETIME = 35;
 	private static final float FADE_IN_TICKS = 8.0F;
 	private static final float FADE_OUT_TICKS = 18.0F;
 	private static final int FULL_BRIGHT = 15728880;
 	private static final int RING_LIFETIME = 36;
 	private static final float RING_SIZE = 0.06F;
 	private static final float RING_ALPHA = 0.7F;
-	private static final float TWINKLE = 0.25F;
-	private static final float SPARKLE_CHANCE = 0.25F;
-	private static final double SPIN = 0.09;           // radians per tick around the pot, the same way for all - a vortex
-	private static final double TIGHTEN = 0.982;       // radius multiplier per tick: the orbit narrows into a column
-	private static final double MIN_RADIUS = 0.12;
+	private static final int FLAME_LIFETIME = 30;
+	private static final int FLAME_EXTRA = 25;
+	private static final double LEAN = 0.975;          // distance to the pot's axis per tick: the flames lean together over the pot
+	private static final double FLICKER = 0.006;
 	private static final float WHITEN = 0.35F;         // up to this much of the color is mixed toward white
 
 	private final float swayPhase;
@@ -49,7 +46,7 @@ public class ShrineOrbParticle extends SingleQuadParticle {
 		this.friction = 1.0F;
 		this.hasPhysics = false;
 		this.rising = ya > 0.0;
-		this.sparkle = this.rising && this.random.nextFloat() < SPARKLE_CHANCE;
+		this.sparkle = this.rising;
 		this.setSprite(sprites.get(this.sparkle ? 1 : 0, 1));
 		this.centerX = x;
 		this.centerZ = z;
@@ -60,8 +57,8 @@ public class ShrineOrbParticle extends SingleQuadParticle {
 			this.xo = this.x;
 			this.zo = this.z;
 		}
-		this.quadSize = !this.rising ? RING_SIZE : this.sparkle ? 0.09F + this.random.nextFloat() * 0.05F : 0.07F + this.random.nextFloat() * 0.06F;
-		this.lifetime = this.rising ? MIN_LIFETIME + this.random.nextInt(EXTRA_LIFETIME) : RING_LIFETIME + this.random.nextInt(RING_LIFETIME / 2);
+		this.quadSize = !this.rising ? RING_SIZE : 0.22F + this.random.nextFloat() * 0.12F;
+		this.lifetime = this.rising ? FLAME_LIFETIME + this.random.nextInt(FLAME_EXTRA) : RING_LIFETIME + this.random.nextInt(RING_LIFETIME / 2);
 		this.baseSize = this.quadSize;
 		this.swayPhase = this.random.nextFloat() * Mth.TWO_PI;
 		this.setAlpha(0.0F);
@@ -75,11 +72,10 @@ public class ShrineOrbParticle extends SingleQuadParticle {
 	@Override
 	public void tick() {
 		if (this.rising) {
-			// Next point of the spiral, as a velocity for this tick (move() then puts it exactly there).
-			this.angle += SPIN;
-			this.radius = Math.max(MIN_RADIUS, this.radius * TIGHTEN);
-			this.xd = this.centerX + Math.cos(this.angle) * this.radius - this.x;
-			this.zd = this.centerZ + Math.sin(this.angle) * this.radius - this.z;
+			// Next point: a little closer to the axis, plus a flicker sideways (move() puts it exactly there).
+			this.radius *= LEAN;
+			this.xd = this.centerX + Math.cos(this.angle) * this.radius - this.x + (this.random.nextDouble() - 0.5) * FLICKER;
+			this.zd = this.centerZ + Math.sin(this.angle) * this.radius - this.z + (this.random.nextDouble() - 0.5) * FLICKER;
 		}
 		super.tick();
 		float fadeIn = Math.min(1.0F, this.age / FADE_IN_TICKS);
@@ -90,14 +86,11 @@ public class ShrineOrbParticle extends SingleQuadParticle {
 			return;
 		}
 
-		float wave = Mth.sin(this.age * (this.sparkle ? 0.6F : 0.45F) + this.swayPhase);
-		if (this.sparkle) {
-			this.setAlpha(fade);
-			this.quadSize = this.baseSize * (0.45F + 0.55F * Math.abs(wave)) * fadeOut; // twinkles: grows and shrinks
-		} else {
-			this.setAlpha(fade * (1.0F - TWINKLE + TWINKLE * wave));
-			this.quadSize = this.baseSize * (0.6F + 0.4F * fadeOut);
-		}
+		// like a flame: shrinks all the way up, fades at the end, a slight twinkle
+		float life = (float) this.age / this.lifetime;
+		float wave = Mth.sin(this.age * 0.7F + this.swayPhase);
+		this.setAlpha(Math.min(fadeIn, Math.min(1.0F, (1.0F - life) * 2.5F)));
+		this.quadSize = this.baseSize * (1.0F - life * 0.75F) * (0.85F + 0.15F * wave);
 	}
 
 	@Override
