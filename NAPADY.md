@@ -1,6 +1,6 @@
 # Nápady na pokračovanie módu (NEROBENÉ – ešte rozoberáme, Lonzi rozhodne)
 
-Zapísané 2026-12-12. Nič z toho nerob bez Lonziho „sprav“.
+Zapísané 2026-12-12, upratané 12-15. Hotové veci sa odtiaľto mažú (popis je v CLAUDE.md). Nič nerob bez Lonziho „sprav“.
 
 ## Problém: koniec hry po warden sete
 - Plný warden set (hlavne nástroje) = hráč už nemusí ťažiť, takže chýba cieľ. Lonzi to zistil pri hraní so sestrou.
@@ -16,12 +16,27 @@ Zapísané 2026-12-12. Nič z toho nerob bez Lonziho „sprav“.
 - Pomoc v netheri: warden lopata by v netheri kopala ako krompáč plochu 7×7 pred sebou (ako režim „solid blocks“) → ľahšie hľadanie netheritu.
 
 ## Sculk Realm
-- Echo Pearl aj v Realme, aby sa hráči nezasekli: 2 % v truhliciach veží. Echo shardy padajú z bossa.
-- HOTOVÉ 12-15 (CLAUDE.md, sekcia 12-15; v domčekoch je aj 2 % Echo Pearl): Podzemné domčeky (náhodná štruktúra, „pocit osady“): vchod do zeme, miestnosť 5×5, výška 2, crafting table, truhla so zhnitým mäsom,
-  jedovatým zemiakom, pavučinami a občas náhodnými surovinami, niekedy posteľ, 1–3 náhodné pracovné bloky villagerov, 10 % obraz.
-  Vchody: 30 % padacie dvierka + rebrík, 30 % schody, 30 % iný vchod, cez ktorý mobi neprejdú, 10 % piestové dvere.
 - Obrnení mobi, ktorí sa spawnujú až ďalej než ~300 blokov od miesta, kde sa spawnol warden.
 - Niečo špeciálne, iný rozmer bossa: obrovský obor, ktorý pomaly vyjde spoza horizontu a pozerá sa okom na hráča (Lonziho strach, ako v Minecraft Story Mode).
+- Battle tower (Lonzi 12-15, „sprav“): občas vyššia poschodová veža pri malých vežiach, trial spawnery, hore boss – sculk tvor s modrým
+  duchovým ohňom na pleciach, kostenými rohmi a lietajúcimi päsťami (Lonziho obrázok = iba inšpirácia, vlastný dizajn). Silný úder, občas modrá ohnivá guľa.
+- Podzemný labyrint (Lonzi 12-15, spojenie „Reliquary“ a „malého dungeonu“): klasické spawnery obrnených mobov (svetlo ich nezastaví),
+  obtiažnosť rastie od vchodu: bez brnenia → meď → chainmail → diamant → netherit. Poschovávané truhlice, niektoré pasce. Jednorazové (nie trial chambers).
+  Odmena: niečo špeciálne (hotové elytry, nether star, hlava kostlivca…) a Amber / Cloning Gem.
+- Amber / Cloning Gem (Lonzi 12-15): oranžový jantárový drahokam. Craft: gem + diamant/emerald/netherite ingot/železo/uhlie/rosite… → 2 kusy
+  toho materiálu. V labyrinte 2–16 kusov rozhádzaných po truhliciach.
+
+## Ďalšie (Lonzi 12-15)
+- Shrine: krajšie častice (hlavne poty zo shardov – „ako z 1.7.10“), efekt pol hodiny pri shrine a po odchode ešte 30 minút.
+- Decrafting table: rozloží vec späť na suroviny. Treba vymyslieť špeciálny spôsob, ako sa k nemu hráč dostane. Aj autodecrafter (ako vanilla crafter).
+- Rosite Mason: Lonzi hľadá „god tier“ schopnosť pre najvyšší level masona.
+- Mapa k ancient city (vanilla ju nemá): u kartografa a ako drop z vaultov trial chambers.
+- Ľadové jaskyne (iba 26.4).
+- Verzie: udržiavať 26.2 aj 26.4. Čo sa dá, dať do oboch; iba veci s 26.4 blokmi ostávajú v 26.4.
+
+## Zamietnuté (nerob)
+- Glacier Heart, Mason sklenár, Echo Pearl ako kompas, sculk tábory (to sú domčeky), zvyšok nápadov z 26.3/26.4 okrem ľadových jaskýň (Lonzi 12-15).
+- Potion of Silence (nahradil Potion of Satiation), zamrznutý Warden v igloo (nahradil Ice Wisp), Dripstone („necháme tak“).
 
 ## Herobrine → Notch (finálny boss, Lonzi)
 - Fáza 1: Herobrine bojuje ako hráč (PvP).
