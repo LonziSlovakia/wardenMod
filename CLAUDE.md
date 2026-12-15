@@ -60,7 +60,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 - Git: **pracuje sa na `main`** (2026-11-26 Lonzi: v1.2 fast-forward mergnutá do main, obsahuje všetko po v1.5.12). Staré vetvy `v1.1`, `v1.2` ostali, sú v main. **Nepushnuté**:
   remote nie je nastavený, GitHub repo neexistuje (Lonzi 2026-11-26: „zatiaľ nepushovať“). Keď áno, odporúčané súkromné (textúry z vanilla).
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
-- Otvorené nápady (nič nerozhodnuté): sekcia „Nápady na neskôr“ nižšie (+ malý dungeon v Realme, veže s trial spawnermi, vaulty…).
+- Otvorené nápady: `NAPADY.md`.
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
 - **v1.6.5** (bez balíka): Echo Sentinel ako echo golem. **v1.6.4**: creative usporiadaný + všetky náramky, svetlo 15. **v1.6.3**: Lantern charm plynulo (fade + stopa). **v1.6.2**: výkon – Masoni rozhodení v čase, prilba posiela menej. **v1.6.1**: Lantern charm, bar Cloud Boots 0,45 s. **v1.6.0** (balík): Cloud Boots úplná imunita na pád, bar po 0,3 s. Pred ňou bez balíka: v1.5.16 = vyšší skok zo zeme cez mixin, bar po 1 s; v1.5.15 = oba skoky Cloud Boots väčšie; v1.5.14 = pád po cloud skoku nezraní, bar hneď po skoku zo zeme; v1.5.13 = dvojitý skok prepísaný. Predtým: v1.5.9 = obsah knihy + Mason „jeden plán naraz“; v1.5.10 = bar Cloud Boots, obrázky anvil/brewing/pec, náramok pravým klikom;
   v1.5.11 = obrázky šperkov, súmerné plusy, bar až po 1,25 s; v1.5.12 = bar ako konský, dvojitý skok aj v creative. Sekcie nižšie.
@@ -557,26 +557,8 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
   sculk, kniha, 5 % Warden Heart). Spacing 63 / separation 24 = ~10× vzácnejšie než veže.
 - Kniha BOOK_VERSION 14 (náramok, shriek a posily, Remains).
 
-### Nápady na neskôr (NEROBENÉ, Lonzi vyberie)
-- Z 2026-11-12 (Lonzi: „nápady sú skvelé, uvidím ktoré realizujeme“):
-  **Frost Hound** (vlk + Frozen Echo Shard, uhryznutie spomalí, cesta za ním primŕza); **Glacier Heart** (veľmi zriedka v blue ice ľadovcov,
-  Ice Wisp z neho spraví ďalšie Cloud Boots); **Mason sklenár** (piesok + uhlie z truhly → sklo); **Echo Pearl ako kompas** (ukáže portál);
-  **Colossus pri behu (charge)** rozbíja sculk v ceste a nechá za sebou brázdu.
-- **Malý dungeon v Sculk Realme** – Lonzi sa chce zamyslieť (2026-11-12), zatiaľ nič.
-- Sculk Realm (návrhy 2026-11-12, Lonzi rozhoduje; môj odporúčaný mix = 1 + 2 + 3; bod 4 = Colossus Remains je hotový v1.5.1):
-  1. **Veže s poschodiami**: 2–3 poschodia, na každom **trial spawner** (je dátový – vlastné moby, počet podľa hráčov, 30 min cooldown,
-     pustí kľúč). Loot vo veži ostáva v klasických truhliciach (už vyvážené: 3 % Warden Heart…).
-  2. **Echo Key + vaulty**: trial spawner veže pustí „Echo Key“; vault (vanilla blok, loot aj kľúč sú dáta) dá každému hráčovi vlastný loot
-     a ten istý hráč ho neotvorí 2× → férové pre 2 hráčov na LAN a nedá sa farmiť. Vaulty iba vo vzácnej štruktúre, nie vo vežiach.
-  3. **Vzácna štruktúra „Sculk Reliquary“**: podzemná krypta pod povrchom Realmu (~1 na 80 chunkov, `/locate` v pro knihe), vchod skrytý v sculku,
-     chodba plná shriekerov (treba sa zakrádať), v strede 3–4 vaulty + 1 vzácny (Warden Heart, Music Disc, materiál na Cloud Boots).
-  4. Lacnejšia alternatíva: **Pozostatky Colossa** – obrovský rebrový kôš (ako fosília) na povrchu, truhlica v lebke.
-- **Potion of Silence** (sculk ťa nepočuje) – Lonzi ho nahradil Potion of Satiation (spravené v1.3), Silence len ako nápad.
-- **Frozen Echo / zamrznutý Warden v igloo** – nahradené Ice Wispom (v1.3).
-- **Dripstone** – Lonzi: „asi necháme tak“.
-- **UX**: wisp by mohol ukázať počet rúd aj textom nad hotbarom; pri Colossovom údere kruh častíc na zemi (kam dopadne);
-  dym z klobúka vyčerpanej čarodejnice; hum Sentinela pri sledovaní (Lonzi chcel len pri otvorení/zatvorení očí → spravené).
-- Ďalšie nápady z konverzácie 2026-11-12 (Lonzi vyberie): pozri sekciu „Verzia v1.3 – pridané“ a odpoveď v chate.
+### Nápady
+- Otvorené aj zamietnuté nápady sú iba v `NAPADY.md` (12-15 upratané, aby sa neopakovali na dvoch miestach).
 
 ## Opravy 2026-11-12 (Lonziho pripomienky po teste) – napísané, test v hre bežal naposledy po nich
 - Chýbajúce `item.wardenheart.*` v lang (siphoning_table, ancient_portal, rosite_ore, sculk_digester) → v creative tabe bol surový kľúč. Pri každom novom bloku treba aj `item.` kľúč!
