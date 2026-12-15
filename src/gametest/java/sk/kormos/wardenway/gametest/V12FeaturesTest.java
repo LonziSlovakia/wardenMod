@@ -2709,6 +2709,27 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		check(counts[0] >= 2 && counts[0] <= 30 && counts[1] >= 18 && counts[1] <= 70 && counts[2] >= 50 && counts[2] <= 115,
 				"tower loot in 400 chests: Warden Heart " + counts[0] + " (~12), sculk " + counts[1] + " (~40), cobwebs " + counts[2] + " (~80)");
+
+		// Lonzi 12-15: trial chamber vaults sometimes give an Ancient City Map (5 %, ominous 10 %). This flat world has no city,
+		// so the map stays blank - only its name is counted.
+		int[] maps = world.getServer().computeOnServer(server -> {
+			int[] result = new int[2];
+			var keys = List.of(net.minecraft.world.level.storage.loot.BuiltInLootTables.TRIAL_CHAMBERS_REWARD,
+					net.minecraft.world.level.storage.loot.BuiltInLootTables.TRIAL_CHAMBERS_REWARD_OMINOUS);
+			for (int t = 0; t < 2; t++) {
+				var table = server.reloadableRegistries().getLootTable(keys.get(t));
+				for (int i = 0; i < 400; i++) {
+					var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+							.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+							.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+					result[t] += table.getRandomItems(params).stream().anyMatch(stack -> stack.getHoverName().getContents()
+							instanceof net.minecraft.network.chat.contents.TranslatableContents tr && tr.getKey().equals("filled_map.wardenheart.ancient_city")) ? 1 : 0;
+				}
+			}
+			return result;
+		});
+		check(maps[0] >= 7 && maps[0] <= 38 && maps[1] >= 22 && maps[1] <= 62,
+				"Ancient City Map in 400 vault rewards: " + maps[0] + " (~20), ominous " + maps[1] + " (~40)");
 	}
 
 	// The Wishing Witch: asks one fixed thing, refuses banned and creative-only wishes, trades once, then never again.
