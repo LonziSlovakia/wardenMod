@@ -67,6 +67,7 @@ public class VisualShowcaseTest implements FabricClientGameTest {
 				context.waitTicks(3);
 			}
 			shot(context, world, "4d_cloud_wings_behind", "tp @a 8.6 -60 -6.5 90 30");
+			creativeInventory(context);
 			world.getServer().runCommand("item replace entity @a armor.feet with minecraft:air");
 			context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 
@@ -199,6 +200,38 @@ public class VisualShowcaseTest implements FabricClientGameTest {
 	}
 
 	// Moves the player (camera) with a tp command, lets chunks/entities settle, saves a screenshot.
+	// 12-15 Lonzi's bug: in the creative inventory tab (26.4) the totem/bracelet slots sat over the hotbar. They must be right of the armor.
+	private static void creativeInventory(final ClientGameTestContext context) {
+		context.runOnClient(mc -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player,
+				mc.player.connection.enabledFeatures(), true)));
+		context.waitTicks(5);
+		String where = context.computeOnClient(mc -> {
+			try {
+				var select = net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.class
+						.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+				select.setAccessible(true);
+				select.invoke(mc.screen, net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB
+						.getValueOrThrow(net.minecraft.world.item.CreativeModeTabs.INVENTORY));
+			} catch (ReflectiveOperationException e) {
+				throw new RuntimeException(e);
+			}
+			StringBuilder out = new StringBuilder();
+			for (var slot : ((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen).getMenu().slots) {
+				if (slot.container instanceof sk.kormos.wardenway.accessory.AccessoryContainer) {
+					out.append(slot.x).append(',').append(slot.y).append(' ');
+				}
+			}
+			return out.toString().trim();
+		});
+		context.waitTicks(5);
+		context.takeScreenshot("warden_4e_creative_inventory");
+		context.runOnClient(mc -> mc.setScreen(null));
+		System.out.println("[wardenheart-test] creative accessory slots at " + where);
+		if (!where.startsWith("142,11 142,29")) {
+			throw new AssertionError("creative inventory: accessory slots right of the armor (" + where + ")");
+		}
+	}
+
 	private static void shot(final ClientGameTestContext context, final TestSingleplayerContext world, final String name, final String tp) {
 		world.getServer().runCommand(tp);
 		world.getConnection().waitForChunksRender();
