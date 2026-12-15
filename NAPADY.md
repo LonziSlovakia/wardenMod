@@ -18,18 +18,27 @@ Zapísané 2026-12-12, upratané 12-15. Hotové veci sa odtiaľto mažú (popis 
 ## Sculk Realm
 - Obrnení mobi, ktorí sa spawnujú až ďalej než ~300 blokov od miesta, kde sa spawnol warden.
 - Niečo špeciálne, iný rozmer bossa: obrovský obor, ktorý pomaly vyjde spoza horizontu a pozerá sa okom na hráča (Lonziho strach, ako v Minecraft Story Mode).
-- Battle tower (Lonzi 12-15, „sprav“): občas vyššia poschodová veža pri malých vežiach, trial spawnery, hore boss – sculk tvor s modrým
+- Battle tower (Lonzi 12-15, „začni stavať“ – ROZROBENÉ, nič ešte nie je napísané): občas vyššia poschodová veža pri malých vežiach, trial spawnery, hore boss – sculk tvor s modrým
   duchovým ohňom na pleciach, kostenými rohmi a lietajúcimi päsťami (Lonziho obrázok = iba inšpirácia, vlastný dizajn). Silný úder, občas modrá ohnivá guľa.
 - Podzemný labyrint (Lonzi 12-15, spojenie „Reliquary“ a „malého dungeonu“): klasické spawnery obrnených mobov (svetlo ich nezastaví),
   obtiažnosť rastie od vchodu: bez brnenia → meď → chainmail → diamant → netherit. Poschovávané truhlice, niektoré pasce. Jednorazové (nie trial chambers).
-  Odmena: niečo špeciálne (hotové elytry, nether star, hlava kostlivca…) a Amber / Cloning Gem.
-- Amber / Cloning Gem (Lonzi 12-15): oranžový jantárový drahokam. Craft: gem + diamant/emerald/netherite ingot/železo/uhlie/rosite… → 2 kusy
-  toho materiálu. V labyrinte 2–16 kusov rozhádzaných po truhliciach.
+  Odmena: niečo špeciálne (hotové elytry, nether star, hlava kostlivca…) a Amber / Cloning Gem. Pasce v truhliciach: Lonzi súhlasí
+  (výbuch, alebo vylezú silverfish / sculk mobi).
+- Amber / Cloning Gem (Lonzi 12-15, rozhodnuté): oranžový jantárový drahokam, funguje IBA na netherite scrap: gem + scrap → 2 scrap.
+  V labyrinte 2–16 kusov rozhádzaných po truhliciach.
 
 ## Ďalšie (Lonzi 12-15)
 - Shrine: krajšie častice (hlavne poty zo shardov – „ako z 1.7.10“), efekt pol hodiny pri shrine a po odchode ešte 30 minút.
-- Decrafting table: rozloží vec späť na suroviny. Treba vymyslieť špeciálny spôsob, ako sa k nemu hráč dostane. Aj autodecrafter (ako vanilla crafter).
-- Rosite Mason: Lonzi hľadá „god tier“ schopnosť pre najvyšší level masona.
+- Decrafting table (Lonzi 12-15, rozhodnuté): zakopaný v trail ruins (v 1 z 5 ruín), aby sa oplatilo ich hľadať. Vráti toľko percent surovín,
+  koľko percent životnosti vec má, zaokrúhlene (čižmy 4 ingoty na 50 % → 2; nohavice 7 ingotov na 30 % → 2,1 → 2; nová vec → všetko).
+  Autodecrafter = recept vanilla craftera, len s decrafting table namiesto crafting table.
+- Rosite Mason (Lonzi 12-15): moje návrhy (architekt, terraformer, žilový baník) sa mu nepáčili. Jeho nápad: mason enchantuje vec dookola
+  (začaruje, ak to nie je chcený enchant, dá ju do grindstonu – vráti XP, cooldown, skúsi znova); keď trafí chcený enchant, dá ho do knihy.
+  XP a lapis z truhlice. Ešte domyslieť, odkiaľ berie XP.
+  Navyše: keď dlho nemá robotu, ide si sadnúť na sedák (26.4) a zavrie oči, akoby driemal.
+- Sculk trim (Lonzi 12-15): armor trim, s ktorým celé brnenie pulzuje – farba ide od pôvodnej farby pixelu brnenia po sculk zelenú v špičke.
+  Poschovávaný v Realme ako odmena. Lonzi sa pýta na môj návrh.
+- Frozen Cache: Lonzi chce zakázať vkladanie vecí (teraz sa dá iba v creative pravým klikom s vecou). Nový vzhľad spravený 12-15.
 - Mapa k ancient city (vanilla ju nemá): u kartografa a ako drop z vaultov trial chambers.
 - Ľadové jaskyne (iba 26.4).
 - Verzie: udržiavať 26.2 aj 26.4. Čo sa dá, dať do oboch; iba veci s 26.4 blokmi ostávajú v 26.4.
