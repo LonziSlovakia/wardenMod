@@ -44,8 +44,10 @@
   dverách: ZAPNUTÁ = zatvorené, kvázi-konektivita prepne aj spodný piest). 10 rozložení na typ (seed), obraz iba v rozložení 0 (= 10 %).
   Vnútri: crafting table (60 % sviečky), truhla, 70 % pec s niečím vnútri, 50 % posteľ, 1–3 pracovné bloky, 40 % sud, 35 % pult s denníkom
   (5 krátkych hintov po anglicky), pavučiny, soul fakľa, sculk v podlahe. Loot `chests/sculk_dwelling`: zhnité mäso vždy, 60 % jedovatý zemiak,
-  40 % pavučiny, 1–3 drobnosti, **2 % Echo Pearl**. Spacing 12/4 (veže 20/8). Processor: múry sa nestavajú do vzduchu (na svahu trčali).
+  40 % pavučiny, 1–3 drobnosti, 1–2× jedlo, 50 % fakle, 35 % XP fľaštičky, 8 % vedro vody (Lonzi 12-15: „aj useful stuff“), **2 % Echo Pearl**. Spacing 12/4 (veže 20/8). Processor: múry sa nestavajú do vzduchu (na svahu trčali).
   `start_height` = 1 − GROUND (hra posúva štart o 1 nadol; s −GROUND bola podlaha 7 pod povrchom).
+  Nad plošinkou pred dverami (z −1) NESMIE byť strop: pri vstupe na 1. schod je hlava hráča na y 3,3 a blok na y 3 ho zastavil –
+  vchod so schodmi bol neprechodný (Lonzi 12-15). Test `walkOut` naozaj prejde von (survival, drží W); so stropom padne.
 - Test + svet pre Lonziho: `gradlew runClientGameTest -Ptests=dwellings` (`DwellingShowcaseTest`, iba keď sa vyžiada): v Realme na x 300
   4 rady (typy) × 3 rozloženia + kópia bez stropov (x 360) na fotky, overí loot, obrazy, otvorenie dverí, prirodzený domček (locate, hĺbka 5–7),
   a skopíruje svet do `run/saves/WardenHeart - domceky` (otvoriť cez `gradlew runClient`). Pozor: `String.format` so slovenským locale píše
@@ -53,6 +55,17 @@
 - **Cloud Boots na nohách** modré + zlatý pás (riadok 27) – `gen_v17_art.cloud_worn` zo `still/cloud_worn_gray.png`. Krídielka pri pätách
   (`client/entity/CloudWingsLayer`, textúra `entity/cloud_wings.png` z `gen_v17_art.cloud_wings`) mávajú ako plutvy wispa (rovnaký sínus).
   Iba na hráčoch/mannequinoch (AvatarRenderer), nie na armor stande. Fotky: `VisualShowcaseTest` `warden_4b_*` (zozadu) a `4c/4d` (mannequin).
+  Každá noha má vlastný ModelPart (`right`/`left`): submitnuté časti sa kreslia až neskôr, jedna spoločná bola 2× v poslednej póze (obe krídla na jednej nohe).
+- **Shrine** (`SherdShrines`, Lonzi 12-15): efekt 30 min (pri shrine sa obnovuje, po odchode dobehne). Častice: guľky + 25 % štvorcípe iskry
+  (`particle/shrine_sparkle.png`, `gen_v12_art.shrine_sparkle_texture`) krúžia okolo potu a špirálou sa zužujú nahor; server posiela os potu
+  a v „rýchlosti“ uhol / stúpanie / polomer (`ShrineOrbParticle`). Staré „vyzerali ako z 1.7.10“. Náhľad `grafika/castice/shrine_vir_*`.
+- **Mapa k ancient city** (vanilla 26.2 ju nemá): `item/AncientCityMap` (vlastná značka `map/decorations/ancient_city.png`,
+  `tools/texgen/gen_ancient_city_map.py`), loot `items/ancient_city_map`, kartograf úroveň 4 (20 emeraldov + kompas), vault trial chambers
+  5 % / ominous 10 % (Fabric `LootTableEvents.MODIFY`). Test `-Ptests=ancientCityMap` (normálny svet, iba na vyžiadanie) + počty v `towerLoot`.
+  V 26.4 je to vanilla `buried_ancient_city_map` (pozri CLAUDE.md vetvy 26.4).
+- **GitHub**: verejný repozitár `LonziSlovakia/wardenMod` (12-15, Lonzi chcel verejný), licencia MIT (Lonzi vybral). Vetvy `main` a `26.4`.
+  16 starých commitov má Lonziho gmail ako autora – Lonzimu to nevadí. Push po otestovaní.
+- Lonzi 12-15: udržiavať 26.2 aj 26.4 – všetko, čo ide, aj do 26.2 (veci s 26.4 blokmi iba v 26.4).
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
 Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):
@@ -96,7 +109,7 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
 ## AKTUÁLNY STAV (2026-11-13) – začni tu
 - Verzia **1.6.0** (2026-11-27, Lonzi „nastav to na 1.6“) = hlavná verzia, balík `build/distributions/WardenHeart-v1.6/`. Predtým 1.5.8 (balík `WardenHeart-v1.5/`).
 - Git: **pracuje sa na `main`** (2026-11-26 Lonzi: v1.2 fast-forward mergnutá do main, obsahuje všetko po v1.5.12). Staré vetvy `v1.1`, `v1.2` ostali, sú v main. **Nepushnuté**:
-  remote nie je nastavený, GitHub repo neexistuje (Lonzi 2026-11-26: „zatiaľ nepushovať“). Keď áno, odporúčané súkromné (textúry z vanilla).
+  remote `origin` = github.com/LonziSlovakia/wardenMod (verejný od 12-15).
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady: `NAPADY.md`.
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
