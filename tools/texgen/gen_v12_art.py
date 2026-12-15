@@ -202,7 +202,22 @@ def shrine_orb_texture(size=16):
         for x in range(size):
             distance = math.hypot(x - center, y - center) / (size / 2)
             if distance < 1.0:
-                put(img, x, y, (255, 255, 255, int(255 * (1.0 - distance ** 3))))
+                put(img, x, y, (255, 255, 255, int(255 * min(1.0, (1.0 - distance) ** 1.6 * 1.6))))   # 12-15: bright core, soft halo
+    return img
+
+
+# Shrine sparkle (Lonzi 12-15): a white 4-point star with a soft glowing middle, tinted per effect like the orb.
+def shrine_sparkle_texture(size=16):
+    img = new_image(size, size)
+    center = (size - 1) / 2
+    for y in range(size):
+        for x in range(size):
+            dx, dy = abs(x - center), abs(y - center)
+            ray = max(0.0, 1.0 - min(dx, dy) / 1.2) * max(0.0, 1.0 - max(dx, dy) / (size / 2))   # thin arms along the axes
+            glow = max(0.0, 1.0 - math.hypot(dx, dy) / 3.2)
+            alpha = min(1.0, ray + glow * glow)
+            if alpha > 0.03:
+                put(img, x, y, (255, 255, 255, int(255 * alpha)))
     return img
 
 
@@ -604,6 +619,7 @@ def main():
 
     os.makedirs(os.path.join(tex, "particle"), exist_ok=True)
     write_png(shrine_orb_texture(), os.path.join(tex, "particle/shrine_orb.png"))
+    write_png(shrine_sparkle_texture(), os.path.join(tex, "particle/shrine_sparkle.png"))
 
     claw = read_png(os.path.join(tex, "item/claw.png"))
     write_png(gen_double_claw.double_claw(claw, "b"), os.path.join(tex, "item/double_claw.png"))  # 2026-12-13: new look, Lonzi chose b
