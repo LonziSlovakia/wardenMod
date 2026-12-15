@@ -6,14 +6,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:reinforced_deepslate",
-          "conditions": [
-            {
-              "condition": "minecraft:match_tool",
-              "predicate": {
-                "items": "wardenheart:warden_pickaxe"
-              }
+          "condition": {
+            "type": "minecraft:match_tool",
+            "predicate": {
+              "items": "wardenheart:warden_pickaxe"
             }
-          ]
+          }
         }
       ],
       "rolls": 1.0

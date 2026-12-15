@@ -6,20 +6,13 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:map",
-          "functions": [
+          "name": "minecraft:buried_ancient_city_map",
+          "modifier": [
             {
-              "function": "minecraft:exploration_map",
-              "destination": "wardenheart:on_ancient_city_maps",
-              "decoration": "wardenheart:ancient_city",
+              "type": "minecraft:exploration_map",
+              "decoration": "minecraft:ancient_city",
+              "destination": "#minecraft:on_ancient_city_maps",
               "search_radius": 100
-            },
-            {
-              "function": "minecraft:set_name",
-              "name": {
-                "translate": "filled_map.wardenheart.ancient_city"
-              },
-              "target": "item_name"
             }
           ]
         }

@@ -18,12 +18,10 @@
         }
       ],
       "rolls": 1.0,
-      "conditions": [
-        {
-          "condition": "minecraft:random_chance",
-          "chance": 0.47
-        }
-      ]
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.47
+      }
     }
   ],
   "random_sequence": "minecraft:entities/warden"
