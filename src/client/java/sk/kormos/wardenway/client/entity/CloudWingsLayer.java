@@ -40,15 +40,18 @@ public class CloudWingsLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 	public static LayerDefinition createLayer() {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
-		root.addOrReplaceChild("wing", CubeListBuilder.create().texOffs(0, 0).addBox(0.0F, -4.0F, 0.0F, 0.0F, 5.0F, 6.0F), PartPose.ZERO);
+		// two parts: submitted parts are drawn later, so one shared part would end up twice in the last pose set (both on one leg)
+		for (String name : new String[] { "right", "left" }) {
+			root.addOrReplaceChild(name, CubeListBuilder.create().texOffs(0, 0).addBox(0.0F, -4.0F, 0.0F, 0.0F, 5.0F, 6.0F), PartPose.ZERO);
+		}
 		return LayerDefinition.create(mesh, 16, 16);
 	}
 
-	private static ModelPart wing() {
+	private static ModelPart wing(final String name) {
 		if (parts == null) {
 			parts = Minecraft.getInstance().getEntityModels().bakeLayer(LAYER);
 		}
-		return parts.getChild("wing");
+		return parts.getChild(name);
 	}
 
 	@Override
@@ -66,7 +69,7 @@ public class CloudWingsLayer extends RenderLayer<AvatarRenderState, PlayerModel>
 	// side: -1 = right leg (outer side is -x), 1 = left leg.
 	private static void submitWing(final ModelPart leg, final float side, final float flap, final PoseStack poseStack,
 			final SubmitNodeCollector collector, final int lightCoords) {
-		ModelPart wing = wing();
+		ModelPart wing = wing(side < 0 ? "right" : "left");
 		wing.resetPose();
 		wing.x = side * 2.3F;
 		wing.y = 10.0F;
