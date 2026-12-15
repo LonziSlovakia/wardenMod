@@ -65,6 +65,10 @@
   V 26.4 je to vanilla `buried_ancient_city_map` (pozri CLAUDE.md vetvy 26.4).
 - **GitHub**: verejný repozitár `LonziSlovakia/wardenMod` (12-15, Lonzi chcel verejný), licencia MIT (Lonzi vybral). Vetvy `main` a `26.4`.
   16 starých commitov má Lonziho gmail ako autora – Lonzimu to nevadí. Push po otestovaní.
+- **Psy** (12-15, Lonzi „vylepšiť grafiku“): `tools/texgen/gen_hounds.py <sculk a|b> <frost a|b>` (volajú ho aj gen_v12/gen_v15), v móde A:
+  Sculk Hound = kostené rebrá na bokoch so svetlom medzi nimi, svietiaca žila po chrbte, konce uší a chvosta; Frost Hound = cencúle od chrbta,
+  modrosivé brucho a labky, ľadové konce uší a chvosta. Pozor: telo a hriva vlka sú v modeli otočené – chrbát je bočná hrana plochy boku (`spine_x`).
+  Fotky `-Ptests=hounds` (`HoundShowcaseTest`), porovnanie `grafika/entity/hounds_porovnanie_zboku.png` (pôvodné / A / B), Lonzi ešte nepotvrdil.
 - Lonzi 12-15: udržiavať 26.2 aj 26.4 – všetko, čo ide, aj do 26.2 (veci s 26.4 blokmi iba v 26.4).
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
