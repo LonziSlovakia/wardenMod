@@ -1,9 +1,12 @@
 # WardenHeart
 
-## Setup
+A Fabric mod for Minecraft about the deep dark: the Warden's heart, the Sculk Realm dimension, its towers, dwellings and creatures,
+bracelets, Cloud Boots and more.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+- Branch `main` = Minecraft 26.2, branch `26.4` = Minecraft 26.4.
+- Build: `./gradlew build` (Java 25+), the jar is in `build/libs/`.
+- Tests: `./gradlew runClientGameTest`.
 
 ## License
 
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+MIT, see `LICENSE`.

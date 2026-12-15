@@ -5,13 +5,13 @@
 	"name": "WardenHeart",
 	"description": "This is an example description! Tell everyone what your mod is about!",
 	"authors": [
-		"Me!"
+		"LonziSlovakia"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://github.com/LonziSlovakia/wardenMod",
+		"sources": "https://github.com/LonziSlovakia/wardenMod"
 	},
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"icon": "assets/wardenheart/icon.png",
 	"environment": "*",
 	"entrypoints": {
