@@ -22,7 +22,7 @@
   warden brnenie ako ikony = netheritový tvar s tieňom v warden farbách + blikanie (oblečené brnenie animáciu nepodporuje),
   Warden Horn B (tvar kozieho rohu, tmavý sculk, kostený náustok), plán farm = mrkva, plán build = domček, Builder Wand s fialovou hviezdičkou,
   Pearl = stará perla len jemne dotieňovaná (nové gule sa Lonzimu nepáčili), vedro s wispom má tykadlá.
-  Ancient Flint ostáva pôvodný (Lonzi). Cloud Boots (12-14) = modré s bielymi krídielkami (návrh B) + zlatý prúžok okolo členka (riadok 5, Lonzi chcel vyššie); oblečené na hráčovi (`entity/equipment/humanoid/cloud.png`) nezmenené.
+  Ancient Flint ostáva pôvodný (Lonzi). Cloud Boots (12-14) = modré s bielymi krídielkami (návrh B) + zlatý prúžok okolo členka; oblečené na hráčovi pozri sekciu 12-15.
   `grafika/item`: `<názov>_new` = čo je v móde (GIF = blikajúce), `_old` iba pri nezmenených veciach; nahradené a zamietnuté sa mažú.
 - 12-14: Builder Wand ikona je animovaná (8 snímok, hviezdička sa trblieta, odletujú z nej iskry – `builder_wand_frames`;
   FINÁLNE (12-14): Lonzi si palicu nakreslil sám (8 snímok) – `tools/texgen/still/builder_wand_lonzi.gif` (jeho originál, 32×32 so šedým
@@ -35,6 +35,24 @@
   držiteľ si ich kreslí sám (`client/WandSparkles`) – v prvej osobe 1,3 bloku pred kamerou pri nakreslenej hviezdičke
   (pri ruke boli tesne pred kamerou obrovské). Screenshot `warden_5b_hotbar_wand_sparkles` (VisualShowcaseTest).
 - Spoločné zmeny pre 26.2 aj 26.4: commit na `main`, potom `git checkout 26.4 && git cherry-pick <commit>`.
+- Commity BEZ „Co-Authored-By: Claude“ a bez odkazu na session (Lonzi 12-15 vypol).
+
+## 12-15: Podzemné domčeky v Realme + Cloud Boots na nohách
+- **Domčeky** (`wardenheart:sculk_dwelling`, Lonziho nápad z NAPADY.md + moje doplnky): `tools/worldgen/gen_dwellings.py` (volá ho aj koniec
+  `gen_sculk_realm.py`). Izba 5×5×2 zakopaná (podlaha 6 pod povrchom), vchody 30 % padacie dvierka + rebrík (`hatch`), 30 % schody v jarku
+  so smrekovými dverami, 30 % železné dvere + tlačidlá z oboch strán (mobi neotvoria), 10 % piestové dvere (2 sticky piesty v stene, páka pri
+  dverách: ZAPNUTÁ = zatvorené, kvázi-konektivita prepne aj spodný piest). 10 rozložení na typ (seed), obraz iba v rozložení 0 (= 10 %).
+  Vnútri: crafting table (60 % sviečky), truhla, 70 % pec s niečím vnútri, 50 % posteľ, 1–3 pracovné bloky, 40 % sud, 35 % pult s denníkom
+  (5 krátkych hintov po anglicky), pavučiny, soul fakľa, sculk v podlahe. Loot `chests/sculk_dwelling`: zhnité mäso vždy, 60 % jedovatý zemiak,
+  40 % pavučiny, 1–3 drobnosti, **2 % Echo Pearl**. Spacing 12/4 (veže 20/8). Processor: múry sa nestavajú do vzduchu (na svahu trčali).
+  `start_height` = 1 − GROUND (hra posúva štart o 1 nadol; s −GROUND bola podlaha 7 pod povrchom).
+- Test + svet pre Lonziho: `gradlew runClientGameTest -Ptests=dwellings` (`DwellingShowcaseTest`, iba keď sa vyžiada): v Realme na x 300
+  4 rady (typy) × 3 rozloženia + kópia bez stropov (x 360) na fotky, overí loot, obrazy, otvorenie dverí, prirodzený domček (locate, hĺbka 5–7),
+  a skopíruje svet do `run/saves/WardenHeart - domceky` (otvoriť cez `gradlew runClient`). Pozor: `String.format` so slovenským locale píše
+  desatinnú čiarku → príkazy cez `fmt` (Locale.ROOT). Náhľady: `grafika/struktury/domcek_<typ>_new.png` (hore zhora, dole zvnútra).
+- **Cloud Boots na nohách** modré + zlatý pás (riadok 27) – `gen_v17_art.cloud_worn` zo `still/cloud_worn_gray.png`. Krídielka pri pätách
+  (`client/entity/CloudWingsLayer`, textúra `entity/cloud_wings.png` z `gen_v17_art.cloud_wings`) mávajú ako plutvy wispa (rovnaký sínus).
+  Iba na hráčoch/mannequinoch (AvatarRenderer), nie na armor stande. Fotky: `VisualShowcaseTest` `warden_4b_*` (zozadu) a `4c/4d` (mannequin).
 
 ## Ako spustiť a testovať (pre Lonziho aj pre agenta v novej konverzácii)
 Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):

@@ -66,6 +66,7 @@ public class WardenHeartClient implements ClientModInitializer {
 		WardenHints.register();
 		WandSparkles.register();
 		ModelLayerRegistry.registerModelLayer(sk.kormos.wardenway.client.entity.BraceletLayer.LAYER, sk.kormos.wardenway.client.entity.BraceletLayer::createLayer);
+		ModelLayerRegistry.registerModelLayer(sk.kormos.wardenway.client.entity.CloudWingsLayer.LAYER, sk.kormos.wardenway.client.entity.CloudWingsLayer::createLayer);
 		sk.kormos.wardenway.client.entity.BraceletLayer.registerClient();
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(sk.kormos.wardenway.entity.ColossusShriek.Payload.TYPE,
 				(payload, context) -> sk.kormos.wardenway.entity.ColossusShriek.setClientLocked(payload.locked()));
@@ -76,6 +77,7 @@ public class WardenHeartClient implements ClientModInitializer {
 		net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 			if (renderer instanceof net.minecraft.client.renderer.entity.player.AvatarRenderer<?> avatar) {
 				helper.register(new sk.kormos.wardenway.client.entity.BraceletLayer(avatar));
+				helper.register(new sk.kormos.wardenway.client.entity.CloudWingsLayer(avatar));
 			}
 		});
 		net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry.register(sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE_ENTITY,

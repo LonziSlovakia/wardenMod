@@ -253,6 +253,43 @@ def warden_horn(variant):
 
 # Writes the textures Lonzi chose on 2026-12-13 (Cloud Boots on 12-14) into the mod (tex = textures dir). Still pictures of the
 # blinking ones are in tools/texgen/still. gen_v12_art.main() calls this at the end, so a full regeneration keeps them.
+# 12-15 Lonzi: the boots on the player blue like the item (they were grey), gold band around the ankle (row 27 of the leg sides).
+# still/cloud_worn_gray.png = the old grey texture; its shades keep their order on the item's blue ramp.
+CLOUD_RAMP = [(60, 112, 204), (90, 150, 232), (130, 186, 246), (182, 216, 255)]
+WORN_GOLD = [(232, 186, 48), (252, 222, 92)]
+
+
+def cloud_worn(grey):
+    lums = sorted({sum(get(grey, x, y)[:3]) for x in range(64) for y in range(32) if get(grey, x, y)[3]})
+    out = new_image(64, 32)
+    for y in range(32):
+        for x in range(64):
+            c = get(grey, x, y)
+            if not c[3]:
+                continue
+            i = lums.index(sum(c[:3])) * (len(CLOUD_RAMP) - 1) // max(1, len(lums) - 1)
+            put(out, x, y, CLOUD_RAMP[i] + (255,))
+    for x in range(16):
+        if get(out, x, 27)[3]:
+            put(out, x, 27, WORN_GOLD[(x // 4) % 2 == 1] + (255,))   # front and back faces light, sides darker
+    return out
+
+
+# Little wings at the heels (CloudWingsLayer): a flat 6x5 feather plane, both faces (west at u 0, east at u 6, v 6).
+WING = ["....LW", "..LWWW", ".LWWWS", "LWWWS.", "SSWS.."]
+WING_COLORS = {"W": (255, 255, 255), "L": (200, 214, 236), "S": (150, 186, 236)}
+
+
+def cloud_wings():
+    img = new_image(16, 16)
+    for face_u in (0, 6):
+        for v, row in enumerate(WING):
+            for u, ch in enumerate(row if face_u == 0 else row[::-1]):
+                if ch != ".":
+                    put(img, face_u + u, 6 + v, WING_COLORS[ch] + (255,))
+    return img
+
+
 def apply_chosen(tex):
     import gen_sculk_shimmer
     here = os.path.dirname(os.path.abspath(__file__))
@@ -271,6 +308,8 @@ def apply_chosen(tex):
     write_png(mason_plan("farm_b"), os.path.join(tex, "item/mason_plan_farm.png"))
     write_png(mason_plan("build_a"), os.path.join(tex, "item/mason_plan_build.png"))
     write_png(cloud_boots_chosen(), os.path.join(tex, "item/cloud_boots.png"))
+    write_png(cloud_worn(read_png(os.path.join(here, "still/cloud_worn_gray.png"))), os.path.join(tex, "entity/equipment/humanoid/cloud.png"))
+    write_png(cloud_wings(), os.path.join(tex, "entity/cloud_wings.png"))
 
 
 if __name__ == "__main__":

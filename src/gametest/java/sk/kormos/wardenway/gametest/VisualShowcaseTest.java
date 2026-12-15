@@ -51,6 +51,23 @@ public class VisualShowcaseTest implements FabricClientGameTest {
 			world.getServer().runCommand("item replace entity @a armor.head with wardenheart:warden_skull");
 			context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
 			shot(context, world, "4_worn_player", "tp @a 1 -60 -6 180 0");
+			// 12-15: Cloud Boots worn - blue, gold band, little wings at the heels flapping like the wisp's fins (4 moments)
+			world.getServer().runCommand("item replace entity @a armor.head with minecraft:air");
+			world.getServer().runCommand("item replace entity @a armor.feet with wardenheart:cloud_boots");
+			context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			for (int i = 0; i < 4; i++) {
+				shot(context, world, "4b_cloud_wings_back_" + i, "tp @a 1 -60 -6 30 45");
+				context.waitTicks(3);
+			}
+			// a mannequin (player model) with the boots, seen from its side and from behind in first person
+			context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+			world.getServer().runCommand("summon minecraft:mannequin 6.5 -60 -6.5 {Rotation:[90f,0f],equipment:{feet:{id:\"wardenheart:cloud_boots\",count:1}}}");
+			for (int i = 0; i < 3; i++) {
+				shot(context, world, "4c_cloud_wings_side_" + i, "tp @a 6.5 -60 -8.6 0 30");
+				context.waitTicks(3);
+			}
+			shot(context, world, "4d_cloud_wings_behind", "tp @a 8.6 -60 -6.5 90 30");
+			world.getServer().runCommand("item replace entity @a armor.feet with minecraft:air");
 			context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 
 			// item icons in the hotbar
