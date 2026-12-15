@@ -9,7 +9,7 @@
 import json
 import random
 
-from gen_sculk_realm import NS, WASTES, DATA_VERSION, Byte, Double, IntArray, state, write_json, write_nbt
+from gen_sculk_realm import NS, WASTES, DATA_VERSION, Byte, Double, IntArray, output_state, state, write_json, write_nbt
 
 DWELLING_SPACING = 12        # 1 per 12x12 chunks on average - more often than towers (20), it should feel like a settlement
 DWELLING_SEPARATION = 4
@@ -283,7 +283,7 @@ def pool():
 def processors():
     rules = [{"input_predicate": {"predicate_type": "minecraft:block_match", "block": "minecraft:" + name},
               "location_predicate": {"predicate_type": "minecraft:block_match", "block": "minecraft:air"},
-              "output_state": {"Name": "minecraft:air"}} for name, _ in WALLS]
+              "output_state": output_state("air")} for name, _ in WALLS]
     return {"processors": [{"processor_type": "minecraft:rule", "rules": rules}]}
 
 
