@@ -660,9 +660,9 @@ def main():
     write_png(icon_image(ICONS["rosite"]), os.path.join(tex, "item/rosite.png"))
     write_item_json("rosite")
 
-    skin, glow = hound_textures(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png")))
-    write_png(skin, os.path.join(tex, "entity/sculk_hound.png"))
-    write_png(glow, os.path.join(tex, "entity/sculk_hound_glow.png"))
+    # 12-15: the hound skins are drawn by gen_hounds.py (Lonzi's pick, variant a) - the old hound_textures() stays only as history
+    import gen_hounds
+    gen_hounds.write("sculk_hound", gen_hounds.sculk_a(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png"))))
     # Echo Sentinel textures: tools/texgen/gen_echo_golem.py since v1.6.5 (echo golem look) - not written here any more
     write_png(icon_image(ICONS["staff"]), os.path.join(tex, "item/staff.png"))
     witch = wish_witch_texture(read_png(jar.read("assets/minecraft/textures/entity/witch/witch.png")))

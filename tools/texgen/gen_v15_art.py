@@ -328,9 +328,9 @@ def main():
     rosite = read_png(os.path.join(TEX, "item/rosite.png"))  # ours
     write_png(charmed(ring, rosite), os.path.join(TEX, "item/tide_ring_rosite.png"))
     write_png(silhouette(read_png(os.path.join(TEX, "item/claw.png"))), os.path.join(TEX, "gui/sprites/container/slot/claw.png"))
-    skin, glow = frost_hound(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png")))
-    write_png(skin, os.path.join(TEX, "entity/frost_hound.png"))
-    write_png(glow, os.path.join(TEX, "entity/frost_hound_glow.png"))
+    # 12-15: the hound skins are drawn by gen_hounds.py (Lonzi's pick, variant a) - the old frost_hound() stays only as history
+    import gen_hounds
+    gen_hounds.write("frost_hound", gen_hounds.frost_a(read_png(jar.read("assets/minecraft/textures/entity/wolf/wolf_tame.png"))))
     write_png(silhouette(vanilla("item/totem_of_undying")), os.path.join(TEX, "gui/sprites/container/slot/totem.png"))
     write_png(ring_silhouette(), os.path.join(TEX, "gui/sprites/container/slot/ring.png"))
     split_colossus_glow()
