@@ -7,13 +7,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 
 /**
  * 12-15: the Ancient City Map (wardenheart:items/ancient_city_map, AncientCityMap) in a normal world: it must turn into a filled map
- * with our marker, and the expert cartographer must sell it. Screenshot of the map in hand: warden_map_ancient_city.
+ * with the marker (26.2 ours, 26.4 vanilla's buried_ancient_city_map), and the expert cartographer must sell it. Screenshot of the map in hand: warden_map_ancient_city.
  * Only when asked (a normal world + structure search is slow): gradlew runClientGameTest -Ptests=ancientCityMap
  */
 public class AncientCityMapTest implements FabricClientGameTest {
@@ -33,7 +32,7 @@ public class AncientCityMapTest implements FabricClientGameTest {
 			String marker = world.getServer().computeOnServer(server -> {
 				ServerPlayer player = player(server);
 				ItemStack map = player.getInventory().getItem(0);
-				if (!map.is(Items.FILLED_MAP)) {
+				if (!map.has(net.minecraft.core.component.DataComponents.MAP_ID)) {   // 26.2 filled_map, 26.4 buried_ancient_city_map
 					return "no filled map: " + map;
 				}
 				MapItemSavedData data = MapItem.getSavedData(map, player.level());
@@ -44,7 +43,7 @@ public class AncientCityMapTest implements FabricClientGameTest {
 				return out.toString();
 			});
 			System.out.println("[wardenheart-test] ancient city map: " + marker);
-			check(marker.startsWith("Ancient City Map") && marker.contains("wardenheart:ancient_city"), "the map is filled and marks an Ancient City");
+			check(marker.contains("Ancient City Map") && marker.contains(":ancient_city"), "the map is filled and marks an Ancient City");
 			// HUD stays on: hiding it hides the hand with the map too.
 			cmd(world, "tp @a ~ ~ ~ 0 70");
 			context.waitTicks(60);
@@ -60,8 +59,8 @@ public class AncientCityMapTest implements FabricClientGameTest {
 					var villager = net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
 					villager.setPos(player(server).position());
 					villager.setVillagerData(villager.getVillagerData().withProfession(profession).withLevel(4));
-					found += villager.getOffers().stream().anyMatch(offer -> offer.getResult().is(Items.FILLED_MAP)
-							&& offer.getResult().getHoverName().getString().equals("Ancient City Map")) ? 1 : 0;
+					found += villager.getOffers().stream().anyMatch(offer -> offer.getResult().has(net.minecraft.core.component.DataComponents.MAP_ID)
+							&& offer.getResult().getHoverName().getString().contains("Ancient City Map")) ? 1 : 0;
 					villager.discard();
 				}
 				return found;
