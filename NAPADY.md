@@ -34,11 +34,12 @@ Zapísané 2026-12-12, upratané 12-15. Hotové veci sa odtiaľto mažú (popis 
   (začaruje, ak to nie je chcený enchant, dá ju do grindstonu – vráti XP, cooldown, skúsi znova); keď trafí chcený enchant, dá ho do knihy.
   XP a lapis z truhlice. Ešte domyslieť, odkiaľ berie XP.
   Navyše: keď dlho nemá robotu, ide si sadnúť na sedák (26.4) a zavrie oči, akoby driemal.
-- Sculk trim (Lonzi 12-15): svietiaci/pulzujúci trim, poschovávaný v Realme ako odmena. 5 návrhov (animovaný náhľad, nie z hry):
-  `grafika/trim/sculk_trim_navrhy.gif` z `tools/texgen/gen_sculk_trim_preview.py` – a pulzujúce pásy, b mexická vlna (pás svetla ide od
-  čižiem k helme), c sculk bodky (blikajú každá zvlášť), d srdce a žilky (dvojitý úder, svetlo tečie žilkami), e celé brnenie dýcha
-  (Lonziho prvý nápad). V pokoji sú a–d tmavé sculk čiary – inak by sa na diamantovom brnení stratili (diamant má skoro rovnakú farbu
-  ako sculk zelená). ČAKÁ na Lonziho výber, potom spraviť naozaj (vlastná render vrstva, vanilla trimy nepulzujú).
+- Sculk trim (Lonzi 12-15, 12-18): svietiaci/pulzujúci trim, poschovávaný v Realme ako odmena. Z 5 návrhov (`grafika/trim/sculk_trim_navrhy.gif`)
+  sa mu páčili b, c, d (a a e nie). Ďalšie kolo: matica 3x3 vzor × animácia, `grafika/trim/sculk_trim_matica_<iron|diamond|netherite>.gif`
+  z `tools/texgen/gen_sculk_trim_matrix.py`. Vzory: spojité čiary (cik-cak slučky okolo trupu, špirály okolo rúk a nôh, čelenka, pásy na
+  čižmách), bodky, srdce a žilky (aj dozadu, chrbtica). Animácie: vlna (od čižiem hore, točí sa okolo tela), náhodne blikanie, zo srdca (ako d).
+  Jeho požiadavky: všetky kusy brnenia, iba na brnení (nie na koži), všetky 4 strany, hustota stredná (trochu viac ako v 1. kole),
+  zložitejšie než prvé kolo. V pokoji tmavé sculk čiary (inak sa stratia na diamante). ČAKÁ na výber, potom vlastná render vrstva.
 - Mapa k ancient city (vanilla ju nemá): u kartografa a ako drop z vaultov trial chambers.
 - Ľadové jaskyne (iba 26.4).
 - Verzie: udržiavať 26.2 aj 26.4. Čo sa dá, dať do oboch; iba veci s 26.4 blokmi ostávajú v 26.4.
