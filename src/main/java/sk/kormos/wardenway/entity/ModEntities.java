@@ -49,6 +49,12 @@ public class ModEntities {
 	public static final EntityType<IceWisp> ICE_WISP = register("ice_wisp",
 			EntityType.Builder.of(IceWisp::new, MobCategory.MISC).sized(1.2F, 1.3F).eyeHeight(0.6F).clientTrackingRange(10));
 
+	// 12-15: the boss on top of the Battle Tower and its blue soul fireball.
+	public static final EntityType<SculkTyrant> SCULK_TYRANT = register("sculk_tyrant",
+			EntityType.Builder.of(SculkTyrant::new, MobCategory.MISC).sized(1.8F, 2.8F).eyeHeight(2.3F).fireImmune().clientTrackingRange(16));
+	public static final EntityType<SoulFireball> SOUL_FIREBALL = register("soul_fireball",
+			EntityType.Builder.<SoulFireball>of(SoulFireball::new, MobCategory.MISC).sized(0.6F, 0.6F).clientTrackingRange(6).updateInterval(2));
+
 	// Was 1 in 3, Lonzi found barely one Wisp and wanted about 3x more (= always); then a fifth fewer again.
 	private static final float WISP_SPAWN_CHANCE = 0.8F;
 
@@ -73,6 +79,7 @@ public class ModEntities {
 		FabricDefaultAttributeRegistry.register(ECHO_SENTINEL, EchoSentinel.createAttributes());
 		FabricDefaultAttributeRegistry.register(WISH_WITCH, WishWitch.createAttributes());
 		FabricDefaultAttributeRegistry.register(ICE_WISP, IceWisp.createAttributes());
+		FabricDefaultAttributeRegistry.register(SCULK_TYRANT, SculkTyrant.createAttributes());
 		WishWitch.register();
 		FabricDefaultAttributeRegistry.register(SCULK_HOUND, Wolf.createAttributes());
 		FabricDefaultAttributeRegistry.register(FROST_HOUND, Wolf.createAttributes());

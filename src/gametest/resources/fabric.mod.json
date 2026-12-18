@@ -12,7 +12,8 @@
       "sk.kormos.wardenway.gametest.PerformanceTest",
       "sk.kormos.wardenway.gametest.DwellingShowcaseTest",
       "sk.kormos.wardenway.gametest.AncientCityMapTest",
-      "sk.kormos.wardenway.gametest.HoundShowcaseTest"
+      "sk.kormos.wardenway.gametest.HoundShowcaseTest",
+      "sk.kormos.wardenway.gametest.BattleTowerTest"
     ]
   },
   "depends": {

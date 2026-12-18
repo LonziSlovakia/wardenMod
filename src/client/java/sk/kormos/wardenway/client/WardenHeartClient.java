@@ -18,6 +18,8 @@ import sk.kormos.wardenway.block.ModMenuTypes;
 import sk.kormos.wardenway.client.entity.EchoSentinelModel;
 import sk.kormos.wardenway.client.entity.EchoSentinelRenderer;
 import sk.kormos.wardenway.client.entity.SculkColossusModel;
+import sk.kormos.wardenway.client.entity.SculkTyrantModel;
+import sk.kormos.wardenway.client.entity.SculkTyrantRenderer;
 import sk.kormos.wardenway.client.entity.FrostHoundRenderer;
 import sk.kormos.wardenway.client.entity.SculkHoundRenderer;
 import sk.kormos.wardenway.client.entity.SculkColossusRenderer;
@@ -57,6 +59,9 @@ public class WardenHeartClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(SculkWispModel.LAYER, SculkWispModel::createBodyLayer);
 		ModelLayerRegistry.registerModelLayer(SculkColossusModel.LAYER, SculkColossusModel::createBodyLayer);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_COLOSSUS, SculkColossusRenderer::new);
+		ModelLayerRegistry.registerModelLayer(SculkTyrantModel.LAYER, SculkTyrantModel::createBodyLayer);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT, SculkTyrantRenderer::new);
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SOUL_FIREBALL, net.minecraft.client.renderer.entity.NoopRenderer::new); // all particles
 		ModelLayerRegistry.registerModelLayer(EchoSentinelModel.LAYER, EchoSentinelModel::createBodyLayer);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.ECHO_SENTINEL, EchoSentinelRenderer::new);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_HOUND, SculkHoundRenderer::new);

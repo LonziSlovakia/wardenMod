@@ -842,6 +842,8 @@ def main():
     write_json("loot_table/chests/sculk_tower.json", tower_loot(max_levels, caps))
     import gen_dwellings  # 12-15: underground dwellings (own file, it uses the helpers above)
     gen_dwellings.write_all()
+    import gen_battle_tower  # 12-15: Battle Tower with the Sculk Tyrant (own file)
+    gen_battle_tower.write_all()
     print(f"ok: {len(max_levels) - len(ENCHANT_SKIP)} enchanted books in tower loot, raised caps: {caps}")
 
 

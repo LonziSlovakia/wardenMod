@@ -156,5 +156,8 @@
   "charm.wardenheart.emerald": "Emerald - a slot for a Claw",
   "charm.wardenheart.lantern": "Lantern - you light up like a torch",
   "item.wardenheart.lantern_gem": "Lantern Gem",
-  "charm.wardenheart.rosite": "Rosite - +10 damage with a bare fist"
+  "charm.wardenheart.rosite": "Rosite - +10 damage with a bare fist",
+  "entity.wardenheart.sculk_tyrant": "Sculk Tyrant",
+  "entity.wardenheart.soul_fireball": "Soul Fireball",
+  "item.wardenheart.sculk_tyrant_spawn_egg": "Sculk Tyrant Spawn Egg"
 }

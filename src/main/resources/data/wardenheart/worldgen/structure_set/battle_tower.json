@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 734119052,
+    "separation": 16,
+    "spacing": 49,
+    "exclusion_zone": {
+      "other_set": "wardenheart:sculk_tower",
+      "chunk_count": 4
+    }
+  },
+  "structures": [
+    {
+      "structure": "wardenheart:battle_tower",
+      "weight": 1
+    }
+  ]
+}
