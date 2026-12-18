@@ -79,7 +79,7 @@ public class SoulFireball extends AbstractHurtingProjectile {
 			victim.hurtServer(level, this.damageSources().mobProjectile(this, owner instanceof LivingEntity living ? living : null), BLAST_DAMAGE);
 			Vec3 away = victim.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
 			victim.setDeltaMovement(victim.getDeltaMovement().add(away.x * 0.6, 0.35, away.z * 0.6));
-			victim.hurtMarked = true;
+			victim.syncVelocity = true;
 		}
 		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, this.getX(), this.getY(), this.getZ(), 40, 0.6, 0.6, 0.6, 0.08);
 		level.sendParticles(ParticleTypes.SOUL, this.getX(), this.getY(), this.getZ(), 10, 0.5, 0.5, 0.5, 0.03);

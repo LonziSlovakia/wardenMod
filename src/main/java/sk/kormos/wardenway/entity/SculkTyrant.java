@@ -231,7 +231,7 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 						&& victim.hurtServer(level, this.damageSources().mobAttack(this), SLAM_DAMAGE)) {
 					Vec3 away = victim.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
 					victim.setDeltaMovement(away.x * 0.9, 0.75, away.z * 0.9);
-					victim.hurtMarked = true;
+					victim.syncVelocity = true;
 				}
 			}
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.5F, 0.6F);
@@ -268,7 +268,7 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 				&& target.hurtServer(level, this.damageSources().mobAttack(this), PUNCH_DAMAGE)) {
 			Vec3 away = target.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
 			target.setDeltaMovement(away.x * 0.8, 0.3, away.z * 0.8);
-			target.hurtMarked = true;
+			target.syncVelocity = true;
 			level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 1.0F, 0.6F);
 			this.punchCooldown = PUNCH_COOLDOWN;
 		} else if (tick == PUNCH_HIT_TICK) {
