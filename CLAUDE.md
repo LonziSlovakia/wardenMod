@@ -75,6 +75,17 @@
   Frost Hound = variant `c` (A + pásik na boku z B). Deep Ice tyrkysový a Frozen Cache ako zamrznutý ľad (námraza pri okraji,
   bublinky, v strede priehľadnejší, pri topení praskliny rastú ako pri kopaní) – `tools/texgen/gen_frozen_ice.py`, náhľad
   `grafika/block/`. Ľad a Colossus paleta zatiaľ overené iba náhľadom (hra nešla spustiť – pád AMD OpenGL drivera `atio6axx.dll` pri štarte).
+- **Battle Tower + Sculk Tyrant** (12-15): `tools/worldgen/gen_battle_tower.py` (spúšťa ho aj gen_sculk_realm) – štvorcová veža 11×11,
+  5 poschodí po 6 blokov, na každom vanilla trial spawner (zombie, skeleton, pavúk, stray, breeze), schody striedavo na východnej a
+  západnej stene (treba prejsť cez miestnosť), truhla s `trial_chambers/supply` + 2 pots, hore aréna 15×15 s 2 vaultmi (kľúče zo
+  spawnerov) a bossom z entity v NBT šablóny. Spacing 49 (≈ 1 na 6 malých veží), exclusion zone 4 chunky od `sculk_tower`.
+  Boss `entity/SculkTyrant.java` (300 hp, brnenie 10): spí (kľačí, päste na zemi), zobudí ho survival hráč do 9 blokov alebo úder;
+  päsť zblízka 9, slam oboma päsťami 14 (18 tickov nápraha), každých 8 s (pod 50 % 5,5 s) `SoulFireball` – modré častice, zásah 7 +
+  výbuch 4 bez Explosion (žiadne bloky). Boss bar iba keď je hore, do 48 blokov. Loot `entities/sculk_tyrant` (totem vždy, echo, diamanty,
+  30 % netherite ingot, 25 % enchanted golden apple). Model `SculkTyrantModel` + skin `tools/texgen/gen_tyrant.py`.
+  Test `-Ptests=battleTower` (šablóna, boj, loot, generovanie v Realme), náhľady `grafika/veza/`. Lonzi to ešte nevidel v hre.
+- Frozen Cache: vkladanie vecí ostáva iba v creative (Lonzi 12-15 ok). Ľad + cache náhľad v hre: `-Ptests=ice`.
+- Sculk trim: 5 návrhov v `grafika/trim/` (NAPADY.md), čaká na výber.
 - Mason kope všetko (aj hlinu) krompáčom z truhlice a rovnako rýchlo: 2 bloky na švih, pauza `MINE_DELAY_TICKS`, tvrdosť bloku nerozhoduje.
 - Lonzi 12-15: udržiavať 26.2 aj 26.4 – všetko, čo ide, aj do 26.2 (veci s 26.4 blokmi iba v 26.4).
 
