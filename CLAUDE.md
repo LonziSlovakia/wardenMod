@@ -24,6 +24,10 @@
   potom padá vždy. Všetky naše loot JSON sú prevedené (12-15 aj `data/minecraft/...`: warden, ancient city, trial chambers – predtým nefungovali),
   generátory píšu 26.4 syntax samy (`gen_sculk_realm.loot_26_4` podľa `gradle.properties`). Nový loot JSON píš rovno v 26.4 syntaxi.
   V prepise `chests/ancient_city.json` je aj vanilla `chiseled_soulshale` (váha 3, chýbal).
+- 12-15 druhé kolo prenesené aj sem: Battle Tower + boss Sculk Tyrant (`gen_battle_tower.py`, `SculkTyrant`, `SoulFireball`,
+  test `-Ptests=battleTower`), Colossus sa prechádza a má tmavšie škvrny, shrine iba hviezdičky, Frost Hound `c`, tyrkysový Deep Ice
+  a nový Frozen Cache (`-Ptests=ice`) – podrobne v `CLAUDE.md` na `main`. Rozdiely iba tu: loot `entities/sculk_tyrant.json` v 26.4 syntaxi,
+  `syncVelocity` namiesto `hurtMarked`, renderery cez `EntityRenderers.register(...)`. V modeloch `Math.clamp` (Mth.clamp v 26.4 nie je).
 - Test Frozen Cache v rieke (sekcia `v156`) občas náhodne padne (`bed=0`); 2× po sebe prešiel – nie je to chyba zmien.
 - Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
   nové návrhy `<názov>_new.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
