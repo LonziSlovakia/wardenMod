@@ -2710,6 +2710,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			moved = Math.max(moved, d);
 		}
 		cmd(world, "kill @e[type=wardenheart:sculk_colossus]");
+		cmd(world, "gamemode survival @a");   // the sections after this one expect survival (Echo Pearl gets used up)
 		check(moved > 2.5 && far < 14.0, "the Colossus strolls (got " + fmt1(moved) + " blocks away) but stays near home (max " + fmt1(far) + " < 14)");
 	}
 
