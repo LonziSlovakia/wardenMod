@@ -82,8 +82,8 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 	public void setupAnim(final SculkTyrantRenderState state) {
 		super.setupAnim(state);
 		float t = state.ageInTicks;
-		this.head.yRot = Mth.clamp(state.yRot, -45.0F, 45.0F) * Mth.DEG_TO_RAD;
-		this.head.xRot = Mth.clamp(state.xRot, -30.0F, 30.0F) * Mth.DEG_TO_RAD;
+		this.head.yRot = Math.clamp(state.yRot, -45.0F, 45.0F) * Mth.DEG_TO_RAD;
+		this.head.xRot = Math.clamp(state.xRot, -30.0F, 30.0F) * Mth.DEG_TO_RAD;
 		float walk = state.walkAnimationPos * 0.55F;
 		float stride = Math.min(1.0F, state.walkAnimationSpeed);
 		this.leftLeg.xRot = Mth.cos(walk) * 0.9F * stride;
@@ -157,7 +157,7 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 	}
 
 	private static float ease(final float t) {
-		float c = Mth.clamp(t, 0.0F, 1.0F);
+		float c = Math.clamp(t, 0.0F, 1.0F);
 		return c * c * (3.0F - 2.0F * c);
 	}
 }
