@@ -28,7 +28,9 @@
   test `-Ptests=battleTower`), Colossus sa prechádza a má tmavšie škvrny, shrine iba hviezdičky, Frost Hound `c`, tyrkysový Deep Ice
   a nový Frozen Cache (`-Ptests=ice`) – podrobne v `CLAUDE.md` na `main`. Rozdiely iba tu: loot `entities/sculk_tyrant.json` v 26.4 syntaxi,
   `syncVelocity` namiesto `hurtMarked`, renderery cez `EntityRenderers.register(...)`. V modeloch `Math.clamp` (Mth.clamp v 26.4 nie je).
-- Test Frozen Cache v rieke (sekcia `v156`) občas náhodne padne (`bed=0`); 2× po sebe prešiel – nie je to chyba zmien.
+- Test Frozen Cache (sekcia `v156`) na 26.4 padá často a zakaždým inde: raz rieka (`bed=0`), raz zakopané cache (`0 of 4 tries`,
+  12-15 3× po sebe). Na main prechádza. Generovanie cache sa 12-15 nemenilo (iba textúry) – OTVORENÉ: zistiť, prečo `place feature`
+  na 26.4 občas nič nepostaví (môže to byť aj skutočná chyba vo svete, nielen v teste).
 - Priečinok `grafika/` (iba lokálne, v `.git/info/exclude`, dočasný – po dohrajkaní s grafikou zmazať): zväčšené náhľady našich textúr `<názov>_old.png`,
   nové návrhy `<názov>_new.png`, `_vanilla_26.4/` = vzory z hry. Skutočné textúry ostávajú v `src/main/resources/assets/wardenheart/textures/`.
 Projekt je na Windowse, Gradle sa spúšťa z WSL cez `cmd.exe` s JDK 26 (cesta k JDK je nutná, systémová Java je iná):
