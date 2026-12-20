@@ -33,6 +33,9 @@ import org.jspecify.annotations.Nullable;
  * shoulders and two fists that float beside it. Sleeps (kneels, fists on the floor) until a survival player comes within WAKE_RANGE
  * or hurts it, then: a boss bar, punches up close, a heavy two-fist slam (wind-up you can see - step back), and every FIRE_COOLDOWN
  * a blue soul fireball (SoulFireball - no block damage). Under half health the fireballs come faster.
+ * 12-20 second round (Lonzi): twice the health (600: Warden 500, Ender Dragon 200, Colossus 1024); waking up it first stands and
+ * ROARS; a roar attack (jaw wide open, a long roar, every sculk speck flares up to full - client - and every player around is
+ * stunned for 1 s and gets Nausea for 10 s); a player in the air when the slam lands is thrown only a third as far (so jump!).
  * Model / skin: client SculkTyrantModel, tools/texgen/gen_tyrant.py. Loot: loot_table/entities/sculk_tyrant.
  */
 public class SculkTyrant extends PathfinderMob implements Enemy {
@@ -40,8 +43,19 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 	public static final int SLAM = 1;
 	public static final int CAST = 2;
 	public static final int PUNCH = 3;
+	public static final int WAKE = 4;
+	public static final int ROAR = 5;
 
-	public static final float MAX_HEALTH = 300.0F;
+	public static final float MAX_HEALTH = 600.0F;     // 12-20 Lonzi: twice as much (was 300)
+	public static final int WAKE_TICKS = 60;            // stands up (WAKE_STAND_TICKS), then roars
+	public static final int WAKE_STAND_TICKS = 20;
+	public static final int ROAR_TICKS = 50;
+	public static final int ROAR_HIT_TICK = 12;
+	private static final int ROAR_COOLDOWN = 440;       // 22 s
+	private static final double ROAR_RANGE = 16.0;
+	private static final int ROAR_STUN_TICKS = 20;
+	private static final int ROAR_NAUSEA_TICKS = 200;
+	private static final double AIRBORNE_KNOCKBACK = 1.0 / 3.0;
 	public static final int SLAM_TICKS = 30;
 	public static final int SLAM_HIT_TICK = 18;
 	public static final int CAST_TICKS = 16;
@@ -56,12 +70,12 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 	private static final int PUNCH_COOLDOWN = 25;
 	private static final double SLAM_RANGE = 5.0;
 	private static final double SLAM_REACH = 4.0;       // radius of the blast in front of it
-	private static final double PUNCH_RANGE = 3.7;
+	private static final double PUNCH_RANGE = 4.0;
 	private static final double WAKE_RANGE = 9.0;
 	private static final double TARGET_RANGE = 32.0;
 	private static final double BAR_RANGE = 48.0;
-	private static final double SHOULDER_SIDE = 1.1;    // soul flames: where the shoulder fire blocks are (blocks from the middle, height)
-	private static final double SHOULDER_HEIGHT = 2.8;
+	private static final double SHOULDER_SIDE = 1.26;   // soul flames: where the shoulder fire blocks are (blocks from the middle, height)
+	private static final double SHOULDER_HEIGHT = 2.9;
 
 	private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(SculkTyrant.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(SculkTyrant.class, EntityDataSerializers.BOOLEAN);
@@ -73,6 +87,7 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 	private int fireCooldown = 60;
 	private int slamCooldown;
 	private int punchCooldown;
+	private int roarCooldown = 240;
 	private boolean punchLeft;
 	private @Nullable Vec3 slamAim;
 
@@ -160,7 +175,8 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 		this.fireCooldown = Math.max(0, this.fireCooldown - 1);
 		this.slamCooldown = Math.max(0, this.slamCooldown - 1);
 		this.punchCooldown = Math.max(0, this.punchCooldown - 1);
-		if (target != null) {
+		this.roarCooldown = Math.max(0, this.roarCooldown - 1);
+		if (target != null && getAction() != WAKE) {
 			this.getLookControl().setLookAt(target, 30.0F, 30.0F);
 		}
 		if (getAction() != IDLE) {
@@ -172,7 +188,9 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 			return;
 		}
 		double distance = this.distanceTo(target);
-		if (this.slamCooldown == 0 && distance < SLAM_RANGE) {
+		if (this.roarCooldown == 0 && distance < ROAR_RANGE * 0.75) {
+			start(ROAR, target);
+		} else if (this.slamCooldown == 0 && distance < SLAM_RANGE) {
 			start(SLAM, target);
 		} else if (this.punchCooldown == 0 && distance < PUNCH_RANGE) {
 			start(PUNCH, target);
@@ -185,12 +203,46 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 		}
 	}
 
+	// 12-20 Lonzi: it stands up from kneeling and the first thing it does is roar (the WAKE action, no attacks until it's done).
 	private void wake(final ServerLevel level) {
 		this.entityData.set(DATA_AWAKE, true);
+		this.entityData.set(DATA_ACTION, WAKE);
+		this.actionStartTick = this.tickCount;
+		this.actionTicks = 0;
+		this.getNavigation().stop();
 		updateBossBar(level);
 		this.fireCooldown = 40;
-		level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.6F);
 		level.sendParticles(ParticleTypes.SCULK_SOUL, this.getX(), this.getY() + 1.5, this.getZ(), 30, 0.8, 1.0, 0.8, 0.05);
+	}
+
+	private int wakeTick(final ServerLevel level, final int tick) {
+		if (tick == WAKE_STAND_TICKS) {
+			roarSound(level);
+		}
+		return WAKE_TICKS;
+	}
+
+	private void roarSound(final ServerLevel level) {
+		level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 4.0F, 0.55F);
+		level.playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3.0F, 0.5F);
+		level.sendParticles(ParticleTypes.SCULK_SOUL, this.getX(), this.getY() + 2.5, this.getZ(), 40, 1.2, 1.0, 1.2, 0.08);
+	}
+
+	// Roar attack: jaw wide open, a long roar; every player around is stunned for a second and sick for 10 s.
+	private int roarTick(final ServerLevel level, final int tick) {
+		if (tick == 0) {
+			roarSound(level);
+		}
+		if (tick == ROAR_HIT_TICK) {
+			for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, this.getBoundingBox().inflate(ROAR_RANGE),
+					p -> p.isAlive() && !p.isCreative() && !p.isSpectator() && p.distanceTo(this) <= ROAR_RANGE)) {
+				sk.kormos.wardenway.item.WardenStun.apply(player, ROAR_STUN_TICKS);
+				player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NAUSEA, ROAR_NAUSEA_TICKS, 0), this);
+			}
+			level.sendParticles(ParticleTypes.SONIC_BOOM, this.getX(), this.getY() + 2.6, this.getZ(), 1, 0.0, 0.0, 0.0, 0.0);
+			this.roarCooldown = ROAR_COOLDOWN;
+		}
+		return ROAR_TICKS;
 	}
 
 	private void start(final int action, final LivingEntity target) {
@@ -208,6 +260,8 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 	private void continueAction(final ServerLevel level, final @Nullable LivingEntity target) {
 		int tick = this.actionTicks++;
 		int length = switch (getAction()) {
+			case WAKE -> wakeTick(level, tick);
+			case ROAR -> roarTick(level, tick);
 			case SLAM -> slamTick(level, tick);
 			case CAST -> castTick(level, tick, target);
 			case PUNCH -> punchTick(level, tick, target);
@@ -230,7 +284,9 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 				if (victim.distanceToSqr(at.x, victim.getY(), at.z) <= SLAM_REACH * SLAM_REACH && Math.abs(victim.getY() - this.getY()) < 2.5
 						&& victim.hurtServer(level, this.damageSources().mobAttack(this), SLAM_DAMAGE)) {
 					Vec3 away = victim.position().subtract(this.position()).multiply(1.0, 0.0, 1.0).normalize();
-					victim.setDeltaMovement(away.x * 0.9, 0.75, away.z * 0.9);
+					// 12-20 Lonzi: in the air when it lands (jumped) = thrown only a third as far
+					double k = victim.onGround() ? 1.0 : AIRBORNE_KNOCKBACK;
+					victim.setDeltaMovement(away.x * 0.9 * k, 0.75 * k, away.z * 0.9 * k);
 					victim.syncVelocity = true;
 				}
 			}

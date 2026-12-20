@@ -138,8 +138,14 @@ public class FrozenCacheBlockEntity extends BlockEntity {
 
 	private static ItemStack rollLoot(final ServerLevel level, final BlockPos pos) {
 		LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).create(LootContextParamSets.CHEST);
-		List<ItemStack> loot = level.getServer().reloadableRegistries().getLootTable(LOOT).getRandomItems(params);
-		return loot.isEmpty() ? ItemStack.EMPTY : loot.getFirst();
+		// the shipwreck map is thrown away when no shipwreck is near (inland) - then roll again, so the cache is never empty
+		for (int tries = 0; tries < 8; tries++) {
+			List<ItemStack> loot = level.getServer().reloadableRegistries().getLootTable(LOOT).getRandomItems(params);
+			if (!loot.isEmpty()) {
+				return loot.getFirst();
+			}
+		}
+		return new ItemStack(net.minecraft.world.item.Items.EMERALD, 3);
 	}
 
 	private record Heat(int points, Direction side) {

@@ -24,6 +24,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.decoration.painting.Painting;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
@@ -43,7 +45,8 @@ import sk.kormos.wardenway.block.PocketDimensionSetup;
 /**
  * 12-15: the underground dwellings (tools/worldgen/gen_dwellings.py) side by side in the Sculk Realm - one row per entrance
  * (hatch, stairs, iron_door, piston_door), 3 layouts each - so Lonzi can walk around them. Checks that every row's chest rolls
- * rotten flesh, that layout 0 has its painting, and that the doors open (iron door button, piston door lever, trapdoor).
+ * rotten flesh, that layout 0 has its painting, that layout 1 has the vault (12-20: a painting over the way in, a fully armored
+ * stand under the room) and that the doors open (iron door button, both piston door levers, trapdoor).
  * Then saves the world and copies it to run/saves/WardenHeart - domceky (open it with gradlew runClient).
  * Only when asked: gradlew runClientGameTest -Ptests=dwellings
  */
@@ -54,7 +57,8 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 	private static final int Z0 = 300;
 	private static final int COLUMN = 12;     // x distance between dwellings of one row
 	private static final int ROW = 22;        // z distance between rows (stair dwellings are 14 long)
-	private static final int GROUND = 5;      // template y of the ground's top block (gen_dwellings.GROUND)
+	private static final int GROUND = 5;      // the ground's top block above the room's floor (gen_dwellings.GROUND)
+	private static final int BASE = 4;        // template y of the room's floor - the vault is under it (gen_dwellings.BASE)
 	private static final int TRENCH = 7;      // stair entrances: room starts 7 blocks into the template (gen_dwellings.TRENCH)
 	private static final int CUTAWAY_X = X0 + 60; // the same grid once more without ceilings, for the pictures from above
 	private static final String WORLD_NAME = "WardenHeart - domceky";
@@ -94,7 +98,7 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 				for (int row = 0; row < ENTRANCES.length; row++) {
 					for (int k = 0; k < 3; k++) {
 						cmd(world, IN_REALM + fmt("place template wardenheart:sculk_dwelling/%s_%d %d %d %d",
-								ENTRANCES[row], k, grid + k * COLUMN, ground - GROUND, Z0 + row * ROW));
+								ENTRANCES[row], k, grid + k * COLUMN, ground - GROUND - BASE, Z0 + row * ROW));
 					}
 					cmd(world, IN_REALM + fmt("setblock %d %d %d minecraft:oak_sign[rotation=4]{front_text:{messages:[\"%s\",\"\",\"\",\"\"]}}",
 							grid - 3, ground + 1, Z0 + row * ROW + 3, ENTRANCES[row]));
@@ -112,7 +116,8 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 			}
 			int paintings = world.getServer().computeOnServer(server -> server.getLevel(ModDimensions.POCKET)
 					.getEntitiesOfClass(Painting.class, new AABB(x1, ground - 10, z1, CUTAWAY_X - 4, ground + 10, z2)).size());
-			check(paintings == ENTRANCES.length, "layout 0 of every entrance has its painting (" + paintings + ")");
+			check(paintings >= 2 * ENTRANCES.length, "layouts 0 and 1 (vault) of every entrance have their paintings (" + paintings + ")");
+			vaults(world, ground, x1, z1, z2);
 
 			for (int row = 0; row < ENTRANCES.length; row++) {
 				int zRow = Z0 + row * ROW;
@@ -165,6 +170,31 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 		check(items.stream().anyMatch(line -> line.contains("rotten_flesh")), entrance + " chest has rotten flesh");
 	}
 
+	// Layout 1 of every row has the vault: a 1x2 painting on the east wall over the doorway of signs, and under the room a stand
+	// in a full set of armor.
+	private static void vaults(final TestSingleplayerContext world, final int ground, final int x1, final int z1, final int z2) {
+		int floor = ground - GROUND;
+		int[] found = world.getServer().computeOnServer(server -> {
+			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
+			int full = 0;
+			for (ArmorStand stand : realm.getEntitiesOfClass(ArmorStand.class, new AABB(x1, floor - 5, z1, CUTAWAY_X - 4, floor, z2))) {
+				boolean all = true;
+				for (EquipmentSlot slot : new EquipmentSlot[] { EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET }) {
+					all &= !stand.getItemBySlot(slot).isEmpty();
+				}
+				full += all ? 1 : 0;
+			}
+			int tall = 0;
+			for (Painting painting : realm.getEntitiesOfClass(Painting.class, new AABB(x1, floor, z1, CUTAWAY_X - 4, floor + 3, z2))) {
+				tall += painting.getVariant().value().height() == 2 ? 1 : 0;
+			}
+			return new int[] { full, tall };
+		});
+		System.out.println("[wardenheart-test] vaults: " + found[0] + " fully armored stands, " + found[1] + " tall paintings");
+		check(found[0] == ENTRANCES.length, "every vault has its fully armored stand (" + found[0] + ")");
+		check(found[1] == ENTRANCES.length, "every vault's way in is hidden behind a tall painting (" + found[1] + ")");
+	}
+
 	// Uses the trapdoor, the iron door's outside button and the piston door's lever like a player would.
 	private static void doors(final ClientGameTestContext context, final TestSingleplayerContext world, final int ground) {
 		int y = ground - GROUND;
@@ -193,6 +223,22 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 		check(open[0], "hatch trapdoor opens");
 		check(open[1], "iron door opens with the outside button");
 		check(open[2], "piston door opens with the lever (both blocks pulled away)");
+		// 12-20 Lonzi: a lever inside too - flipping it closes the door again
+		BlockPos insideLever = new BlockPos(X0 + 1, y + 2, Z0 + 3 * ROW + TRENCH + 1);
+		world.getServer().runOnServer(server -> {
+			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
+			realm.getBlockState(insideLever).useWithoutItem(realm, server.getPlayerList().getPlayers().getFirst(),
+					new BlockHitResult(Vec3.atCenterOf(insideLever), Direction.UP, insideLever, false));
+		});
+		context.waitTicks(6);
+		boolean closed = world.getServer().computeOnServer(server -> !server.getLevel(ModDimensions.POCKET).getBlockState(pistonDoor).isAir());
+		check(closed, "piston door closes again with the lever inside");
+		world.getServer().runOnServer(server -> {   // and open again for walkOut
+			ServerLevel realm = server.getLevel(ModDimensions.POCKET);
+			realm.getBlockState(insideLever).useWithoutItem(realm, server.getPlayerList().getPlayers().getFirst(),
+					new BlockHitResult(Vec3.atCenterOf(insideLever), Direction.UP, insideLever, false));
+		});
+		context.waitTicks(6);
 		shot(context, world, "dwelling_5_doors_open", fmt("tp @a %d %d %d 0 50", X0 + 3, y + 8, Z0 + 3 * ROW + 1));
 	}
 
@@ -247,7 +293,8 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 		check(found != null, "natural dwelling near " + start + " has its crafting table");
 		int depth = found[3] - (found[1] - 1);
 		System.out.println("[wardenheart-test] natural dwelling: table at " + found[0] + " " + found[1] + " " + found[2] + ", surface " + found[3]);
-		check(depth >= 5 && depth <= 7, "natural dwelling floor is dug in under the ground (" + depth + " blocks)");
+		// floor GROUND under the ground's top block -> surface (first air) GROUND + 1 above it; 12-20 the trapdoor stuck out at 5
+		check(depth >= 6 && depth <= 7, "natural dwelling floor is dug in under the ground (" + depth + " blocks)");
 		shot(context, world, "dwelling_6_natural_entrance", fmt("tp @a %d %d %d 0 50", found[0], found[3] + 9, found[2] - 9));
 	}
 

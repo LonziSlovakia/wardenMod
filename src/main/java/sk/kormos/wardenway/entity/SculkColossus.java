@@ -140,10 +140,16 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private static final double WANDER_SPEED = 0.7;   // 12-20: was 0.45 = half a block a second, too slow to read as walking
 	private static final int WANDER_PAUSE_MIN = 120;
 	private static final int WANDER_GIVE_UP = 200;
+	private static final int WANDER_LOOK_FIRST = 25;
+	private static final float MAX_HEAD_TURN = 75.0F; // 12-20 Lonzi: the head turns up to 75 degrees before the body follows
+	private static final float LOOK_AROUND_SPEED = 4.0F; // slow, calm head turns when nobody is around
 	private net.minecraft.core.@Nullable BlockPos home;
 	private @Nullable Vec3 wanderTarget;
 	private int wanderPause = 60;
 	private int wanderLeft;
+	private int wanderLookFirst; // ticks it only looks at where it will walk, before it sets off
+	private @Nullable Vec3 lookSpot; // where it looks around at while it stands
+	private int lookSpotTicks;
 	private int shrieks; // how many of SHRIEK_AT_HEALTH it has done
 	private int roars;
 	private int boomShowTicks;
@@ -294,11 +300,16 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			if (this.position().distanceToSqr(this.wanderTarget.x, this.getY(), this.wanderTarget.z) < 4.0 || --this.wanderLeft <= 0) {
 				this.wanderTarget = null;
 				this.wanderPause = WANDER_PAUSE_MIN + this.random.nextInt(WANDER_PAUSE_MIN);
+			} else if (this.wanderLookFirst > 0) {
+				// 12-20 Lonzi: like other mobs it looks first (the head up to 75 degrees), then the body turns and it sets off
+				this.wanderLookFirst--;
+				this.getLookControl().setLookAt(this.wanderTarget.x, this.getEyeY(), this.wanderTarget.z, LOOK_AROUND_SPEED, HEAD_PITCH_SPEED);
 			} else {
 				this.getMoveControl().setWantedPosition(this.wanderTarget.x, this.wanderTarget.y, this.wanderTarget.z, WANDER_SPEED);
 			}
 			return;
 		}
+		lookAround();
 		if (--this.wanderPause > 0) {
 			return;
 		}
@@ -309,10 +320,30 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 		int y = this.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
 		if (Math.abs(y - this.home.getY()) <= 3) {   // no cliffs, no pits
 			this.wanderTarget = new Vec3(x + 0.5, y, z + 0.5);
-			this.wanderLeft = WANDER_GIVE_UP;
+			this.wanderLeft = WANDER_GIVE_UP + WANDER_LOOK_FIRST;
+			this.wanderLookFirst = WANDER_LOOK_FIRST;
 		} else {
 			this.wanderPause = 20;
 		}
+	}
+
+	// 12-20 Lonzi: standing, it looks around - now and then the head turns to a spot up to MAX_HEAD_TURN degrees to a side and
+	// stays there a while. Far to a side the body slowly follows the head (vanilla BodyRotationControl), like other mobs.
+	private void lookAround() {
+		if (--this.lookSpotTicks <= 0) {
+			boolean ahead = this.random.nextInt(3) == 0;
+			float yaw = this.yBodyRot + (ahead ? 0.0F : (this.random.nextFloat() * 2.0F - 1.0F) * MAX_HEAD_TURN);
+			this.lookSpot = this.getEyePosition().add(Vec3.directionFromRotation((this.random.nextFloat() - 0.6F) * 20.0F, yaw).scale(10.0));
+			this.lookSpotTicks = 40 + this.random.nextInt(60);
+		}
+		if (this.lookSpot != null) {
+			this.getLookControl().setLookAt(this.lookSpot.x, this.lookSpot.y, this.lookSpot.z, LOOK_AROUND_SPEED, HEAD_PITCH_SPEED);
+		}
+	}
+
+	@Override
+	public int getMaxHeadYRot() {
+		return (int) MAX_HEAD_TURN;
 	}
 
 	// Straight at the player when nothing is in the way; the pathfinder only around walls.

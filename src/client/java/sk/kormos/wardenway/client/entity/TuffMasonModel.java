@@ -1,5 +1,8 @@
 package sk.kormos.wardenway.client.entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+
+import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -9,14 +12,16 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 
 import sk.kormos.wardenway.WardenHeart;
 
 /** Stubby tuff golem with a copper brow. UV layout must match tools/texgen/gen_v12_art.py. */
-public class TuffMasonModel extends EntityModel<TuffMasonRenderState> {
+public class TuffMasonModel extends EntityModel<TuffMasonRenderState> implements ArmedModel<TuffMasonRenderState> {
 	public static final ModelLayerLocation LAYER = new ModelLayerLocation(WardenHeart.id("tuff_mason"), "main");
 
 	private static final float POUCH_GROWTH = 0.45F;
+	private static final float HELD_ITEM_SCALE = 0.6F; // its arms are 7 px, a player's 12: a smaller sword ends in its hand
 
 	private final ModelPart head;
 	private final ModelPart leftArm;
@@ -69,5 +74,29 @@ public class TuffMasonModel extends EntityModel<TuffMasonRenderState> {
 		this.rightLeg.xRot = -swing;
 		this.leftArm.xRot = -swing;
 		this.rightArm.xRot = swing;
+		if (!state.rightHandItemStack.isEmpty()) {
+			this.rightArm.xRot = swing * 0.5F - 0.35F; // holds the sword a little forward
+		}
+		if (!state.leftHandItemStack.isEmpty()) {
+			this.leftArm.xRot = -swing * 0.5F - 0.25F;
+		}
+		if (state.swingAnimation > 0.0F) {   // the fighter's sword swing / bow shot
+			float hit = Mth.sin(state.swingAnimation * Mth.PI);
+			this.rightArm.xRot -= hit * 1.6F;
+			this.rightArm.zRot = hit * 0.3F;
+		} else {
+			this.rightArm.zRot = 0.0F;
+		}
+		if (state.sitting) {   // on a cushion: legs straight forward
+			this.leftLeg.xRot = -1.4F;
+			this.rightLeg.xRot = -1.4F;
+		}
+	}
+
+	@Override
+	public void translateToHand(final TuffMasonRenderState state, final HumanoidArm arm, final PoseStack poseStack) {
+		this.root().translateAndRotate(poseStack);
+		(arm == HumanoidArm.RIGHT ? this.rightArm : this.leftArm).translateAndRotate(poseStack);
+		poseStack.scale(HELD_ITEM_SCALE, HELD_ITEM_SCALE, HELD_ITEM_SCALE);
 	}
 }

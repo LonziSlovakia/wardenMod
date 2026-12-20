@@ -4,6 +4,10 @@
 # 12-20 Lonzi: 6, 7 or 8 floors (70 / 25 / 5 %, one template each), harder going up - floors 5-8 armored mobs, better armor each
 # floor; each floor's chest better than the one below (7 = great, 8 = mega); on the roof 4 vaults (trial keys from the floors) and
 # 1 ominous vault (its key drops from the Tyrant). The plain Sculk Towers' rich loot (max-level books...) moved up here.
+# 12-20 second round (Lonzi): the roof arena 1 block bigger each side (17x17), under it a corbelled gallery like a castle tower
+# (brackets stepping out with gaps between), holes in the floors from floor 4 up (more each floor), the last 0, 1 or 2 floors
+# (at random) with 3x3 windows (2x1 by the stairs), armor 5-6 chainmail/iron, 7 diamond, 8 netherite with random level I
+# enchantments per piece, and Lonzi's loot lists per floor (1-2 junk, 3-4 basic, 5-6 good, 7 great, 8 mega: 1-2 god items).
 # About 1 per 6 Sculk Towers (spacing 49 = 20 * sqrt 6 chunks), never right next to one (exclusion zone).
 # Run: python3 tools/worldgen/gen_battle_tower.py  (gen_sculk_realm.py runs it too)
 import random
@@ -15,12 +19,14 @@ SPACING = 49
 SEPARATION = 16
 EXCLUDE_SCULK_TOWER_CHUNKS = 4
 
-W = 15                       # template width: arena 15x15, tower body 11x11 in the middle (x, z 2..12)
-BODY0, BODY1 = 2, 12
-IN0, IN1 = 3, 11             # inside of the walls, 9x9
-MID = 7
+W = 17                       # template width: arena 17x17, tower body 11x11 in the middle (x, z 3..13)
+BODY0, BODY1 = 3, 13
+IN0, IN1 = 4, 12             # inside of the walls, 9x9
+MID = 8
 STOREY = 6                   # floor block layer of storey k is k * STOREY; walls 5 high above it
 VARIANTS = {6: 14, 7: 5, 8: 1}  # floors -> pool weight (70 / 25 / 5 %)
+BIG_WINDOWS = (0, 1, 2)      # how many top floors have 3x3 windows - one template per (floors, big), equally likely
+HOLES = {3: 2, 4: 3, 5: 4, 6: 6, 7: 8}  # storey index (floor 4 = 3) -> holes in its floor
 # trial spawner config per floor, easiest at the bottom: vanilla trial chamber ones, then our armored ones (trial_spawner/battle_tower)
 SPAWNERS = ["minecraft:trial_chamber/melee/zombie", "minecraft:trial_chamber/ranged/skeleton", "minecraft:trial_chamber/melee/spider",
             "minecraft:trial_chamber/breeze", f"{NS}:battle_tower/floor_5", f"{NS}:battle_tower/floor_6",
@@ -48,14 +54,23 @@ def stair_cells(k):
     return [(IN0, IN0 + i, "south") for i in range(6)]
 
 
-def build(floors, seed=5):
-    rnd = random.Random(seed)
+def build(floors, big=0, seed=5):
+    rnd = random.Random(seed * 31 + floors * 7 + big)
     blocks, entities = {}, []
     FLOORS = [k * STOREY for k in range(floors)]
     ARENA = floors * STOREY
 
     def put(x, y, z, s, nbt=None):
         blocks[(x, y, z)] = (s, nbt)
+
+    # 3x3 window (12-20): on the top `big` floors, except the wall the stairs run along (there a 2x1 like below)
+    def big_window(storey, x, z, dy):
+        if storey < floors - big or not 2 <= dy <= 4:
+            return False
+        stairs_wall = BODY1 if storey % 2 == 0 else BODY0
+        if x == stairs_wall:
+            return False
+        return (x in (BODY0, BODY1) and MID - 1 <= z <= MID + 1) or (z in (BODY0, BODY1) and MID - 1 <= x <= MID + 1)
 
     # body: walls, floors, air inside
     for y in range(ARENA):
@@ -66,7 +81,8 @@ def build(floors, seed=5):
                     put(x, y, z, state("polished_deepslate"))
                 elif on_wall(x, z):
                     band = y in FLOORS
-                    window = y - FLOORS[storey] in (2, 3) and (x == MID or z == MID) and not (storey == 0 and z == BODY1)
+                    window = (y - FLOORS[storey] in (2, 3) and (x == MID or z == MID) and not (storey == 0 and z == BODY1)
+                              or big_window(storey, x, z, y - FLOORS[storey]))
                     door = storey == 0 and z == BODY1 and MID - 1 <= x <= MID + 1 and 1 <= y <= 3
                     if window or door:
                         put(x, y, z, state("air"))
@@ -83,7 +99,8 @@ def build(floors, seed=5):
                 else:
                     put(x, y, z, state("air"))
 
-    # arena: 15x15 floor overhanging the body by 2, corbels under the overhang, a parapet with gaps
+    # arena: 17x17 floor overhanging the body by 3 (12-20: 1 more each side), a parapet with gaps (Lonzi likes that somewhere you
+    # can fall and somewhere the wall saves you)
     for x in range(W):
         for z in range(W):
             ring = x in (0, W - 1) or z in (0, W - 1)
@@ -91,11 +108,7 @@ def build(floors, seed=5):
                 else state("deepslate_tiles") if (x + z) % 2 == 0 else state("deepslate_bricks"))
             if ring and (x + z) % 2 == 0:
                 put(x, ARENA + 1, z, state("deepslate_brick_wall", east="none", north="none", south="none", west="none", up=True, waterlogged=False))
-            if not on_body(x, z):
-                out = "west" if x == BODY0 - 1 else "east" if x == BODY1 + 1 else "north" if z == BODY0 - 1 else "south" if z == BODY1 + 1 else None
-                if out and not (x in (BODY0 - 1, BODY1 + 1) and z in (BODY0 - 1, BODY1 + 1)):
-                    facing = {"west": "east", "east": "west", "north": "south", "south": "north"}[out]
-                    put(x, ARENA - 1, z, state("deepslate_brick_stairs", facing=facing, half="top", shape="straight", waterlogged=False))
+    corbels(put, ARENA)
     for x, z in ((1, 1), (1, W - 2), (W - 2, 1), (W - 2, W - 2)):   # soul campfires on posts in the corners
         put(x, ARENA + 1, z, state("soul_campfire", facing="south", lit=True, signal_fire=False, waterlogged=False))
     # 4 vaults for the floors' trial keys and the ominous one (key from the boss) in the middle, along the north edge
@@ -117,6 +130,8 @@ def build(floors, seed=5):
         top = FLOORS[k + 1] if k + 1 < len(FLOORS) else ARENA
         for x, z, _ in cells[1:5]:
             put(x, top, z, state("air"))
+        if k in HOLES:
+            holes(put, rnd, k, f)
         config = SPAWNERS[k]
         put(MID, f + 1, MID, state("trial_spawner", ominous=False, trial_spawner_state="waiting_for_players"),
             {"id": "minecraft:trial_spawner", "normal_config": f"{config}/normal", "ominous_config": f"{config}/ominous"})
@@ -144,6 +159,72 @@ def build(floors, seed=5):
     return blocks, entities
 
 
+# 12-20 Lonzi (a castle tower picture): the gallery under the arena. Brackets step out 1-2-3 blocks over three layers on every
+# second block of each side (MID+-2, MID+-4) and on the corners; between them only the outer lip, so from below there are
+# dark gaps between the brackets. Stairs upside down, their tall side against the tower.
+def corbels(put, arena):
+    def stair(facing):
+        return state("deepslate_brick_stairs", facing=facing, half="top", shape="straight", waterlogged=False)
+    solid = state("polished_deepslate")
+    sides = [("west", lambda d, p: (BODY0 - d, p)), ("east", lambda d, p: (BODY1 + d, p)),
+             ("north", lambda d, p: (p, BODY0 - d)), ("south", lambda d, p: (p, BODY1 + d))]
+    back = {"west": "east", "east": "west", "north": "south", "south": "north"}
+    for out, at in sides:
+        for p in range(BODY0, BODY1 + 1):
+            bracket = (p - MID) % 2 == 0 and abs(p - MID) >= 2
+            if bracket:
+                for d in (1, 2, 3):
+                    y = arena - 4 + d
+                    put(at(d, p)[0], y, at(d, p)[1], stair(back[out]))
+                    for inner in range(1, d):
+                        put(at(inner, p)[0], y, at(inner, p)[1], solid)
+            else:
+                put(at(3, p)[0], arena - 1, at(3, p)[1], stair(back[out]))
+    # the four corners: a diagonal bracket, filled behind it
+    for sx, sz, facing in ((-1, -1, "east"), (1, -1, "west"), (-1, 1, "east"), (1, 1, "west")):
+        cx, cz = (BODY0 if sx < 0 else BODY1), (BODY0 if sz < 0 else BODY1)
+        for dx in (1, 2, 3):
+            for dz in (1, 2, 3):
+                x, z, m = cx + sx * dx, cz + sz * dz, max(dx, dz)
+                if m <= 2:
+                    put(x, arena - 1, z, solid)
+                else:
+                    put(x, arena - 1, z, stair(facing))
+                if m == 1:
+                    put(x, arena - 2, z, solid)
+                elif dx == dz == 2:
+                    put(x, arena - 2, z, stair(facing))
+        put(cx + sx, arena - 3, cz + sz, stair(facing))
+
+
+# Cells that must stay floor: the stairs of this storey and of the one below (and around them), the spawner's 3x3, the chest
+# row by the north wall and the row in front of it.
+def keep_floor(k):
+    keep = set()
+    for x, z, _ in stair_cells(k) + (stair_cells(k - 1) if k > 0 else []):
+        keep |= {(x, z), (x - 1, z), (x + 1, z)}  # the stairs and a step beside them
+    keep |= {(MID + dx, MID + dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)}
+    keep |= {(x, z) for x in range(IN0, IN1 + 1) for z in (IN0, IN0 + 1)}
+    return keep
+
+
+# 12-20 Lonzi: holes in the floors from floor 4 up, more each floor - 1x1 or 1x2, two never side by side.
+def holes(put, rnd, k, f):
+    keep = keep_floor(k)
+    free = [(x, z) for x in range(IN0, IN1 + 1) for z in range(IN0, IN1 + 1) if (x, z) not in keep]
+    made, tries = 0, 0
+    while made < HOLES[k] and tries < 400 and free:
+        tries += 1
+        x, z = rnd.choice(free)
+        cells = [(x, z)] + ([(x + 1, z)] if rnd.random() < 0.5 else [(x, z + 1)] if rnd.random() < 0.5 else [])
+        if all(c in free for c in cells):
+            for cx, cz in cells:
+                put(cx, f, cz, state("air"))
+            near = {(cx + dx, cz + dz) for cx, cz in cells for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))}
+            free = [c for c in free if c not in near]
+            made += 1
+
+
 def structure():
     return {
         "type": "minecraft:jigsaw",
@@ -162,8 +243,8 @@ def structure():
 
 def pool():
     return {"fallback": "minecraft:empty", "elements": [{"weight": weight, "element": {
-        "element_type": "minecraft:single_pool_element", "location": f"{NS}:battle_tower/tower_{floors}", "processors": "minecraft:empty",
-        "projection": "rigid"}} for floors, weight in VARIANTS.items()]}
+        "element_type": "minecraft:single_pool_element", "location": f"{NS}:battle_tower/tower_{floors}_{big}", "processors": "minecraft:empty",
+        "projection": "rigid"}} for floors, weight in VARIANTS.items() for big in BIG_WINDOWS]}
 
 
 def structure_set():
@@ -178,14 +259,15 @@ def structure_set():
 # diamonds, sometimes netherite or an enchanted golden apple.
 def boss_loot():
     def item(name, lo=1, hi=1, chance=None):
-        pool = {"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"minecraft:{name}",
+        pool = {"rolls": 1, "entries": [{"type": "minecraft:item", "name": name if ":" in name else f"minecraft:{name}",
                                          "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": lo, "max": hi}}]}]}
         if chance:
             pool["conditions"] = [{"condition": "minecraft:random_chance", "chance": chance}]
         return pool
     return {"type": "minecraft:entity", "pools": [item("totem_of_undying"), item("ominous_trial_key"), item("echo_shard", 6, 12),
                                                    item("diamond", 3, 6), item("netherite_ingot", 1, 1, 0.3),
-                                                   item("enchanted_golden_apple", 1, 1, 0.25)]}
+                                                   item("enchanted_golden_apple", 1, 1, 0.25),
+                                                   item(f"{NS}:sculk_armor_trim_smithing_template", 1, 1, 0.5)]}   # 12-20 the sculk trim
 
 
 # --- floor chests (12-20 proposal: each floor better than the one below; Lonzi corrects them) -----
@@ -219,71 +301,163 @@ def max_books(max_levels, caps, skip):
             for ench, top in sorted(max_levels.items()) if ench not in skip]
 
 
-def floor_loot(floor, books):
-    supplies = [entry("bread", 3, 2, 5), entry("cooked_beef", 2, 2, 4), entry("arrow", 3, 4, 12), entry("torch", 2, 4, 10),
-                entry("golden_carrot", 1, 1, 3)]
+SHERDS = ["angler", "archer", "arms_up", "blade", "brewer", "burn", "danger", "explorer", "flow", "friend", "guster", "heart",
+          "heartbreak", "howl", "miner", "mourner", "plenty", "prize", "scrape", "sheaf", "shelter", "skull", "snort"]
+PATTERNS = ["bordure_indented", "creeper", "field_masoned", "flow", "flower", "globe", "guster", "mojang", "piglin", "skull"]
+COLOURS = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue",
+           "brown", "green", "red", "black"]
+DISCS = ["11", "13", "5", "blocks", "bounce", "cat", "chirp", "creator", "creator_music_box", "far", "lava_chicken", "mall",
+         "mellohi", "otherside", "pigstep", "precipice", "relic", "stal", "strad", "tears", "wait", "ward"]
+SPAWN_EGGS = ["allay", "armadillo", "axolotl", "bee", "camel", "cat", "chicken", "cow", "fox", "frog", "goat", "horse", "llama",
+              "mooshroom", "ocelot", "panda", "parrot", "pig", "rabbit", "sheep", "sniffer", "turtle", "wolf", "creeper", "skeleton",
+              "zombie", "spider", "slime", "witch", "happy_ghast", "copper_golem", "villager"]
+
+
+# Weights x10, so lists of many items (sherds, discs, harnesses) can each weigh 1 without crowding out the rest.
+def x10(entries):
+    return [{**e, "weight": e["weight"] * 10} for e in entries]
+
+
+def potion(item, potion_id, weight):
+    return entry(item, weight, functions=[{"function": "minecraft:set_potion", "id": f"minecraft:{potion_id}"}])
+
+
+def curse():
+    return {"function": "minecraft:set_enchantments", "enchantments": {"minecraft:vanishing_curse": 1}, "add": True}
+
+
+# Floor chests, Lonzi 12-20 (his lists; counts and chances mine). Low floors are mostly junk, every floor up gets better;
+# at the top 1-2 god-tier items a chest and the rest "bordelík".
+def floor_loot(floor, top_books, max_books_vanilla):
+    junk = [entry("bread", 4, 1, 3), entry("baked_potato", 3, 1, 3), entry("cooked_porkchop", 2, 1, 2), entry("apple", 3, 1, 3),
+            entry("carrot", 2, 2, 4), entry("arrow", 4, 4, 12), entry("iron_ingot", 3, 1, 3), entry("iron_nugget", 3, 3, 9),
+            entry("torch", 4, 4, 12), entry("wheat_seeds", 3, 2, 6), entry("beetroot_seeds", 2, 2, 5), entry("pumpkin_seeds", 1, 1, 3),
+            entry("melon_seeds", 1, 1, 3), entry("bowl", 2, 1, 3), entry("stone", 3, 4, 12), entry("cobblestone", 3, 6, 16),
+            entry("sculk", 3, 2, 6), entry("echo_shard", 2, 1, 2), entry("redstone", 3, 2, 8), entry("rotten_flesh", 4, 2, 6),
+            entry("spider_eye", 3, 1, 3)]
+    # 3-4: basic stuff, copper / chainmail gear with basic enchantments
+    valuables = [entry("gold_ingot", 5, 2, 5), entry("emerald", 5, 2, 5), entry("lapis_lazuli", 4, 3, 9), entry("diamond", 1, 1, 2)]
+    basic = [entry("book", 3, functions=[random_book()]), entry("sugar_cane", 3, 2, 6), entry("oak_sapling", 1, 1, 3),
+             entry("birch_sapling", 1, 1, 3), entry("spruce_sapling", 1, 1, 3), entry("leather", 3, 2, 5), entry("string", 3, 2, 6),
+             entry("copper_lantern", 2, 1, 2), entry("lantern", 2, 1, 2), entry("copper_bulb", 1), entry("item_frame", 2, 1, 3),
+             entry("flower_pot", 2, 1, 2), entry("straw_bed", 1), entry("white_banner", 1), entry("bone", 3, 2, 5),
+             entry("feather", 3, 2, 6), potion("potion", "swiftness", 1), potion("potion", "healing", 1), potion("potion", "regeneration", 1),
+             entry("bundle", 1), entry(f"{NS}:mason_plan", 1), entry("name_tag", 1)]
+    copper_gear = [entry(f"{m}_{piece}", 1, functions=[enchanted(5, 15)]) for m in ("copper", "chainmail")
+                   for piece in ("helmet", "chestplate", "leggings", "boots")] + \
+                  [entry(f"copper_{tool}", 1, functions=[enchanted(5, 15)]) for tool in ("sword", "pickaxe", "axe", "shovel")]
+    # 5-6: good - diamond gear with the old (vanilla) top enchantments, vanilla max-level books, strong / long potions
+    diamond_gear = [entry(f"diamond_{piece}", 1, functions=[enchanted(20, 30)])
+                    for piece in ("sword", "pickaxe", "axe", "shovel", "helmet", "chestplate", "leggings", "boots")]
+    strong = [potion(form, pid, 1) for form in ("potion", "splash_potion", "lingering_potion")
+              for pid in ("strong_healing", "strong_strength", "long_swiftness", "long_regeneration", "long_fire_resistance", "long_night_vision")]
+    good = x10([entry(f"{NS}:pearl", 3, 1, 2), entry("ender_pearl", 3, 1, 2), entry(f"{NS}:claw", 1), entry("shears", 2),
+                entry(f"{NS}:echo_shears", 1), entry("amethyst_shard", 3, 2, 6), entry("bone", 2, 2, 5), entry("snowball", 2, 4, 12),
+                entry("glow_ink_sac", 2, 1, 4), entry("armadillo_scute", 2, 1, 3), entry("turtle_scute", 1, 1, 2),
+                entry("golden_apple", 3, 1, 2), entry(f"{NS}:echo_pearl", 1)]) + strong + \
+        [entry(f"{m}_horse_armor", 3) for m in ("iron", "golden", "diamond")] + [entry(f"{m}_nautilus_armor", 3) for m in ("iron", "golden", "diamond")]
+    # 7: great
+    sherds = [entry(f"{n}_pottery_sherd", 1) for n in SHERDS]          # 23 sherds ~ weight 2.3 of 10
+    patterns = [entry(f"{n}_banner_pattern", 1) for n in PATTERNS]     # 10 patterns = 1 of 10
+    buckets = [entry(b, 2) for b in ("water_bucket", "lava_bucket", "milk_bucket", "powder_snow_bucket", "cod_bucket", "salmon_bucket",
+                                     "tropical_fish_bucket", "pufferfish_bucket", "axolotl_bucket", "tadpole_bucket")]
+    great = x10([entry("fire_charge", 3, 1, 4), entry("shulker_shell", 2, 1, 2), entry("phantom_membrane", 3, 1, 3),
+                 entry("cooked_beef", 3, 3, 8), entry("carrot", 2, 3, 8), entry("potato", 2, 3, 8), entry("resin_clump", 3, 2, 8),
+                 entry("slime_block", 1, 1, 2), entry("honey_block", 1, 1, 2), entry("oak_shelf", 1, 1, 3), entry("bookshelf", 2, 1, 3),
+                 entry("chiseled_bookshelf", 1), entry("note_block", 1, 1, 2), entry("redstone_lamp", 1, 1, 3), entry("armor_stand", 2),
+                 entry("tnt", 2, 4, 12), entry("diamond", 3, 2, 5), entry("emerald", 3, 4, 10), entry("gold_block", 1),
+                 entry("iron_block", 2, 1, 2), entry("copper_block", 2, 1, 4)]) + sherds + patterns + buckets
+    great_god = [entry("enchanted_golden_apple", 2), entry(f"{NS}:warden_upgrade_smithing_template", 2),
+                 entry("ward_armor_trim_smithing_template", 2), entry("silence_armor_trim_smithing_template", 1), entry("heart_of_the_sea", 2),
+                 entry(f"{NS}:sculk_armor_trim_smithing_template", 1)] + \
+                [entry(f"diamond_{piece}", 1, functions=[enchanted(30, 39, True)]) for piece in ("sword", "pickaxe", "chestplate", "helmet")]
+    # 8: mega - 1-2 god items, the rest junk ("bordelík")
+    mega_god = [entry("nether_star", 2), entry("heavy_core", 3), entry("enchanted_golden_apple", 3), entry(f"{NS}:cloud_boots", 2),
+                entry("trident", 2), entry(f"{NS}:warden_bow", 2), entry(f"{NS}:warden_horn", 2), entry(f"{NS}:sculk_armor_trim_smithing_template", 2)] + \
+               [entry(f"netherite_{piece}", 1, functions=[enchanted(39, 39, True)])
+                for piece in ("sword", "pickaxe", "axe", "helmet", "chestplate", "leggings", "boots")] + \
+               [entry(f"{NS}:warden_{piece}", 1) for piece in ("sword", "pickaxe", "axe", "shovel", "helmet", "chestplate", "leggings", "boots")] + \
+               [entry(f"{NS}:warden_{piece}", 1, functions=[enchanted(30, 39, True), curse()]) for piece in ("sword", "pickaxe", "helmet", "chestplate")] + \
+               [entry(f"{NS}:tide_ring", 1, functions=[{"function": "minecraft:set_components", "components": {f"{NS}:ring_charm": gem}}])
+                for gem in ("diamond", "emerald", "netherite")]
+    mega = x10([entry("scaffolding", 3, 4, 16), entry("obsidian", 3, 2, 8), entry("crying_obsidian", 2, 1, 4), entry("soul_campfire", 2),
+                entry(f"{NS}:siphoning_table", 1), entry(f"{NS}:sculk_digester", 1), entry("sniffer_egg", 1), entry("pumpkin", 2, 1, 3),
+                entry("sculk_shrieker", 1), entry("sculk_catalyst", 1), entry("sculk_sensor", 2, 1, 2), entry("cobweb", 3, 1, 4),
+                entry("shield", 2), entry("pufferfish", 2, 1, 3), entry("cake", 1), entry("cookie", 3, 4, 12), entry("ender_eye", 2, 1, 3),
+                entry("fermented_spider_eye", 2, 1, 3), entry("sugar", 2, 2, 6), entry("stick", 3, 4, 12), entry("glass_bottle", 3, 2, 6),
+                entry("bamboo", 2, 4, 12), entry("red_mushroom", 1, 1, 3), entry("brown_mushroom", 1, 1, 3), entry("bow", 1),
+                entry("crossbow", 1), entry("dirt", 3, 8, 24), entry("coarse_dirt", 2, 4, 16), entry("rooted_dirt", 1, 2, 8),
+                entry("mud", 1, 4, 12), entry("oak_log", 1, 4, 12), entry("spruce_log", 1, 4, 12), entry("dark_oak_log", 1, 4, 12),
+                entry("end_crystal", 1), entry("flint_and_steel", 2), entry("fishing_rod", 2), entry(f"{NS}:staff", 1),
+                entry("lead", 2, 1, 2), entry("brush", 2), entry("clock", 2), entry("firework_rocket", 3, 3, 8)]) + \
+        [entry(f"{n}_froglight", 10) for n in ("ochre", "verdant", "pearlescent")] + \
+        [entry(f"{c}_candle", 2, 1, 3) for c in COLOURS] + [entry(f"{c}_harness", 1) for c in COLOURS] + \
+        [entry(n, 5) for n in ("cherry_sapling", "pale_oak_sapling", "mangrove_propagule", "azalea", "flowering_azalea")] + \
+        [entry(n, 5) for n in ("skeleton_skull", "zombie_head", "creeper_head", "piglin_head")] + \
+        [entry(f"music_disc_{d}", 1) for d in DISCS]
     pools = {
-        1: [lpool(supplies, 2, 3), lpool([entry("iron_ingot", 1, 1, 3)])],
-        2: [lpool(supplies, 2, 3), lpool([entry("iron_ingot", 3, 2, 5), entry("gold_ingot", 1, 1, 3)]),
-            lpool([entry("potion", 1, functions=[{"function": "minecraft:set_potion", "id": "minecraft:healing"}])], chance=0.5)],
-        3: [lpool(supplies, 1, 2), lpool([entry("gold_ingot", 2, 2, 6), entry("emerald", 2, 2, 6), entry("iron_ingot", 2, 3, 6)], 2, 3),
-            lpool([entry("echo_shard", 1, 1, 3)]), lpool([entry("book", 1, functions=[random_book()])], chance=0.5)],
-        4: [lpool([entry("emerald", 2, 4, 8), entry("gold_ingot", 2, 3, 7)], 2, 3), lpool([entry("diamond", 1, 1, 2)], chance=0.5),
-            lpool([entry("iron_chestplate", 1, functions=[enchanted(10, 20)]), entry("iron_helmet", 1, functions=[enchanted(10, 20)]),
-                  entry("iron_sword", 1, functions=[enchanted(10, 20)])]),
-            lpool([entry("name_tag"), entry("saddle"), entry("lead", 1, 1, 2)], chance=0.6)],
-        5: [lpool([entry("diamond", 1, 1, 3)]), lpool([entry("book", 1, functions=[enchanted(20, 30)])]),
-            lpool([entry("golden_apple", 1, 1, 2)]), lpool([entry("echo_shard", 1, 2, 5)]),
-            lpool([entry("saddle", 2), entry("iron_horse_armor", 2), entry("golden_horse_armor", 1)], chance=0.4)],
-        6: [lpool([entry("diamond", 1, 2, 4)]), lpool(books), lpool([entry("golden_apple", 1, 2, 3)]),
-            lpool([entry("netherite_scrap", 1)], chance=0.2), lpool([entry("diamond_horse_armor", 1)], chance=0.2),
-            lpool([entry("echo_shard", 1, 3, 6)])],
-        # 7 = great
-        7: [lpool([entry("diamond", 1, 3, 6)]), lpool(books, 1, 2),
-            lpool([entry("diamond_sword", 1, functions=[enchanted(30, 39, True)]), entry("diamond_pickaxe", 1, functions=[enchanted(30, 39, True)]),
-                  entry("diamond_chestplate", 1, functions=[enchanted(30, 39, True)]), entry("bow", 1, functions=[enchanted(30, 39, True)])]),
-            lpool([entry("netherite_scrap", 1, 1, 2)]), lpool([entry("echo_shard", 1, 4, 10)]),
-            lpool([entry("enchanted_golden_apple", 1)], chance=0.05), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.03),
-            lpool([entry("silence_armor_trim_smithing_template", 1)], chance=0.05)],
-        # 8 = mega
-        8: [lpool([entry("netherite_ingot", 1)]), lpool(books, 2, 3), lpool([entry("diamond", 1, 4, 8)]),
-            lpool([entry("enchanted_golden_apple", 1)], chance=0.25), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.15),
-            lpool([entry("silence_armor_trim_smithing_template", 1)], chance=0.2), lpool([entry("heavy_core", 1)], chance=0.15),
-            lpool([entry("totem_of_undying", 1)], chance=0.3),
-            lpool([entry("netherite_sword", 1, functions=[enchanted(39, 39, True)]), entry("netherite_helmet", 1, functions=[enchanted(39, 39, True)])],
-                 chance=0.2)],
+        1: [lpool(junk, 4, 6)],
+        2: [lpool(junk, 5, 7), lpool([entry("iron_ingot", 1, 1, 3)])],
+        3: [lpool(valuables, 1, 2), lpool(junk, 2, 3), lpool(basic, 3, 5), lpool(copper_gear, chance=0.6)],
+        4: [lpool(valuables, 2, 3), lpool(junk, 1, 2), lpool(basic, 4, 6), lpool(copper_gear)],
+        5: [lpool(diamond_gear, chance=0.6), lpool(max_books_vanilla, chance=0.5), lpool(good, 4, 6), lpool(basic, 1, 2),
+            lpool([entry("netherite_scrap", 1)], chance=0.04), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.03)],
+        6: [lpool(diamond_gear), lpool(max_books_vanilla), lpool(good, 5, 7), lpool(basic, 1, 2),
+            lpool([entry("netherite_scrap", 1)], chance=0.07), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.03)],
+        7: [lpool(great_god), lpool(max_books_vanilla, chance=0.6), lpool(great, 6, 9), lpool([entry("netherite_scrap", 1, 1, 2)]),
+            lpool([entry(f"{NS}:warden_heart", 1)], chance=0.07)],
+        8: [lpool(mega_god, 1, 2), lpool(top_books, chance=0.5), lpool(mega, 8, 12),
+            lpool([entry(f"{NS}:warden_heart", 1)], chance=0.20), lpool([entry("totem_of_undying", 1)], chance=0.10),
+            lpool([entry(f"{NS}:frozen_echo_shard", 1)], chance=0.01),
+            lpool([entry(f"{e}_spawn_egg", 1) for e in SPAWN_EGGS], chance=0.25)],  # at most one egg a chest
     }[floor]
     return {"type": "minecraft:chest", "pools": pools, "random_sequence": f"{NS}:chests/battle_tower/floor_{floor}"}
 
 
 # --- armored mobs on floors 5-8 (better armor each floor) -------------------------------------------
 
-def armor_piece(item, chance, enchant=None):
-    functions = [{"function": "minecraft:set_enchantments", "enchantments": enchant}] if enchant else []
-    return {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": chance}],
-            "entries": [{"type": "minecraft:item", "name": f"minecraft:{item}", "functions": functions}]}
-
-
-ARMOR = {  # floor -> (material per slot, chance per piece, armor enchantments)
-    5: (["chainmail"] * 4, 0.6, None),
-    6: (["iron"] * 4, 0.6, None),
-    7: (["diamond", "iron", "iron", "iron"], 0.75, {"minecraft:protection": 1}),
-    8: (["diamond"] * 4, 0.75, {"minecraft:protection": 2}),
+ARMOR = {  # floor -> material weights per piece (12-20 Lonzi: 5-6 chainmail/iron, 7 diamond, 8 netherite)
+    5: {"chainmail": 7, "iron": 3},
+    6: {"chainmail": 3, "iron": 7},
+    7: {"diamond": 1},
+    8: {"netherite": 1},
 }
+PIECE_CHANCE = 0.85
+ENCHANT_CHANCE = 0.35  # per piece, on its own - most mobs have 1-2 enchanted pieces, a fully enchanted one is rare (a bell curve)
+PIECE_ENCHANTS = {  # level I, one of these per enchanted piece
+    "helmet": ["protection", "blast_protection", "fire_protection", "projectile_protection", "respiration", "unbreaking"],
+    "chestplate": ["protection", "blast_protection", "fire_protection", "projectile_protection", "thorns", "unbreaking"],
+    "leggings": ["protection", "blast_protection", "fire_protection", "projectile_protection", "swift_sneak", "unbreaking"],
+    "boots": ["protection", "blast_protection", "fire_protection", "projectile_protection", "feather_falling", "unbreaking"],
+}
+
+
+# One armor slot: a material by the floor's weights, plain or (ENCHANT_CHANCE) with one random level I enchantment of the piece.
+def armor_piece(floor, piece):
+    entries = []
+    for material, weight in ARMOR[floor].items():
+        enchants = PIECE_ENCHANTS[piece]
+        plain = round(weight * 100 * (1 - ENCHANT_CHANCE))
+        entries.append({"type": "minecraft:item", "name": f"minecraft:{material}_{piece}", "weight": plain})
+        each = round(weight * 100 * ENCHANT_CHANCE / len(enchants))
+        entries += [{"type": "minecraft:item", "name": f"minecraft:{material}_{piece}", "weight": each,
+                     "functions": [{"function": "minecraft:set_enchantments", "enchantments": {f"minecraft:{e}": 1}}]} for e in enchants]
+    return {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": PIECE_CHANCE}], "entries": entries}
+
+
 WEAPONS = {  # (floor, melee / ranged) -> weapon entries (one of them)
     (5, "melee"): [("stone_sword", None), ("iron_sword", None)],
     (6, "ranged"): [("bow", {"minecraft:power": 1})],
     (7, "ranged"): [("bow", {"minecraft:power": 2}), ("bow", {"minecraft:punch": 1})],
-    (8, "melee"): [("diamond_sword", {"minecraft:sharpness": 2})],
+    (8, "melee"): [("netherite_sword", {"minecraft:sharpness": 1}), ("diamond_sword", {"minecraft:sharpness": 2})],
     (8, "ranged"): [("bow", {"minecraft:power": 3})],
 }
 SPAWNER_MOBS = {5: [("zombie", "melee")], 6: [("stray", "ranged")], 7: [("skeleton", "ranged")], 8: [("zombie", "melee"), ("skeleton", "ranged")]}
 
 
 def equipment(floor, kind):
-    materials, chance, enchant = ARMOR[floor]
     weapons = WEAPONS[(floor, kind)]
-    pools = [armor_piece(f"{m}_{slot}", chance, enchant) for m, slot in zip(materials, ("helmet", "chestplate", "leggings", "boots"))]
+    pools = [armor_piece(floor, piece) for piece in ("helmet", "chestplate", "leggings", "boots")]
     pools.append({"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"minecraft:{w}",
                                            "functions": [{"function": "minecraft:set_enchantments", "enchantments": e}] if e else []}
                                           for w, e in weapons]})
@@ -307,18 +481,21 @@ def spawner_config(floor, ominous):
 def write_all():
     import gen_sculk_realm as realm
     for floors in VARIANTS:
-        blocks, entities = build(floors)
-        size = [W, floors * STOREY + 4, W]
-        write_nbt(f"structure/battle_tower/tower_{floors}.nbt", template(blocks, entities, size))
-        print(f"ok: battle tower {floors} floors {size}, {len(blocks)} blocks")
+        for big in BIG_WINDOWS:
+            blocks, entities = build(floors, big)
+            size = [W, floors * STOREY + 4, W]
+            write_nbt(f"structure/battle_tower/tower_{floors}_{big}.nbt", template(blocks, entities, size))
+            print(f"ok: battle tower {floors} floors, {big} with big windows {size}, {len(blocks)} blocks")
     write_json("worldgen/structure/battle_tower.json", structure())
     write_json("worldgen/template_pool/battle_tower/start.json", pool())
     write_json("worldgen/structure_set/battle_tower.json", structure_set())
     write_json("tags/worldgen/biome/has_structure/battle_tower.json", {"values": [WASTES]})
     write_json("loot_table/entities/sculk_tyrant.json", boss_loot())
-    books = max_books(realm.vanilla_enchant_max_levels(realm.MC_JAR), realm.raised_caps(realm.CAPS_JAVA), realm.ENCHANT_SKIP)
+    vanilla_max = realm.vanilla_enchant_max_levels(realm.MC_JAR)
+    top_books = max_books(vanilla_max, realm.raised_caps(realm.CAPS_JAVA), realm.ENCHANT_SKIP)
+    vanilla_books = max_books(vanilla_max, {}, realm.ENCHANT_SKIP)
     for floor in range(1, max(VARIANTS) + 1):
-        write_json(f"loot_table/chests/battle_tower/floor_{floor}.json", floor_loot(floor, books))
+        write_json(f"loot_table/chests/battle_tower/floor_{floor}.json", floor_loot(floor, top_books, vanilla_books))
     for floor, kind in WEAPONS:
         write_json(f"loot_table/equipment/battle_tower/floor_{floor}_{kind}.json", equipment(floor, kind))
     for floor in ARMOR:

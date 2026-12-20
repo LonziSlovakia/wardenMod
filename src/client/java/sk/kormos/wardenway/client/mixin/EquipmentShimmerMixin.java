@@ -9,11 +9,12 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import sk.kormos.wardenway.WardenHeart;
 
 // 12-20 Lonzi: Warden armor on the body blinks like its item icons. Entity textures can't animate, so the worn texture is
-// swapped by time for one of 6 frames (tools/texgen/gen_warden_worn_shimmer.py), 2 ticks each like the icons' .mcmeta.
+// swapped by time for one of 24 frames (tools/texgen/gen_warden_worn_shimmer.py). 12-20 second round: slower and smoother
+// than the icons (Lonzi) - 150 ms a frame, the colours slide in small steps, one wave every 3.6 s.
 @Mixin(EquipmentLayerRenderer.class)
 public abstract class EquipmentShimmerMixin {
-	private static final int FRAMES = 6;
-	private static final long FRAME_MILLIS = 100; // 2 ticks
+	private static final int FRAMES = 24;
+	private static final long FRAME_MILLIS = 150;
 
 	@ModifyArg(method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)I",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;armorCutoutNoCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;"))

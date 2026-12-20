@@ -275,7 +275,11 @@ public class ModItems {
 							.build()));
 
 	public static final Item BUILDER_WAND =
-			register(ModItemIds.BUILDER_WAND, BuilderWandItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+			register(ModItemIds.BUILDER_WAND, BuilderWandItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
+					// 12-20 Lonzi: Knockback III - it hits like a fist, so it only pushes mobs away (+1 per level, like the enchantment)
+					.attributes(ItemAttributeModifiers.builder().add(Attributes.ATTACK_KNOCKBACK,
+							new AttributeModifier(WardenHeart.id("wand_knockback"), 3.0, AttributeModifier.Operation.ADD_VALUE),
+							EquipmentSlotGroup.MAINHAND).build()));
 
 	// Crafting step toward the Builder's Wand: the wand without its amethyst tip.
 	public static final Item STAFF = register(ModItemIds.STAFF, Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
@@ -297,6 +301,15 @@ public class ModItems {
 	// Model preview only, see SculkColossus.
 	public static final Item SCULK_COLOSSUS_SPAWN_EGG =
 			register(ModItemIds.SCULK_COLOSSUS_SPAWN_EGG, SpawnEggItem::new, new Item.Properties().spawns(ModEntities.SCULK_COLOSSUS));
+
+	// 12-20 Lonzi: an egg for the Sculk Tyrant too (gen_tyrant_egg.py)
+	public static final Item SCULK_TYRANT_SPAWN_EGG =
+			register(ModItemIds.SCULK_TYRANT_SPAWN_EGG, SpawnEggItem::new, new Item.Properties().spawns(ModEntities.SCULK_TYRANT));
+
+	// 12-20 Lonzi: the sculk trim (heart + veins, lub-dub glow from the heart - SculkTrimMixin). Found in Battle Towers (floors 7-8)
+	// and dropped by the Sculk Tyrant; copied like vanilla templates (7 diamonds + sculk).
+	public static final Item SCULK_ARMOR_TRIM_SMITHING_TEMPLATE = register(ModItemIds.SCULK_ARMOR_TRIM_SMITHING_TEMPLATE,
+			net.minecraft.world.item.SmithingTemplateItem::createArmorTrimTemplate, new Item.Properties().rarity(Rarity.EPIC));
 
 	public static final Item SCULK_WISP_BUCKET =
 			register(ModItemIds.SCULK_WISP_BUCKET, properties -> new CompanionItem(() -> ModEntities.SCULK_WISP, properties),
@@ -439,8 +452,9 @@ public class ModItems {
 			output.insertAfter(Items.ECHO_SHARD, FROZEN_ECHO_SHARD, WARDEN_HEART, VOID_SHARD, ANCIENT_FLINT);
 			output.insertAfter(Items.NAUTILUS_SHELL, PEARL, PEARL_CHUNK);
 			output.insertAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, WARDEN_UPGRADE_SMITHING_TEMPLATE);
+			output.insertAfter(Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE, SCULK_ARMOR_TRIM_SMITHING_TEMPLATE);
 		});
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.insertAfter(Items.SALMON_SPAWN_EGG, SCULK_COLOSSUS_SPAWN_EGG));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.insertAfter(Items.SALMON_SPAWN_EGG, SCULK_COLOSSUS_SPAWN_EGG, SCULK_TYRANT_SPAWN_EGG));
 	}
 
 	// The plain Tide Bracelet and one with each charm, as the recipes make them (Rosite is secret - not here).

@@ -100,7 +100,7 @@ public class ToolModes {
 			ModItems.WARDEN_SHOVEL, List.of("single", "area_soft"),
 			ModItems.WARDEN_HOE, List.of("single", "area"),
 			ModItems.WARDEN_BOW, List.of("single", "sonic"),
-			ModItems.BUILDER_WAND, List.of("wand_fill", "wand_swap", "wand_rotate", "wand_single"),
+			ModItems.BUILDER_WAND, List.of("wand_single", "wand_fill", "wand_swap", "wand_rotate"),
 			ModItems.MASON_PLAN, List.of("plan_animals", "plan_trees", "plan_farm", "plan_build", "plan_mine")
 	);
 
@@ -195,7 +195,8 @@ public class ToolModes {
 		processingBreak = true;
 		try {
 			for (BlockPos extra : pattern) {
-				if (!level.getBlockState(extra).isAir()) {
+				// unbreakable blocks (bedrock, Frozen Cache) stay - destroyBlock itself doesn't check hardness
+				if (!level.getBlockState(extra).isAir() && level.getBlockState(extra).getDestroySpeed(level, extra) >= 0.0F) {
 					serverPlayer.gameMode.destroyBlock(extra);
 					if (COLLECT_DROPS_TO_INVENTORY) {
 						collectNearbyDrops(level, serverPlayer, extra);

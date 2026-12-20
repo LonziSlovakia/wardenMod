@@ -111,6 +111,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("masonLumberjack", () -> masonLumberjack(context, world));
 			part("masonMines", () -> masonMines(context, world));
 			part("masonPlans", () -> masonPlans(context, world));
+			part("masonFighter", () -> masonFighter(context, world));
+			part("pearlClamProposals", () -> pearlClamProposals(context, world));
 			part("discFive", () -> discFive(context, world));
 			part("digester", () -> digester(context, world));
 			part("sentinel", () -> sentinel(context, world));
@@ -139,7 +141,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -288,7 +290,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "give @a minecraft:stone 30");
 		context.waitTicks(3);
 		BlockPos center = new BlockPos(12, Y - 1, 12);
-		useWand(world, center, Direction.UP, 0);
+		useWand(world, center, Direction.UP, 1);
 		int filled = countBlocks(world, new BlockPos(10, Y, 10), new BlockPos(14, Y, 14), Blocks.STONE.defaultBlockState());
 		int stoneLeft = countItem(world, Items.STONE);
 		if (filled != 25) {
@@ -304,7 +306,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 		cmd(world, "item replace entity @a weapon.offhand with minecraft:deepslate_bricks 30");
 		context.waitTicks(3);
-		useWand(world, new BlockPos(12, Y, 12), Direction.UP, 1);
+		useWand(world, new BlockPos(12, Y, 12), Direction.UP, 2);
 		int swapped = countBlocks(world, new BlockPos(10, Y, 10), new BlockPos(14, Y, 14), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
 		int stoneBack = countItem(world, Items.STONE);
 		check(swapped == 25 && stoneBack == 30, "swap changed " + swapped + " blocks, stone back " + stoneBack);
@@ -319,7 +321,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(seen.size() == 8 && state == stairs, "rotate goes through all 8 stair orientations");
 
 		cmd(world, "setblock 12 " + (Y + 1) + " 12 minecraft:oak_stairs");
-		useWand(world, new BlockPos(12, Y + 1, 12), Direction.UP, 2);
+		useWand(world, new BlockPos(12, Y + 1, 12), Direction.UP, 3);
 		context.waitTicks(2);
 		String facing = world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(12, Y + 1, 12)).getValue(BlockStateProperties.HORIZONTAL_FACING).toString());
 		check(facing.equals("east"), "rotate mode turned real stairs to " + facing);
@@ -334,8 +336,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:builder_wand");
 		context.waitTicks(2);
-		useWand(world, new BlockPos(16, Y, 16), Direction.UP, 2);
-		useWand(world, new BlockPos(18, Y, 12), Direction.UP, 2);
+		useWand(world, new BlockPos(16, Y, 16), Direction.UP, 3);
+		useWand(world, new BlockPos(18, Y, 12), Direction.UP, 3);
 		context.waitTicks(3);
 		String[] wall = world.getServer().computeOnServer(server -> {
 			ServerLevel level = server.overworld();
@@ -357,7 +359,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "give @a minecraft:bundle[minecraft:bundle_contents=[{id:\"minecraft:cobblestone\",count:2}]]");
 		context.waitTicks(3);
 		for (int x = 10; x <= 15; x++) {
-			useWand(world, new BlockPos(x, Y, 10), Direction.UP, 3);
+			useWand(world, new BlockPos(x, Y, 10), Direction.UP, 0);
 		}
 		context.waitTicks(2);
 		int single = countBlocks(world, new BlockPos(10, Y + 1, 10), new BlockPos(15, Y + 1, 10), Blocks.COBBLESTONE.defaultBlockState());
@@ -466,6 +468,77 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		}
 		context.takeScreenshot("v12_mason_built");
 		check(built == total, "Mason built " + built + "/" + total);
+	}
+
+	// 12-20 Lonzi: the fighter Mason (tier 6) - sword + 10 damage, kills a zombie next to its owner, sits down on a cushion.
+	private static void masonFighter(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "fill 140 " + Y + " 140 160 " + (Y + 3) + " 160 minecraft:air");
+		cmd(world, "tp @a 150.5 -60 144.5 0 20");
+		cmd(world, "gamemode creative @a");
+		context.waitTicks(10);
+		double damage = world.getServer().computeOnServer(server -> {
+			TuffMason mason = spawnMason(server, new BlockPos(150, Y, 146), TuffMason.TIER_FIGHTER);
+			mason.orderFollow();
+			mason.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD));
+			return 0.0;
+		});
+		context.waitTicks(5);
+		damage = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true)
+				.getFirst().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+		check(damage == 17.0, "fighter Mason with a diamond sword hits for sword 7 + 10 (" + damage + ")");
+		cmd(world, "summon minecraft:zombie 150.5 -60 153.5 {PersistenceRequired:1b,equipment:{head:{id:\"minecraft:leather_helmet\",count:1}}}");
+		int alive = 1;
+		for (int i = 0; i < 20 && alive > 0; i++) {
+			context.waitTicks(10);
+			alive = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.monster.zombie.Zombie.class), net.minecraft.world.entity.LivingEntity::isAlive).size());
+		}
+		check(alive == 0, "fighter Mason killed the zombie");
+		boolean[] sat = { false };
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			net.minecraft.world.entity.decoration.Cushion cushion = new net.minecraft.world.entity.decoration.Cushion(net.minecraft.world.entity.EntityTypes.CUSHION, level);
+			cushion.setPos(146.5, Y, 148.5);
+			level.addFreshEntity(cushion);
+			level.getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true).getFirst().orderSit(cushion);
+		});
+		for (int i = 0; i < 20 && !sat[0]; i++) {
+			context.waitTicks(10);
+			sat[0] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true)
+					.getFirst().getVehicle() instanceof net.minecraft.world.entity.decoration.Cushion);
+		}
+		context.takeScreenshot("v12_mason_fighter_sits");
+		check(sat[0], "fighter Mason sits down on the cushion");
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "gamemode survival @a");
+	}
+
+	// DOČASNÉ 12-20: the Pearl Clam proposals (tools/texgen/gen_pearl_clam_proposals.py) side by side - the 3D model on the ground,
+	// its item icon floating above, the current Pearl Clam on the right. Screenshots for grafika/block/.
+	private static void pearlClamProposals(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "fill 196 " + (Y - 1) + " 196 214 " + (Y + 6) + " 206 minecraft:air");
+		cmd(world, "fill 196 " + (Y - 1) + " 196 214 " + (Y - 1) + " 206 minecraft:sand");
+		cmd(world, "kill @e[type=minecraft:item_display]");
+		cmd(world, "kill @e[type=minecraft:text_display]");
+		cmd(world, "time set noon");
+		String[] names = { "a", "b", "c" };
+		for (int i = 0; i < names.length; i++) {
+			double x = 207.5 - i * 4;   // the camera looks south: a on the left
+			cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:item_display %.1f %d 201.5 {Rotation:[160f,0f],item_display:\"none\",item:{id:\"minecraft:stick\",count:1,components:{\"minecraft:item_model\":\"wardenheart:proposal/pearl_clam_%s\"}},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,1f,0f],scale:[2f,2f,2f]}}", x, Y, names[i]));
+			cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:item_display %.1f %d.8 201.5 {billboard:\"center\",item_display:\"gui\",item:{id:\"minecraft:stick\",count:1,components:{\"minecraft:item_model\":\"wardenheart:proposal/pearl_clam_%s_icon\"}},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1f,1f,1f]}}", x, Y + 2, names[i]));
+			cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:text_display %.1f %d.7 201.5 {billboard:\"center\",text:\"%s\"}", x, Y + 3, names[i]));
+		}
+		cmd(world, "setblock 195 " + Y + " 201 wardenheart:pearl_clam");
+		cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:text_display 195.5 %d.7 201.5 {billboard:\"center\",text:\"teraz\"}", Y + 3));
+		cmd(world, "tp @a 200.5 " + (Y + 3) + " 193.5 0 22");
+		context.waitTicks(40);
+		world.getConnection().waitForChunksRender();
+		context.takeScreenshot("pearl_clam_navrhy");
+		cmd(world, "tp @a 201.5 " + (Y + 5) + " 197.5 0 55");
+		context.waitTicks(20);
+		context.takeScreenshot("pearl_clam_navrhy_zhora");
+		cmd(world, "kill @e[type=minecraft:item_display]");
+		cmd(world, "kill @e[type=minecraft:text_display]");
 	}
 
 	private static TuffMason spawnMason(final MinecraftServer server, final BlockPos pos, final int tier) {
@@ -2834,21 +2907,26 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// 12-20 Lonzi: the plain towers' rich loot moved up into the Battle Tower - here no Warden Heart any more, 30 % sculk and cobwebs
 		check(counts[0] == 0 && counts[1] >= 80 && counts[1] <= 160 && counts[2] >= 80 && counts[2] <= 160,
 				"plain tower loot in 400 chests: Warden Heart " + counts[0] + " (0), sculk " + counts[1] + " (~120), cobwebs " + counts[2] + " (~120)");
-		// ... and the Battle Tower's top floor: a Netherite Ingot every time, a Warden Heart in ~15 %
+		// ... and the Battle Tower's top floor (12-20 Lonzi's list): 1-2 god items + 8-12 junk, a Warden Heart in ~20 %, a totem in
+		// ~10 %, never two spawn eggs in one chest
 		int[] mega = world.getServer().computeOnServer(server -> {
 			var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WardenHeart.id("chests/battle_tower/floor_8")));
-			int[] result = new int[2];
+			int[] result = new int[] { 0, 0, 0, 99 };
 			for (int i = 0; i < 400; i++) {
 				var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
 						.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
 						.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
 				List<ItemStack> items = table.getRandomItems(params);
-				result[0] += items.stream().anyMatch(stack -> stack.is(Items.NETHERITE_INGOT)) ? 1 : 0;
+				result[0] = Math.max(result[0], (int) items.stream().filter(stack -> stack.getItem() instanceof net.minecraft.world.item.SpawnEggItem).count());
 				result[1] += items.stream().anyMatch(stack -> stack.is(ModItems.WARDEN_HEART)) ? 1 : 0;
+				result[2] += items.stream().anyMatch(stack -> stack.is(Items.TOTEM_OF_UNDYING)) ? 1 : 0;
+				result[3] = Math.min(result[3], items.size());
 			}
 			return result;
 		});
-		check(mega[0] == 400 && mega[1] >= 30 && mega[1] <= 95, "Battle Tower floor 8 in 400 chests: netherite " + mega[0] + " (400), Warden Heart " + mega[1] + " (~60)");
+		check(mega[0] <= 1 && mega[1] >= 50 && mega[1] <= 115 && mega[2] >= 20 && mega[2] <= 65 && mega[3] >= 9,
+				"Battle Tower floor 8 in 400 chests: at most " + mega[0] + " spawn egg (1), Warden Heart " + mega[1] + " (~80), totem " + mega[2]
+						+ " (~40), at least " + mega[3] + " stacks (9)");
 
 		// Lonzi 12-15: trial chamber vaults sometimes give an Ancient City Map (5 %, ominous 10 %). This flat world has no city,
 		// so the map stays blank - only its name is counted.

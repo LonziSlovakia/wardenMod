@@ -15,7 +15,8 @@
 		"PlayerJumpAccessor",
 		"LocalPlayerCloudJumpMixin",
 		"ShiftDragMixin",
-		"EquipmentShimmerMixin"
+		"EquipmentShimmerMixin",
+		"SculkTrimMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

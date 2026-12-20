@@ -35,6 +35,7 @@ MASON_CAPS = [
     ((72, 216, 204), (176, 247, 240)),    # 3 farmer: diamond
     ((214, 204, 84), (244, 238, 150)),    # 4 builder: sulfur
     ((58, 52, 60), (104, 94, 108)),       # 5 miner: netherite
+    ((206, 84, 134), (248, 162, 198)),    # 6 fighter: rosite (12-20)
 ]
 PLAN_TILT = -12.0
 # Plan modes in ToolModes order; the mini icon sits in the bottom right corner of the plan.

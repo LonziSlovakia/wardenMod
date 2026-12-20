@@ -30,12 +30,13 @@ import sk.kormos.wardenway.block.ModBlocks;
  */
 // 26.4: a feature is a record with a codec, its type registered in FEATURE_TYPE (ModWorldgen) - one type per kind.
 public record FrozenCacheFeature(Kind kind) implements Feature {
-	public enum Kind { ICEBERG, RIVER, GROUND, ICE_CAVE }
+	public enum Kind { ICEBERG, RIVER, GROUND, ICE_CAVE, PEAK }
 
 	public static final MapCodec<FrozenCacheFeature> ICEBERG_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.ICEBERG));
 	public static final MapCodec<FrozenCacheFeature> RIVER_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.RIVER));
 	public static final MapCodec<FrozenCacheFeature> GROUND_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.GROUND));
 	public static final MapCodec<FrozenCacheFeature> ICE_CAVE_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.ICE_CAVE));
+	public static final MapCodec<FrozenCacheFeature> PEAK_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.PEAK));
 
 	private static final int MAX_TRAIL = 16;
 	private static final int WRAP = 3;
@@ -48,6 +49,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			case RIVER -> RIVER_CODEC;
 			case GROUND -> GROUND_CODEC;
 			case ICE_CAVE -> ICE_CAVE_CODEC;
+			case PEAK -> PEAK_CODEC;
 		};
 	}
 
@@ -59,7 +61,24 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			case RIVER -> river(level, chunk, random);
 			case GROUND -> random.nextBoolean() ? buried(level, chunk, random) : cave(level, chunk, random);
 			case ICE_CAVE -> iceCave(level, origin, random);
+			case PEAK -> random.nextBoolean() && wall(level, chunk, random) || peak(level, chunk, random) || buried(level, chunk, random);
 		};
+	}
+
+	// 12-20 Lonzi: on frozen peaks he never met one - the packed ice there is only thin stripes in snow and stone, so "ice all
+	// around" (top) hardly ever fits. Here under a packed ice surface, wrapped in whatever the mountain is made of.
+	private static boolean peak(final WorldGenLevel level, final ChunkPos chunk, final RandomSource random) {
+		List<BlockPos> tops = surfaceTops(level, chunk, FrozenCacheFeature::isIce);
+		for (int tries = 0; tries < 12 && !tops.isEmpty(); tries++) {
+			BlockPos center = tops.get(random.nextInt(tops.size())).below(3 + random.nextInt(3));
+			if (enclosed(level, center, FrozenCacheFeature::isBuriable)) {
+				wrap(level, center, random, FrozenCacheFeature::isBuriable);
+				patch(level, trail(level, center, random, FrozenCacheFeature::isBuriable), random, FrozenCacheFeature::isBuriable);
+				level.setBlock(center, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean iceberg(final WorldGenLevel level, final ChunkPos chunk, final RandomSource random) {

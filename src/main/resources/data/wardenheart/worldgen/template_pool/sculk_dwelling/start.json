@@ -95,6 +95,96 @@
       "weight": 3,
       "element": {
         "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_10",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_11",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_12",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_13",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_14",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_15",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_16",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_17",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_18",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/hatch_19",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
         "location": "wardenheart:sculk_dwelling/stairs_0",
         "processors": "wardenheart:sculk_dwelling",
         "projection": "rigid"
@@ -177,6 +267,96 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wardenheart:sculk_dwelling/stairs_9",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_10",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_11",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_12",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_13",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_14",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_15",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_16",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_17",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_18",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/stairs_19",
         "processors": "wardenheart:sculk_dwelling",
         "projection": "rigid"
       }
@@ -272,6 +452,96 @@
       }
     },
     {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_10",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_11",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_12",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_13",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_14",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_15",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_16",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_17",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_18",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 3,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/iron_door_19",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
@@ -357,6 +627,96 @@
       "element": {
         "element_type": "minecraft:single_pool_element",
         "location": "wardenheart:sculk_dwelling/piston_door_9",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_10",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_11",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_12",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_13",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_14",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_15",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_16",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_17",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_18",
+        "processors": "wardenheart:sculk_dwelling",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:sculk_dwelling/piston_door_19",
         "processors": "wardenheart:sculk_dwelling",
         "projection": "rigid"
       }

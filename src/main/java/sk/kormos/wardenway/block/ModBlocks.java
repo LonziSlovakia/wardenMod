@@ -80,7 +80,8 @@ public class ModBlocks {
 			ModBlockIds.FROZEN_CACHE,
 			new FrozenCacheBlock(BlockBehaviour.Properties.of()
 					.setId(ModBlockIds.FROZEN_CACHE)
-					.strength(0.8F)
+					.strength(-1.0F, 3600000.0F) // 12-20 Lonzi: unbreakable like bedrock, melting is the only way in
+					.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)
 					.noOcclusion() // see-through ice, the item inside shows (FrozenCacheRenderer)
 					.friction(0.98F)
 					.sound(BlockSoundSets.GLASS)

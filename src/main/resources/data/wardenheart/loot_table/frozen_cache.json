@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:map",
+          "name": "minecraft:filled_map",
           "weight": 21,
           "modifier": [
             {
@@ -15,6 +15,17 @@
               "decoration": "minecraft:red_x",
               "zoom": 1,
               "skip_existing_chunks": false
+            },
+            {
+              "type": "minecraft:filtered",
+              "item_filter": {
+                "predicates": {
+                  "minecraft:map_id": {}
+                }
+              },
+              "on_fail": {
+                "type": "minecraft:discard"
+              }
             },
             {
               "type": "minecraft:set_name",

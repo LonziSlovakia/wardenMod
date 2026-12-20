@@ -36,6 +36,12 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.decoration.Cushion;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -74,6 +80,7 @@ import sk.kormos.wardenway.item.ModItems;
  *   4 builder (Sulfur, sulfur cap) - fills a Plan's box with blocks from the chest.
  *   5 miner (Netherite Pickaxe, netherite cap) - digs a Plan's box out with a pickaxe from the chest,
  *     only what that pickaxe can mine.
+ *   6 fighter (Rosite, rosite cap, 12-20) - a teammate that follows its owner and fights, see MasonFighter.
  * Where it works: without a box Plan it does every job it knows, 20 blocks around the chest for animals and crops,
  * 32 for trees. A Plan with a box = only that one job in that box, and it replaces the previous Plan (Lonzi:
  * one order at a time); a finished build or dig leaves it waiting for the next Plan. A farm Plan also sows
@@ -89,6 +96,7 @@ public class TuffMason extends PathfinderMob {
 	public static final int TIER_FARMER = 3;
 	public static final int TIER_BUILDER = 4;
 	public static final int TIER_MINER = 5;
+	public static final int TIER_FIGHTER = 6;
 
 	// Plan modes (ToolModes, G key): index = the tier it needs minus one. PLAN_NONE = no box Plan, every job around the chest.
 	public static final int PLAN_NONE = -1;
@@ -175,6 +183,9 @@ public class TuffMason extends PathfinderMob {
 	private @Nullable MasonArea treeArea;
 	private @Nullable MasonArea farmArea;
 	private int planMode = PLAN_NONE; // the one job of the last box Plan
+	private int guard = MasonFighter.WORK;   // the fighter's order: MasonFighter.WORK / FOLLOW / SIT / STAY
+	private @Nullable BlockPos spot;         // where it sits or stays
+	private @Nullable UUID cushion;
 
 	public TuffMason(final EntityType<? extends TuffMason> type, final Level level) {
 		super(type, level);
@@ -183,21 +194,39 @@ public class TuffMason extends PathfinderMob {
 		// A random start spreads their chore scans over the whole cycle.
 		this.choreDelay = 1 + this.getRandom().nextInt(CHORE_POLLS);
 		this.treeChoreRound = this.getRandom().nextInt(TREE_CHORE_ROUNDS);
+		this.setDropChance(EquipmentSlot.MAINHAND, 2.0F); // the fighter's sword and bow always drop, undamaged
+		this.setDropChance(EquipmentSlot.OFFHAND, 2.0F);
 	}
 
 	public static AttributeSupplier.Builder createAttributes() {
 		return Mob.createMobAttributes()
 				.add(Attributes.MAX_HEALTH, 40.0)
 				.add(Attributes.MOVEMENT_SPEED, 0.28)
+				.add(Attributes.ATTACK_DAMAGE, 1.0)
 				.add(Attributes.KNOCKBACK_RESISTANCE, 0.5);
 	}
 
 	@Override
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.goalSelector.addGoal(0, new MasonFighter.FightGoal(this));
 		this.goalSelector.addGoal(1, new WorkGoal(this));
-		this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
+		this.goalSelector.addGoal(1, new MasonFighter.FollowOwnerGoal(this));
+		this.goalSelector.addGoal(1, new MasonFighter.GuardSpotGoal(this));
+		this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6) {
+			@Override
+			public boolean canUse() {
+				return TuffMason.this.guard == MasonFighter.WORK && super.canUse(); // a fighter following or guarding doesn't wander off
+			}
+		});
 		this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
+		this.targetSelector.addGoal(1, new HurtByTargetGoal(this, Player.class, TuffMason.class) {
+			@Override
+			public boolean canUse() {
+				return isFighter() && super.canUse();
+			}
+		});
+		this.targetSelector.addGoal(2, new MasonFighter.FoeTargetGoal(this));
 	}
 
 	public void setOwner(final UUID owner) {
@@ -206,6 +235,80 @@ public class TuffMason extends PathfinderMob {
 
 	public void setTier(final int tier) {
 		this.entityData.set(DATA_TIER, tier);
+		boolean fighter = tier >= TIER_FIGHTER;
+		this.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(fighter ? MasonFighter.FIST_DAMAGE : 1.0);
+		this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(fighter ? MasonFighter.FIGHTER_HEALTH : 40.0);
+	}
+
+	public boolean isFighter() {
+		return getTier() >= TIER_FIGHTER;
+	}
+
+	public @Nullable UUID getOwner() {
+		return this.owner;
+	}
+
+	public int getGuard() {
+		return this.guard;
+	}
+
+	public @Nullable BlockPos getSpot() {
+		return this.spot;
+	}
+
+	// The cushion it was sent to, if it still exists.
+	public @Nullable Entity findCushion() {
+		return this.cushion != null && this.level() instanceof ServerLevel level && level.getEntity(this.cushion) instanceof Cushion c && c.isAlive() ? c : null;
+	}
+
+	public void orderSit(final Cushion target) {
+		this.guard = MasonFighter.SIT;
+		this.cushion = target.getUUID();
+		this.spot = target.blockPosition();
+		this.setHomeTo(this.spot, 2);
+		this.setTarget(null);
+	}
+
+	public void orderStay(final BlockPos at) {
+		this.guard = MasonFighter.STAY;
+		this.cushion = null;
+		this.spot = at;
+		this.setHomeTo(at, 2);
+		if (this.isPassenger()) {
+			this.stopRiding();
+		}
+	}
+
+	public void orderFollow() {
+		this.guard = MasonFighter.FOLLOW;
+		this.cushion = null;
+		this.spot = null;
+		this.clearHome();
+		if (this.isPassenger()) {
+			this.stopRiding();
+		}
+	}
+
+	// Back to its jobs around the chest (a Plan given to it).
+	private void orderWork() {
+		this.guard = MasonFighter.WORK;
+		this.cushion = null;
+		this.spot = null;
+		if (this.isPassenger()) {
+			this.stopRiding();
+		}
+		if (this.chest != null) {
+			this.setHomeTo(this.chest, IDLE_RADIUS);
+		}
+	}
+
+	// A fighter takes no hits from its owner (sweeps, stray arrows).
+	@Override
+	public boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
+		if (isFighter() && source.getEntity() instanceof Player player && player.getUUID().equals(this.owner)) {
+			return false;
+		}
+		return super.hurtServer(level, source, damage);
 	}
 
 	public int getTier() {
@@ -368,6 +471,21 @@ public class TuffMason extends PathfinderMob {
 			upgrade(player, held, TIER_BUILDER);
 		} else if (held.is(Items.NETHERITE_PICKAXE) && getTier() == TIER_BUILDER) {
 			upgrade(player, held, TIER_MINER);
+		} else if (held.is(ModItems.ROSITE) && getTier() == TIER_MINER) {
+			upgrade(player, held, TIER_FIGHTER);
+			this.owner = player.getUUID();
+			orderFollow();
+		} else if (isFighter() && (held.is(ItemTags.SWORDS) || held.getItem() instanceof BowItem)) {
+			arm(player, hand, held);
+		} else if (isFighter() && held.isEmpty() && !player.isShiftKeyDown()) {
+			this.owner = this.owner == null ? player.getUUID() : this.owner;
+			if (this.guard == MasonFighter.FOLLOW) {
+				orderStay(this.blockPosition());
+				tell(player, Component.translatable("entity.wardenheart.tuff_mason.stay"));
+			} else {
+				orderFollow();
+				tell(player, Component.translatable("entity.wardenheart.tuff_mason.follow"));
+			}
 		} else if (held.has(DataComponents.DYE) && held.get(DataComponents.DYE).getId() != getBelt()) {
 			setBelt(held.get(DataComponents.DYE).getId());
 			this.playSound(SoundEvents.DYE_USE, 1.0F, 1.0F);
@@ -384,6 +502,21 @@ public class TuffMason extends PathfinderMob {
 					this.chest == null ? "-" : this.chest.toShortString(), (hasBuildJob() ? 1 : 0) + (hasMineJob() ? 1 : 0)));
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	// The fighter takes a sword into its right hand or a bow into its left; the one it held goes back to the player.
+	private void arm(final Player player, final InteractionHand hand, final ItemStack held) {
+		EquipmentSlot slot = held.getItem() instanceof BowItem ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+		ItemStack old = this.getItemBySlot(slot);
+		this.setItemSlot(slot, held.copyWithCount(1));
+		if (!player.hasInfiniteMaterials()) {
+			held.shrink(1);
+		}
+		if (!old.isEmpty() && !player.getInventory().add(old)) {
+			this.spawnAtLocation((ServerLevel) this.level(), old);
+		}
+		this.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 1.0F, 1.0F);
+		tell(player, Component.translatable(slot == EquipmentSlot.OFFHAND ? "entity.wardenheart.tuff_mason.took_bow" : "entity.wardenheart.tuff_mason.took_sword"));
 	}
 
 	private void takePlan(final Player player, final ItemStack planStack) {
@@ -411,6 +544,7 @@ public class TuffMason extends PathfinderMob {
 			clearJobs(); // a Plan with only the chest: back to every job around the chest
 		}
 		this.owner = player.getUUID();
+		orderWork(); // a fighter given a Plan goes back to work
 		planStack.set(ModDataComponents.MASON_PLAN, plan.withoutCorners());
 		tell(player, Component.translatable("entity.wardenheart.tuff_mason.plan_taken"));
 	}
@@ -436,6 +570,11 @@ public class TuffMason extends PathfinderMob {
 		}
 		player.setItemInHand(hand, item);
 		dropCarried();
+		for (EquipmentSlot slot : new EquipmentSlot[] { EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND }) {
+			if (!this.getItemBySlot(slot).isEmpty() && !player.getInventory().add(this.getItemBySlot(slot))) {
+				this.spawnAtLocation((ServerLevel) this.level(), this.getItemBySlot(slot));
+			}
+		}
 		this.discard();
 	}
 
@@ -1107,6 +1246,9 @@ public class TuffMason extends PathfinderMob {
 			output.store("Carried", ItemStack.CODEC, this.carried);
 		}
 		output.store("Harvest", ItemStack.CODEC.listOf(), this.harvest);
+		output.putInt("Guard", this.guard);
+		output.storeNullable("Spot", BlockPos.CODEC, this.spot);
+		output.storeNullable("Cushion", UUIDUtil.CODEC, this.cushion);
 	}
 
 	@Override
@@ -1131,6 +1273,14 @@ public class TuffMason extends PathfinderMob {
 		this.carried = input.read("Carried", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.harvest.clear();
 		input.read("Harvest", ItemStack.CODEC.listOf()).ifPresent(this.harvest::addAll);
+		this.guard = input.getIntOr("Guard", MasonFighter.WORK);
+		this.spot = input.read("Spot", BlockPos.CODEC).orElse(null);
+		this.cushion = input.read("Cushion", UUIDUtil.CODEC).orElse(null);
+		if (this.spot != null) {
+			this.setHomeTo(this.spot, 2);
+		} else if (this.guard == MasonFighter.FOLLOW) {
+			this.clearHome();
+		}
 	}
 
 	private static final class WorkGoal extends Goal {
@@ -1143,6 +1293,9 @@ public class TuffMason extends PathfinderMob {
 
 		@Override
 		public boolean canUse() {
+			if (this.mason.guard != MasonFighter.WORK) {
+				return false; // a fighter following or guarding doesn't work
+			}
 			if (this.mason.level() instanceof ServerLevel level && !this.mason.hasWork()) {
 				this.mason.findChores(level);
 			}
@@ -1151,7 +1304,7 @@ public class TuffMason extends PathfinderMob {
 
 		@Override
 		public boolean canContinueToUse() {
-			return this.mason.hasWork();
+			return this.mason.guard == MasonFighter.WORK && this.mason.hasWork();
 		}
 
 		@Override

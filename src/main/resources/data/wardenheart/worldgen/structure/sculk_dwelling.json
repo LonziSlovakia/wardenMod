@@ -6,7 +6,7 @@
   "size": 1,
   "spawn_overrides": {},
   "start_height": {
-    "absolute": -4
+    "absolute": -9
   },
   "start_pool": "wardenheart:sculk_dwelling/start",
   "step": "underground_structures",

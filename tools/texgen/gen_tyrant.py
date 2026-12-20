@@ -2,8 +2,12 @@
 # a wide hunched sculk torso with grey stone patches, a low dark head with THREE glowing eyes in a row, big cream bone horns that hang
 # DOWN beside the face (mossy tips), grey stone shoulders with blocks of blue soul fire on top, two tall dark sculk pillars on the back,
 # grey stone legs, and two floating sculk fists with cream bone knuckles and three bone claws hanging under each.
-#   sculk_tyrant.png        the skin
-#   sculk_tyrant_glow.png   what glows while it is awake (eyes, specks, the soul fire)
+# 12-20 second round (Lonzi): the middle eye higher than the other two, a jaw with teeth (it opens), a chest with bone ribs and a
+# glowing core under the head and a waist (it looked like only a head), moss also in the middle of the fists' bone, the fire in
+# a core and four tongues (they flicker in the model), the specks glow like the Colossus' (8 groups, each its own slow colour).
+#   sculk_tyrant.png               the skin
+#   sculk_tyrant_glow.png          what glows steadily while it is awake (eyes, chest core, soul fire)
+#   sculk_tyrant_glow_speck<i>.png the specks of group i, white (SculkTyrantRenderer tints them)
 # UV layout = SculkTyrantModel (256x128): BOXES below must match its texOffs and box sizes. Run: python3 tools/texgen/gen_tyrant.py
 import os
 import random
@@ -17,11 +21,15 @@ W, H = 256, 128
 # (u, v, w, h, d) - must match SculkTyrantModel.createBodyLayer
 BOXES = {
     "body": (0, 0, 22, 14, 14),
-    "head": (72, 0, 10, 9, 9),
+    "head": (72, 0, 10, 8, 9),
+    "jaw": (90, 28, 9, 3, 8),
+    "chest": (124, 28, 16, 10, 3),
+    "waist": (162, 28, 14, 5, 10),
     "leg": (110, 0, 7, 12, 7),
     "pillar": (138, 0, 5, 13, 5),
     "shoulder": (158, 0, 9, 9, 9),
-    "flame": (194, 0, 9, 8, 9),
+    "flame": (194, 0, 5, 10, 5),
+    "tongue": (214, 0, 4, 8, 4),
     "fist": (0, 28, 12, 9, 12),
     "horn_top": (48, 28, 4, 4, 5),
     "horn": (66, 28, 4, 10, 4),
@@ -37,6 +45,8 @@ SPECK_GLOW = (90, 230, 255)
 EYE = (210, 240, 255)
 EYE_EDGE = (120, 200, 255)
 FIRE = [(20, 120, 170), (40, 190, 230), (120, 235, 255), (220, 252, 255)]
+MOUTH = [(10, 4, 8), (26, 10, 18)]
+CORE = [(40, 200, 230), (190, 250, 255)]
 
 
 def faces(box):
@@ -73,12 +83,16 @@ def patches(img, rect, ramp, rng, count, size):
                     px(img, x0 + x, y0 + y, ramp[1 + (rng.random() < 0.3)])
 
 
+SPECK_GROUPS = 8
+SPECK_LAYERS = []  # one white image per group, filled by skin()
+
+
 def specks(img, glow, rect, rng, per):
     x0, y0, w, h = rect
     for _ in range(max(1, w * h // per)):
         x, y = x0 + rng.randrange(w), y0 + rng.randrange(h)
         px(img, x, y, SPECK)
-        px(glow, x, y, SPECK_GLOW)
+        px(SPECK_LAYERS[rng.randrange(SPECK_GROUPS)], x, y, (255, 255, 255))
 
 
 def paint(img, glow, name, ramp, rng, speck_every=None, stone=None):
@@ -108,8 +122,8 @@ def bone(img, name, rng, moss_rows=2):
 
 
 # Soul fire: blue at the bottom of each side face, white-cyan tongues licking up; the top face a bright core.
-def flame(img, glow, rng):
-    for face, rect in faces(BOXES["flame"]).items():
+def flame(img, glow, rng, name):
+    for face, rect in faces(BOXES[name]).items():
         x0, y0, w, h = rect
         tongues = [rng.random() for _ in range(w)]
         for y in range(h):
@@ -132,8 +146,12 @@ def flame(img, glow, rng):
 def skin():
     rng = random.Random(20)
     img, glow = new_image(W, H), new_image(W, H)
+    SPECK_LAYERS[:] = [new_image(W, H) for _ in range(SPECK_GROUPS)]
     paint(img, glow, "body", SCULK, rng, speck_every=18, stone=(STONE, 3, 3.2))
     paint(img, glow, "head", SCULK, rng, speck_every=30)
+    paint(img, glow, "jaw", SCULK, rng, speck_every=40)
+    paint(img, glow, "chest", SCULK, rng, speck_every=14)
+    paint(img, glow, "waist", STONE, rng, stone=(SCULK, 3, 2.4))
     paint(img, glow, "pillar", SCULK, rng, speck_every=16)
     paint(img, glow, "fist", SCULK, rng, speck_every=20)
     paint(img, glow, "leg", STONE, rng, stone=(SCULK, 1, 2.0))
@@ -141,7 +159,8 @@ def skin():
     bone(img, "horn_top", rng, moss_rows=0)
     bone(img, "horn", rng)
     bone(img, "claw", rng, moss_rows=1)
-    flame(img, glow, rng)
+    flame(img, glow, rng, "flame")
+    flame(img, glow, rng, "tongue")
 
     # stone legs: cracks of deepslate-like bricks (darker lines)
     for face in ("front", "left", "right", "back"):
@@ -152,18 +171,47 @@ def skin():
         for x, y in ((2, 1), (5, 5), (1, 9)):
             px(img, x0 + x % w, y0 + y, STONE[0])
 
-    # face: three eyes in a row under a dark brow, a dark mouth below
+    # face: three eyes, the middle one higher (12-20 Lonzi), each under its own dark brow; the bottom of the head is the roof of
+    # the mouth with the upper teeth along its front edge
     hx, hy, hw, hh = faces(BOXES["head"])["front"]
-    for x in range(hw):
-        px(img, hx + x, hy + 2, SCULK[0])
-    for ex in (1, 4, 7):
+    for ex, ey in ((1, 4), (4, 2), (7, 4)):
         for dx in range(2):
+            px(img, hx + ex + dx, hy + ey - 1, SCULK[0])
             for dy in range(2):
                 c = EYE if dy == 0 else EYE_EDGE
-                px(img, hx + ex + dx, hy + 3 + dy, c)
-                px(glow, hx + ex + dx, hy + 3 + dy, c)
-    for x in range(2, hw - 2):
-        px(img, hx + x, hy + 7, (2, 10, 14))
+                px(img, hx + ex + dx, hy + ey + dy, c)
+                px(glow, hx + ex + dx, hy + ey + dy, c)
+    for x in range(hw):
+        px(img, hx + x, hy + hh - 1, SCULK[0])
+    mx, my, mw, mh = faces(BOXES["head"])["bottom"]
+    for y in range(mh):
+        for x in range(mw):
+            px(img, mx + x, my + y, MOUTH[(x * 3 + y) % 2])
+    for x in range(0, mw, 2):   # the upper teeth: along the bottom face's front row
+        px(img, mx + x, my, BONE[3])
+
+    # jaw: sculk outside, the mouth inside (top face) with lower teeth at its front, a bone chin line on the front face
+    jx, jy, jw, jh = faces(BOXES["jaw"])["top"]
+    for y in range(jh):
+        for x in range(jw):
+            px(img, jx + x, jy + y, MOUTH[(x + y * 3) % 2])
+    for x in range(1, jw, 2):
+        px(img, jx + x, jy + jh - 1, BONE[3])
+    fx, fy, fw, fh = faces(BOXES["jaw"])["front"]
+    for x in range(1, fw, 2):
+        px(img, fx + x, fy, BONE[2])
+
+    # chest: three pairs of bone ribs and a glowing sculk core in the middle
+    cx, cy, cw, ch = faces(BOXES["chest"])["front"]
+    for ry in (2, 5, 8):
+        for x in list(range(1, 6)) + list(range(cw - 6, cw - 1)):
+            px(img, cx + x, cy + ry, BONE[2] if x not in (1, cw - 2) else BONE[1])
+    for dx in range(-2, 2):
+        for dy in range(-2, 2):
+            core = CORE[1] if dx in (-1, 0) and dy in (-1, 0) else CORE[0]
+            if abs(dx + 0.5) + abs(dy + 0.5) <= 2.5:
+                px(img, cx + cw // 2 + dx, cy + ch // 2 + dy, core)
+                px(glow, cx + cw // 2 + dx, cy + ch // 2 + dy, core)
 
     # fists: cream bone knuckle plates around the bottom edge of the side faces, a darker band above
     for face in ("front", "left", "right", "back"):
@@ -176,6 +224,14 @@ def skin():
     for y in range(h):
         for x in range(w):
             px(img, x0 + x, y0 + y, BONE[1] if (x + y) % 5 else BONE[0])
+    # 12-20 Lonzi: moss also in the middle of the fists' bone, not only on the claw tips
+    for face in ("front", "left", "right", "back", "bottom"):
+        x0, y0, w, h = faces(BOXES["fist"])[face]
+        mid_y = h - 2 if face != "bottom" else h // 2
+        for dx in range(-2, 3):
+            for dy in (-1, 0, 1):
+                if rng.random() < 0.75 - abs(dx) * 0.12:
+                    px(img, x0 + w // 2 + dx, y0 + max(0, min(h - 1, mid_y + dy)), MOSS[rng.randrange(2)])
     return img, glow
 
 
@@ -183,7 +239,9 @@ def main():
     img, glow = skin()
     write_png(img, os.path.join(OUT, "sculk_tyrant.png"))
     write_png(glow, os.path.join(OUT, "sculk_tyrant_glow.png"))
-    print("ok: sculk_tyrant + glow (256x128)")
+    for i, layer in enumerate(SPECK_LAYERS):
+        write_png(layer, os.path.join(OUT, f"sculk_tyrant_glow_speck{i}.png"))
+    print(f"ok: sculk_tyrant + glow + {SPECK_GROUPS} speck groups (256x128)")
 
 
 if __name__ == "__main__":

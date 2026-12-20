@@ -51,7 +51,7 @@ public class ModEntities {
 
 	// 12-15: the boss on top of the Battle Tower and its blue soul fireball.
 	public static final EntityType<SculkTyrant> SCULK_TYRANT = register("sculk_tyrant",
-			EntityType.Builder.of(SculkTyrant::new, MobCategory.MISC).sized(2.0F, 3.1F).eyeHeight(2.1F).fireImmune().clientTrackingRange(16));
+			EntityType.Builder.of(SculkTyrant::new, MobCategory.MISC).sized(2.3F, 3.5F).eyeHeight(2.7F).fireImmune().clientTrackingRange(16));
 	public static final EntityType<SoulFireball> SOUL_FIREBALL = register("soul_fireball",
 			EntityType.Builder.<SoulFireball>of(SoulFireball::new, MobCategory.MISC).sized(0.6F, 0.6F).clientTrackingRange(6).updateInterval(2));
 

@@ -26,28 +26,23 @@ Zapísané 2026-12-12, upratané 12-15. Hotové veci sa odtiaľto mažú (popis 
   V labyrinte 2–16 kusov rozhádzaných po truhliciach.
 
 ## Ďalšie (Lonzi 12-15)
-- Domčeky v Realme (Lonzi 12-20, neskôr): s 5 % šancou ešte jedno podlažie nižšie – trezor: sudy, ender truhlice, poty, truhlice a vaulty.
-- Sculk Tyrant (Lonzi 12-20): vzhľad hotový, správanie a mechaniky boja preberieme potom.
-- Battle Tower loot po poschodiach (12-20): môj návrh je v hre, Lonzi povie, čo zmeniť (hlavne 7. a 8. poschodie – „mega itemy“).
+- Trezor v domčekoch (12-20 druhé kolo): základ je v hre (obraz → rebrík → miestnosť pod izbou). Ďalšie nápady (Claude, neodsúhlasené):
+  zámok z pák (správna kombinácia otvorí železné dvere), nastražená truhlica s TNT pod podlahou, sculk senzor pri vchode, ktorý zavolá
+  shrieker, ender truhlica s pár vecami, decorated poty so šardmi.
+- Mason výpravy (Lonzi 12-20, brainstorming): poslať Masona po item / zviera / piesok. Návrh Claude: výprava sa simuluje mimo sveta –
+  Mason odíde (zmizne v portáli/za horizontom), časovač podľa vzdialenosti a ťažkosti, vráti sa s lootom podľa biómov okolo
+  (bez držania chunkov). Riziko: môže sa vrátiť zranený alebo s prázdnymi rukami. Ešte nerozhodnuté.
 - Decrafting table (Lonzi 12-15, rozhodnuté): zakopaný v trail ruins (v 1 z 5 ruín), aby sa oplatilo ich hľadať. Vráti toľko percent surovín,
   koľko percent životnosti vec má, zaokrúhlene (čižmy 4 ingoty na 50 % → 2; nohavice 7 ingotov na 30 % → 2,1 → 2; nová vec → všetko).
   Autodecrafter = recept vanilla craftera, len s decrafting table namiesto crafting table.
-- Rosite Mason (Lonzi 12-15): moje návrhy (architekt, terraformer, žilový baník) sa mu nepáčili. Jeho nápad: mason enchantuje vec dookola
-  (začaruje, ak to nie je chcený enchant, dá ju do grindstonu – vráti XP, cooldown, skúsi znova); keď trafí chcený enchant, dá ho do knihy.
-  XP a lapis z truhlice. Ešte domyslieť, odkiaľ berie XP.
-  Navyše: keď dlho nemá robotu, ide si sadnúť na sedák (26.4) a zavrie oči, akoby driemal.
-- Sculk trim (Lonzi 12-15, 12-18): svietiaci/pulzujúci trim, poschovávaný v Realme ako odmena. Z 5 návrhov (`grafika/trim/sculk_trim_navrhy.gif`)
-  sa mu páčili b, c, d (a a e nie). Ďalšie kolo: matica 3x3 vzor × animácia, `grafika/trim/sculk_trim_matica_<iron|diamond|netherite>.gif`
-  z `tools/texgen/gen_sculk_trim_matrix.py`. Vzory: spojité čiary (cik-cak slučky okolo trupu, špirály okolo rúk a nôh, čelenka, pásy na
-  čižmách), bodky, srdce a žilky (aj dozadu, chrbtica). Animácie: vlna (od čižiem hore, točí sa okolo tela), náhodne blikanie, zo srdca (ako d).
-  Jeho požiadavky: všetky kusy brnenia, iba na brnení (nie na koži), všetky 4 strany, hustota stredná (trochu viac ako v 1. kole),
-  zložitejšie než prvé kolo. V pokoji tmavé sculk čiary (inak sa stratia na diamante). ČAKÁ na výber, potom vlastná render vrstva.
+- Mason: keď dlho nemá robotu, ide si sadnúť na cushion (26.4) a zavrie oči, akoby driemal (Lonzi 12-15; bojovník už na cushion sedí na rozkaz).
 - Mapa k ancient city (vanilla ju nemá): u kartografa a ako drop z vaultov trial chambers.
 - Ľadové jaskyne (iba 26.4).
-- Verzie: udržiavať 26.2 aj 26.4. Čo sa dá, dať do oboch; iba veci s 26.4 blokmi ostávajú v 26.4.
+- Verzie (Lonzi 12-20): ostávame iba na 26.4 (vetva `26.4`), `main` (26.2) sa už neudržiava.
 
 ## Zamietnuté (nerob)
 - Glacier Heart, Mason sklenár, Echo Pearl ako kompas, sculk tábory (to sú domčeky), zvyšok nápadov z 26.3/26.4 okrem ľadových jaskýň (Lonzi 12-15).
+- Mason, ktorý enchantuje (Lonzi 12-20: „na enchanting masona zabudni“) – rosite level je namiesto toho bojovník.
 - Potion of Silence (nahradil Potion of Satiation), zamrznutý Warden v igloo (nahradil Ice Wisp), Dripstone („necháme tak“).
 
 ## Herobrine → Notch (finálny boss, Lonzi)

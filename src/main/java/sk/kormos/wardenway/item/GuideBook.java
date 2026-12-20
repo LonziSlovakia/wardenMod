@@ -61,7 +61,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 28;   // 28 = 12-20: Pearl Chunk, Battle Tower, wand Single mode
+	private static final int BOOK_VERSION = 29;   // 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -215,9 +215,11 @@ public class GuideBook {
 				text("Sculk Hound: 50 hp, bites 6, runs ahead, first bite stuns 3 s. Echo Shards heal it, a Warden Heart gives it one revive.\n\nFrost Hound: 45 hp, bites 5 + Slowness II 3 s. Snowballs heal it."),
 				recipe("Pearl Chunk", PEARL_CHUNK, GRID_LINES, "9 Pearls on a crafting table."),
 				recipe("Tide Bracelet", TIDE_BRACELET, SMITHING_LINES, "Anvil: Dried Kelp Block + Pearl Chunk, either way round, 3 levels."),
-				text("**Builder's Wand**\nG switches modes:\n\nFill: one layer onto a surface, up to 5x5\nSwap: surface into the off-hand block\nRotate: turns a block\nSingle: one off-hand block, refilled from inventory or bundles"),
+				text("**Builder's Wand**\nG switches modes:\n\nSingle (first): one off-hand block, refilled from inventory or bundles\nFill: one layer, up to 5x5\nSwap: into the off-hand block\nRotate: turns a block"),
 				text("**Battle Tower**\nOnly in the Sculk Realm. 6 floors (70 %), 7 (25 %) or 8 (5 %).\n\nSpawners: zombie, skeleton, spider, breeze, then armored: chainmail zombies, iron strays, iron and diamond skeletons, diamond zombies and skeletons."),
-				text("Chests: supplies, gold, emeralds, diamonds, books going up; floor 7 max-level books and enchanted diamond gear, floor 8 Netherite, Warden Heart 15 %.\n\nRoof: 4 vaults + an ominous one, the Sculk Tyrant drops its key."));
+				text("Chests: supplies, gold, emeralds, diamonds, books going up; floor 7 max-level books and enchanted diamond gear, floor 8 Netherite, Warden Heart 20 %.\n\nRoof: 4 vaults + an ominous one, the Sculk Tyrant drops its key."),
+				text("**Sculk Tyrant**\n600 HP. Jump when it slams the ground: in the air you fly a third as far. Its roar stuns everyone within 16 blocks for 1 s, nausea 10 s.\n\nDrops the Sculk trim half the time."),
+				text("**Mason fighter**\nRosite on a miner. It follows you and fights: sword + 10, a fist 11. A bow in its other hand for flyers.\n\nEmpty hand: follow / stay. A Plan on a cushion: it sits there and guards. A Plan on it: back to work."));
 	}
 
 	// Plain text; **like this** makes a colored bold heading.
@@ -380,12 +382,15 @@ public class GuideBook {
 			text("Friend: Hero of the Village\nGuster: Slow Falling\nHeart: Regeneration\nHeartbreak: Health Boost\nMiner, Scrape: Haste\nMourner: Invisibility\nPlenty, Prize: Luck\nSheaf: Saturation\nShelter: Resistance"),
 			text("Shrine Power\nThe block under a pot sets its power, each pot on its own:\n\nNothing: I, 12 blocks\nIron, Coal, Copper: I, 24\nGold: II, 12\nDiamond, Emerald: II, 24\nNetherite: full, 24"),
 			text("Full power is III for most effects, IV for Absorption and Health Boost, V for Hero of the Village.\n\nEffects with only one level, like Night Vision, reach 24 blocks from Iron up.\n\nA faint line on the ground shows where a shrine's power ends."),
-			text("**Builder's Wand**\nPress G to switch modes.\n\nFill: extends a surface by one layer, up to 5x5, using blocks from your inventory."),
+			text("**Builder's Wand**\nPress G to switch modes. It starts in Single.\n\nFill: extends a surface by one layer, up to 5x5, using blocks from your inventory.\n\nA hit with it throws mobs far back."),
 			text("Swap: hold a block in your off-hand and the surface turns into it, up to 5x5. The old blocks come back to you.\n\nRotate: turns a block as if placed differently - stairs go around, then upside down."),
 			text("Single: places the block from your off-hand, one at a time. When the off-hand runs out, the same block jumps in from your inventory or a bundle, so you just keep building."),
 			text("**Warden Horn**\nBlow it and every hostile mob within 16 blocks freezes, shaking, for 2.5 seconds. Bosses don't care.\n\n20 second cooldown."),
 			text("**Tuff Mason**\nA helper tied to one chest. With a Mason's Plan, Shift + right-click the chest, then right-click the Mason.\n\nFresh, it does nothing. Each gift teaches it a job, and it keeps the old ones."),
-			text("In this order:\n\nGolden Carrot: breeds animals\nCopper Axe: cuts trees, bamboo and sugar cane, replants them\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines"),
+			text("In this order:\n\nGolden Carrot: breeds animals\nCopper Axe: cuts trees, bamboo and sugar cane, replants them\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines\nRosite: fights"),
+			text("**The fighter**\nIt follows you like a wolf and attacks what attacks you, what you hit, and monsters near you - not creepers or endermen.\n\nGive it a sword: the sword + 10 damage. Bare fists hit for 11."),
+			text("A bow in its other hand: it shoots blazes, ghasts, skeletons, spiders, phantoms, vexes and anything out of reach.\n\nEmpty hand on it: stay here / follow me."),
+			text("A Plan on a cushion: it sits on it and guards 12 blocks around - a monster comes, it gets up, fights, sits back.\n\nHand it a Plan and it goes back to its jobs."),
 			text("Food, saplings, Bone Meal, blocks and the pickaxe all come from its chest, and what it gathers goes back in.\n\nIt never cuts wood you built with, and a miner digs only what its pickaxe can break."),
 			text("**Mason's Plan**\nPress G to pick a job, then click two blocks to mark a box: an animal pen, a tree farm, a field, a place to build or to dig.\n\nHand it to a Mason that knows the job. Then it does only that job - a new Plan replaces the old one."),
 			text("Without a Plan it works around its chest: 20 blocks for animals and crops, 32 for trees. Building and mining always need a Plan.\n\nWith nothing to do it stays within 10 blocks of the chest."),
@@ -406,7 +411,7 @@ public class GuideBook {
 			text("**Lantern charm**\nA yellow stone that makes you a walking torch: wherever you go, the light comes with you.\n\nHold a Claw in either hand and the spot you look at lights up too, as if you had put a torch there."),
 			text("**Emerald charm**\nA slot of its own for a Claw, next to the bracelet's. Take the bracelet off and the Claw falls out.\n\nCharms work only while the bracelet is in its slot. The stone shows on the bracelet."),
 			text("**Frozen Cache**\nYou can see what is frozen inside. Too hard for a pickaxe - melt it. Torches, lanterns, a campfire, fire while it burns or a lit furnace within 3 blocks, a torch in your hand, or even you yourself on fire: the closer, the faster."),
-			text("The sun melts it too, very slowly. The item slowly comes out and drops.\n\nSilk Touch digs the Frozen Cache out whole, with the item still inside, to melt it at home."),
+			text("The sun melts it too, very slowly. The item slowly comes out and drops.\n\nNothing breaks a Frozen Cache, not even Silk Touch or pistons - only heat opens it."),
 			text("**Frost Hound**\nDrop a Frozen Echo Shard next to your tamed wolf. It hunts monsters, and its bite slows them and frosts them over.\n\nSnowballs heal it."),
 			text("**Sculk Hound**\nDrop an Echo Shard next to your tamed wolf. It runs ahead of you, hunts monsters, and its first bite stuns.\n\nEcho Shards heal it. A Warden Heart lets it cheat death once."),
 			text("**Echo Sentinel**\nPlace a Sculk Sensor on a Sculk Catalyst. It never moves, but its eyes open when a monster comes within 25 blocks - and every 3 seconds one of them loses a tenth of its health."),
@@ -418,6 +423,7 @@ public class GuideBook {
 			text("**Sculk Towers**\nFar out in the Realm stand lone towers of Ancient City bricks. Climb the ladder to the top room - each holds one chest with a small find: a few Echo Shards, iron, gold, emeralds, sometimes a book."),
 			text("**Battle Tower**\nThe real treasure is earned. A dark tower of 6 to 8 floors, a trial spawner on each - harder going up, armored mobs at the top. Every floor's chest beats the one below."),
 			text("On the roof sleeps the **Sculk Tyrant**. It guards 4 vaults for the floors' Trial Keys and one ominous vault - its key drops only from the Tyrant."),
+			text("Woken, it roars first. Keep jumping: its slam throws whoever stands on the ground, and its roar stuns everyone near.\n\nIt may drop the **Sculk Armor Trim** - a heart whose light runs out along the veins."),
 			text("There should be something special in that realm, under the surface, right? Something... pink.\n\nWonder what that does to tools."),
 			text("**Lost in the dark?**\nNext to the return portal stands a Lodestone under a soul lantern. Use a compass on it - from then on, that compass points home to the portal from anywhere in the Realm."),
 			text("The return portal stands on a small deepslate pad lit by soul lanterns - the way home. Nothing of the fight ever spills onto it.\n\nThe clearing around it holds one boss: the Sculk Colossus."),

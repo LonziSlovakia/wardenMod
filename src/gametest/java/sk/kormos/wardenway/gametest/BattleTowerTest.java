@@ -56,7 +56,7 @@ public class BattleTowerTest implements FabricClientGameTest {
 			cmd(world, "gamerule advance_time false");
 			cmd(world, "tp @a 7 -40 40");
 			context.waitTicks(10);
-			cmd(world, String.format(Locale.ROOT, "place template wardenheart:battle_tower/tower_6 %d %d %d", X, Y, Z));
+			cmd(world, String.format(Locale.ROOT, "place template wardenheart:battle_tower/tower_6_2 %d %d %d", X, Y, Z));
 			context.waitTicks(20);
 			world.getConnection().waitForChunksRender();
 			template(world);
@@ -73,7 +73,7 @@ public class BattleTowerTest implements FabricClientGameTest {
 		log("spawners " + counts[0] + ", vaults " + counts[1] + ", chests " + counts[2] + ", pots " + counts[3] + ", tyrants " + counts[4]);
 		int ominous = world.getServer().computeOnServer(server -> {
 			int n = 0;
-			for (BlockPos pos : BlockPos.betweenClosed(X, ARENA_Y + 1, Z, X + 14, ARENA_Y + 1, Z + 14)) {
+			for (BlockPos pos : BlockPos.betweenClosed(X, ARENA_Y + 1, Z, X + 16, ARENA_Y + 1, Z + 16)) {
 				BlockState state = server.overworld().getBlockState(pos);
 				n += state.is(Blocks.VAULT) && state.getValue(net.minecraft.world.level.block.VaultBlock.OMINOUS) ? 1 : 0;
 			}
@@ -222,7 +222,7 @@ public class BattleTowerTest implements FabricClientGameTest {
 
 	private static int count(final MinecraftServer server, final Block block) {
 		int n = 0;
-		for (BlockPos pos : BlockPos.betweenClosed(X, Y, Z, X + 14, Y + 39, Z + 14)) {
+		for (BlockPos pos : BlockPos.betweenClosed(X, Y, Z, X + 16, Y + 39, Z + 16)) {
 			if (server.overworld().getBlockState(pos).is(block)) {
 				n++;
 			}
@@ -232,7 +232,7 @@ public class BattleTowerTest implements FabricClientGameTest {
 
 	private static int solidBlocks(final MinecraftServer server) {
 		int n = 0;
-		for (BlockPos pos : BlockPos.betweenClosed(X, Y, Z, X + 14, Y + 33, Z + 14)) {
+		for (BlockPos pos : BlockPos.betweenClosed(X, Y, Z, X + 16, Y + 33, Z + 16)) {
 			if (!server.overworld().getBlockState(pos).isAir()) {
 				n++;
 			}

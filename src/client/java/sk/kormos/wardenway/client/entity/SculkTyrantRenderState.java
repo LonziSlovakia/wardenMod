@@ -7,4 +7,5 @@ public class SculkTyrantRenderState extends LivingEntityRenderState {
 	public int action;
 	public float actionTime;
 	public boolean punchLeft;
+	public float roar; // 0..1, how wide it roars now (the specks flare up with it)
 }

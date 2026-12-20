@@ -168,11 +168,11 @@ def write_json(path, data):
         json.dump(data, f, indent=2)
 
 
-# 12-20 Lonzi: the eyes pulse together, slow like sculk (vanilla sculk: interpolated frames). Eye pixels = the "C" in the front
+# 12-20 Lonzi: the eyes pulse together like sculk (second round: faster, 2 ticks a frame, one pulse in 0.8 s) (vanilla sculk: interpolated frames). Eye pixels = the "C" in the front
 # face's eye row; frames stacked top to bottom, eye colour per frame from the Warden armor's speck levels.
 EYES = [(2, 4), (5, 4)]
 EYE_PULSE = [(23, 85, 83), (44, 169, 150), (37, 219, 191), (100, 238, 218), (100, 238, 218), (37, 219, 191), (44, 169, 150), (23, 85, 83)]
-EYE_MCMETA = '{\n  "animation": {\n    "frametime": 5,\n    "interpolate": true\n  }\n}\n'
+EYE_MCMETA = '{\n  "animation": {\n    "frametime": 2,\n    "interpolate": true\n  }\n}\n'
 
 
 def pulsing(still):

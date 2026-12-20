@@ -45,7 +45,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Builder's Wand (v1.2). No recipe yet on purpose (Lonzi still decides it) - creative / /give only.
- * Modes cycle with the shared G key (ToolModes), Lonzi's order: 1. fill, 2. swap, 3. rotate.
+ * Modes cycle with the shared G key (ToolModes), Lonzi's order: 1. single (12-20: the default), 2. fill, 3. swap, 4. rotate.
  *   fill   - extends the clicked surface by one layer (connected same blocks, 5x5), material from inventory.
  *   swap   - replaces the connected same blocks (5x5) with the block in the off-hand, gives the old ones back.
  *   rotate - turns one block as if it had been placed differently (stairs: 4 directions, then upside down).
@@ -54,9 +54,10 @@ import org.jspecify.annotations.Nullable;
  */
 public class BuilderWandItem extends Item {
 	private static final int AREA_RADIUS = 2; // 5x5
-	private static final int MODE_FILL = 0;
-	private static final int MODE_SWAP = 1;
-	private static final int MODE_ROTATE = 2;
+	private static final int MODE_SINGLE = 0; // 12-20 Lonzi: the default
+	private static final int MODE_FILL = 1;
+	private static final int MODE_SWAP = 2;
+	private static final int MODE_ROTATE = 3;
 
 	public BuilderWandItem(final Item.Properties properties) {
 		super(properties);
@@ -109,7 +110,7 @@ public class BuilderWandItem extends Item {
 		}
 
 		int mode = context.getItemInHand().getOrDefault(ModDataComponents.TOOL_MODE, 0);
-		if (mode > MODE_ROTATE) {
+		if (mode == MODE_SINGLE) {
 			return single(player, context) != 0 ? InteractionResult.SUCCESS : InteractionResult.FAIL; // vanilla placement checks it all
 		}
 		BlockPos pos = context.getClickedPos();
@@ -130,8 +131,10 @@ public class BuilderWandItem extends Item {
 		return changed > 0 ? InteractionResult.SUCCESS : InteractionResult.FAIL;
 	}
 
-	// Places the off-hand block as if the player had right-clicked with it (vanilla BlockItem: orientation, sound, one item used),
-	// then refills an emptied off-hand with the same block. -1 = placed (BlockItem played the sound already).
+	// Places the off-hand block as if the player had right-clicked with it (vanilla BlockItem: orientation, one item used),
+	// then refills an emptied off-hand with the same block. -1 = placed.
+	// BlockItem plays the place sound for everyone BUT the player (their client plays it when they place by hand) - here the
+	// client doesn't know about it, so the player gets the sound sent on its own (12-20 Lonzi: Single mode was silent).
 	private static int single(final ServerPlayer player, final UseOnContext context) {
 		ItemStack offhand = player.getOffhandItem();
 		if (!(offhand.getItem() instanceof BlockItem)) {
@@ -140,7 +143,14 @@ public class BuilderWandItem extends Item {
 		}
 		ItemStack kind = offhand.copyWithCount(1);
 		BlockHitResult hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside());
+		BlockPos target = new net.minecraft.world.item.context.BlockPlaceContext(new UseOnContext(player, InteractionHand.OFF_HAND, hit)).getClickedPos();
 		InteractionResult result = offhand.useOn(new UseOnContext(player, InteractionHand.OFF_HAND, hit));
+		if (result.consumesAction()) {
+			net.minecraft.world.level.block.sounds.BlockSoundSet sounds = player.level().getBlockState(target).getSounds(player.level());
+			sounds.placeSound().ifPresent(place -> player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(place,
+					SoundSource.BLOCKS, target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5, (sounds.volume() + 1.0F) / 2.0F,
+					sounds.pitch() * 0.8F, player.getRandom().nextLong())));
+		}
 		if (player.getOffhandItem().isEmpty()) {
 			refillOffhand(player, kind);
 		}

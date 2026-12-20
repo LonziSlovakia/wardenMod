@@ -8,6 +8,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -24,18 +26,19 @@ import sk.kormos.wardenway.entity.MasonChestLabel;
 import sk.kormos.wardenway.entity.TuffMason;
 
 public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderState, TuffMasonModel> {
-	// One skin per tier, the head cover tells them apart: tuff, gold, copper, diamond, sulfur, netherite.
-	private static final List<Identifier> SKINS = IntStream.rangeClosed(TuffMason.TIER_NONE, TuffMason.TIER_MINER)
+	// One skin per tier, the head cover tells them apart: tuff, gold, copper, diamond, sulfur, netherite, rosite (fighter).
+	private static final List<Identifier> SKINS = IntStream.rangeClosed(TuffMason.TIER_NONE, TuffMason.TIER_FIGHTER)
 			.mapToObj(tier -> WardenHeart.id("textures/entity/tuff_mason_t" + tier + ".png")).toList();
 
 	public TuffMasonRenderer(final EntityRendererProvider.Context context) {
 		super(context, new TuffMasonModel(context.bakeLayer(TuffMasonModel.LAYER)), 0.4F);
 		this.addLayer(new MasonBeltLayer(this));
+		this.addLayer(new ItemInHandLayer<>(this));   // the fighter's sword (right) and bow (left)
 	}
 
 	@Override
 	public Identifier getTextureLocation(final TuffMasonRenderState state) {
-		return SKINS.get(Math.clamp(state.tier, TuffMason.TIER_NONE, TuffMason.TIER_MINER));
+		return SKINS.get(Math.clamp(state.tier, TuffMason.TIER_NONE, TuffMason.TIER_FIGHTER));
 	}
 
 	@Override
@@ -84,6 +87,8 @@ public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderSta
 		this.itemModelResolver.updateForLiving(state.activityIcon, icon, ItemDisplayContext.GROUND, entity);
 		state.tier = entity.getTier();
 		state.load = entity.getLoad();
+		state.sitting = entity.isPassenger();
+		ArmedEntityRenderState.extractArmedEntityRenderState(entity, state, this.itemModelResolver, partialTicks);
 		state.beltColor = entity.getBelt() == MasonChestLabel.NO_BELT ? null : DyeColor.byId(entity.getBelt());
 	}
 }

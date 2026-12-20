@@ -5,7 +5,25 @@
       "weight": 14,
       "element": {
         "element_type": "minecraft:single_pool_element",
-        "location": "wardenheart:battle_tower/tower_6",
+        "location": "wardenheart:battle_tower/tower_6_0",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 14,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:battle_tower/tower_6_1",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 14,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:battle_tower/tower_6_2",
         "processors": "minecraft:empty",
         "projection": "rigid"
       }
@@ -14,7 +32,25 @@
       "weight": 5,
       "element": {
         "element_type": "minecraft:single_pool_element",
-        "location": "wardenheart:battle_tower/tower_7",
+        "location": "wardenheart:battle_tower/tower_7_0",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 5,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:battle_tower/tower_7_1",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 5,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:battle_tower/tower_7_2",
         "processors": "minecraft:empty",
         "projection": "rigid"
       }
@@ -23,7 +59,25 @@
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
-        "location": "wardenheart:battle_tower/tower_8",
+        "location": "wardenheart:battle_tower/tower_8_0",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:battle_tower/tower_8_1",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    },
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "wardenheart:battle_tower/tower_8_2",
         "processors": "minecraft:empty",
         "projection": "rigid"
       }

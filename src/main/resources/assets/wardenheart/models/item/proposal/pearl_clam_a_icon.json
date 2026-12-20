@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wardenheart:item/proposal/pearl_clam_a_icon"
+  }
+}
