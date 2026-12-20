@@ -48,7 +48,7 @@ public abstract class AnvilTideRingMixin extends ItemCombinerMenu {
 	private void wardenheart$tideRing(final CallbackInfo ci) {
 		ItemStack left = this.inputSlots.getItem(0);
 		ItemStack right = this.inputSlots.getItem(1);
-		if (left.is(Items.DRIED_KELP_BLOCK) && right.is(ModItems.PEARL) || left.is(ModItems.PEARL) && right.is(Items.DRIED_KELP_BLOCK)) {
+		if (left.is(Items.DRIED_KELP_BLOCK) && right.is(ModItems.PEARL_CHUNK) || left.is(ModItems.PEARL_CHUNK) && right.is(Items.DRIED_KELP_BLOCK)) {
 			this.resultSlots.setItem(0, new ItemStack(ModItems.TIDE_RING));
 			this.cost.set(RING_LEVEL_COST);
 			this.repairItemCountCost = 1;
@@ -91,7 +91,7 @@ public abstract class AnvilTideRingMixin extends ItemCombinerMenu {
 	@Inject(method = "onTake", at = @At("HEAD"))
 	private void wardenheart$rememberKelp(final Player player, final ItemStack carried, final CallbackInfo ci) {
 		ItemStack left = this.inputSlots.getItem(0);
-		boolean ours = carried.is(ModItems.TIDE_RING) && (left.is(Items.DRIED_KELP_BLOCK) || left.is(ModItems.PEARL));
+		boolean ours = carried.is(ModItems.TIDE_RING) && (left.is(Items.DRIED_KELP_BLOCK) || left.is(ModItems.PEARL_CHUNK));
 		this.wardenheart$kelpLeft = ours ? left.copyWithCount(left.getCount() - 1) : ItemStack.EMPTY;
 	}
 

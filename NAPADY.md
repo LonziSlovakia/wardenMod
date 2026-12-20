@@ -26,7 +26,9 @@ Zapísané 2026-12-12, upratané 12-15. Hotové veci sa odtiaľto mažú (popis 
   V labyrinte 2–16 kusov rozhádzaných po truhliciach.
 
 ## Ďalšie (Lonzi 12-15)
-- Shrine: krajšie častice (hlavne poty zo shardov – „ako z 1.7.10“), efekt pol hodiny pri shrine a po odchode ešte 30 minút.
+- Domčeky v Realme (Lonzi 12-20, neskôr): s 5 % šancou ešte jedno podlažie nižšie – trezor: sudy, ender truhlice, poty, truhlice a vaulty.
+- Sculk Tyrant (Lonzi 12-20): vzhľad hotový, správanie a mechaniky boja preberieme potom.
+- Battle Tower loot po poschodiach (12-20): môj návrh je v hre, Lonzi povie, čo zmeniť (hlavne 7. a 8. poschodie – „mega itemy“).
 - Decrafting table (Lonzi 12-15, rozhodnuté): zakopaný v trail ruins (v 1 z 5 ruín), aby sa oplatilo ich hľadať. Vráti toľko percent surovín,
   koľko percent životnosti vec má, zaokrúhlene (čižmy 4 ingoty na 50 % → 2; nohavice 7 ingotov na 30 % → 2,1 → 2; nová vec → všetko).
   Autodecrafter = recept vanilla craftera, len s decrafting table namiesto crafting table.

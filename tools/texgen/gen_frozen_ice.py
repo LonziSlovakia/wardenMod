@@ -102,14 +102,13 @@ def melt(img, stage):
 
 
 def main(preview=None):
-    deep = deep_ice(vanilla("block/packed_ice"))
-    write_png(deep, os.path.join(TEX, "deep_ice.png"))
+    # 12-20 Lonzi: Deep Ice is gone (the cache is wrapped in vanilla blue ice now); deep_ice() stays only for previews of the old look
     faces = []
     for stage, alpha in enumerate(CACHE_ALPHA):
         img = melt(cracks(cache_base(vanilla("block/ice"), alpha), stage), stage)
         write_png(img, os.path.join(TEX, "frozen_cache.png" if stage == 0 else f"frozen_cache_melt{stage}.png"))
         faces.append(img)
-    print("ok: deep_ice, frozen_cache + 3 melt stages")
+    print("ok: frozen_cache + 3 melt stages")
 
 
 if __name__ == "__main__":

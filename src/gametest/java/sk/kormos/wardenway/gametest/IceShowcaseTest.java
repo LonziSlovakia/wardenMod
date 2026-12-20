@@ -7,12 +7,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
 /**
- * 12-15: the new look of Deep Ice and the Frozen Cache (tools/texgen/gen_frozen_ice.py) next to vanilla's ices.
- * Row left to right: ice, packed ice, blue ice, Deep Ice, Frozen Cache melt 0-3 (a diamond sword inside). Screenshots warden_ice_*.
+ * 12-15: the new look of the Frozen Cache (Deep Ice is gone since 12-20, the cache sits in blue ice) (tools/texgen/gen_frozen_ice.py) next to vanilla's ices.
+ * Row left to right: ice, packed ice, blue ice, Frozen Cache melt 0-3 (a diamond sword inside). Screenshots warden_ice_*.
  * Only when asked: gradlew runClientGameTest -Ptests=ice
  */
 public class IceShowcaseTest implements FabricClientGameTest {
-	private static final String[] ROW = { "minecraft:ice", "minecraft:packed_ice", "minecraft:blue_ice", "wardenheart:deep_ice",
+	private static final String[] ROW = { "minecraft:ice", "minecraft:packed_ice", "minecraft:blue_ice",
 			"wardenheart:frozen_cache[melt=0]", "wardenheart:frozen_cache[melt=1]", "wardenheart:frozen_cache[melt=2]", "wardenheart:frozen_cache[melt=3]" };
 
 	@Override

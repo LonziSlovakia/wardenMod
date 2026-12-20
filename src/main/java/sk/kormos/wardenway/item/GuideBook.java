@@ -61,7 +61,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 27;
+	private static final int BOOK_VERSION = 28;   // 28 = 12-20: Pearl Chunk, Battle Tower, wand Single mode
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -94,6 +94,7 @@ public class GuideBook {
 	private static final String CHARMS_1 = "\uE017";
 	private static final String CHARMS_2 = "\uE018";
 	private static final String LANTERN_CHARM = "\uE019";
+	private static final String PEARL_CHUNK = "\uE01A";
 	private static final String PLATE_COVER = "\uE040";
 	private static final String PLATE_CHAPTER_1 = "\uE041";
 	private static final String PLATE_CHAPTER_2 = "\uE042";
@@ -201,7 +202,22 @@ public class GuideBook {
 				text("**Ice caves**\nFrozen Caches hide in their packed ice walls too - a quarter fewer than in ice spikes.\n\n**Frostbite**\nKilled by a player, 2 % of them drop a Frozen Echo Shard."),
 				text("**Sentinels**\nn of them within 25 blocks: each strikes n^0.25 times less often and weaker, a crowd hits like the square root of n.\n\n**Colossus' charge**\nLeaves a furrow - only sculk and sculk veins, never the portal or the challenges."),
 				text("Cloud Boots: ground jump 0.7 (3 blocks), second jump 1.2 (8 blocks), never any fall damage.\n\n**Colossus**\nRarely it charges: mouth open, straight at where you stood. Afterwards it is dazed for a second."),
-				text("Never Nether Star, Warden Skull or Warden Heart.\n\n**Villagers**\nCartographer (novice): Mason's Plan. Expert cleric: 15 % Netherite Scrap. Master mason: 5 % Tuff Mason. Master leatherworker: 50 % Sponge."));
+				text("Never Nether Star, Warden Skull or Warden Heart.\n\n**Villagers**\nCartographer (novice): Mason's Plan. Expert cleric: 15 % Netherite Scrap. Master mason: 5 % Tuff Mason. Master leatherworker: 50 % Sponge."),
+
+				// --- 12-20 Lonzi: "všetky návody nech sú vo warden probook" - every how-to in one place, as lists ---
+				text("**All the guides**\nThe rest of this book: every how-to in one place.\n\nShrines\nSherds and effects\nHounds\nPearl Chunk and bracelet\nBuilder's Wand\nBattle Tower"),
+				text("**Shrines**\nA Decorated Pot with the same sherd on all 4 sides. The block under it:\n\nNothing: I, 12 blocks\nIron, Coal, Copper: I, 24\nGold: II, 12\nDiamond, Emerald: II, 24\nNetherite: full, 24"),
+				text("Full = III, IV for Absorption and Health Boost, V for Hero of the Village. One-level effects reach 24 from Iron up.\n\nEffect: 20 minutes, renewed every 4 s in range."),
+				text("Take the block from under the pot and everyone's effect from it drops to the new power at once - keeping its time. A Gold block put there for a moment gives nothing extra."),
+				text("**Sherds**\nAngler: Water Breathing\nArcher: Speed\nArms Up: Jump Boost\nBlade: Strength\nBrewer: Absorption\nBurn: Fire Resistance\nDanger: Night Vision\nExplorer: Speed\nFlow: Dolphin's Grace\nFriend: Hero of the Village"),
+				text("Guster: Slow Falling\nHeart: Regeneration\nHeartbreak: Health Boost\nHowl: Strength\nMiner: Haste\nMourner: Invisibility\nPlenty: Luck\nPrize: Luck\nScrape: Haste\nSheaf: Saturation\nShelter: Resistance\nSkull: Strength\nSnort: Speed"),
+				text("**Hounds**\nTame a wolf. Drop on the ground, within 1.5 blocks of it:\n\nEcho Shard: Sculk Hound\nFrozen Echo Shard: Frost Hound\n\nOne shard per wolf. Only grown wolves."),
+				text("Sculk Hound: 50 hp, bites 6, runs ahead, first bite stuns 3 s. Echo Shards heal it, a Warden Heart gives it one revive.\n\nFrost Hound: 45 hp, bites 5 + Slowness II 3 s. Snowballs heal it."),
+				recipe("Pearl Chunk", PEARL_CHUNK, GRID_LINES, "9 Pearls on a crafting table."),
+				recipe("Tide Bracelet", TIDE_BRACELET, SMITHING_LINES, "Anvil: Dried Kelp Block + Pearl Chunk, either way round, 3 levels."),
+				text("**Builder's Wand**\nG switches modes:\n\nFill: one layer onto a surface, up to 5x5\nSwap: surface into the off-hand block\nRotate: turns a block\nSingle: one off-hand block, refilled from inventory or bundles"),
+				text("**Battle Tower**\nOnly in the Sculk Realm. 6 floors (70 %), 7 (25 %) or 8 (5 %).\n\nSpawners: zombie, skeleton, spider, breeze, then armored: chainmail zombies, iron strays, iron and diamond skeletons, diamond zombies and skeletons."),
+				text("Chests: supplies, gold, emeralds, diamonds, books going up; floor 7 max-level books and enchanted diamond gear, floor 8 Netherite, Warden Heart 15 %.\n\nRoof: 4 vaults + an ominous one, the Sculk Tyrant drops its key."));
 	}
 
 	// Plain text; **like this** makes a colored bold heading.
@@ -284,7 +300,7 @@ public class GuideBook {
 			text("Just the names - what each one does comes later.\n\nWarden Heart\nWarden Upgrade Smithing Template\nWarden Pickaxe\nWarden Axe\nWarden Sword\nWarden Shovel"),
 			text("Warden Hoe\nWarden Bow\nWarden Spear\nWarden Helmet\nWarden Chestplate\nWarden Leggings\nWarden Boots\nEcho Shears\nClaw"),
 			text("Void Shard\nAncient Flint\nResonant Igniter\nWarden Skull\nSiphoning Table\nBuilder's Wand\nWarden Horn\nTuff Mason\nMason's Plan\nSculk Wisp\nStaff\nSculk Digester"),
-			text("Echo Pearl\nSpore Honey\nPotion of Satiation\nFrozen Echo Shard\nCloud Boots\nPearl\nTide Bracelet\nFrozen Cache\n\nThat's all of them."),
+			text("Echo Pearl\nSpore Honey\nPotion of Satiation\nFrozen Echo Shard\nCloud Boots\nPearl\nPearl Chunk\nTide Bracelet\nFrozen Cache\n\nThat's all of them."),
 
 			// --- Chapter 2: raw ingredients, no amounts/recipes ---
 			plate(PLATE_CHAPTER_2),
@@ -332,7 +348,8 @@ public class GuideBook {
 			recipe("Echo Pearl", ECHO_PEARL, GRID_LINES, "Ender Pearl + Echo Shard"),
 			recipe("Spore Honey", SPORE_HONEY, GRID_LINES, "Honey Bottle + Spore Blossom"),
 			recipe("Cloud Boots", CLOUD_BOOTS, GRID_LINES, "Frozen Echo Shard, Gold Ingot, Feather, Leather Boots"),
-			recipe("Tide Bracelet", TIDE_BRACELET, SMITHING_LINES, "Anvil: a Dried Kelp Block and a Pearl, either way round, 3 levels."),
+			recipe("Pearl Chunk", PEARL_CHUNK, GRID_LINES, "9 Pearls"),
+			recipe("Tide Bracelet", TIDE_BRACELET, SMITHING_LINES, "Anvil: a Dried Kelp Block and a Pearl Chunk, either way round, 3 levels."),
 			recipe("Ring charms", CHARMS_1, GRID_LINES, "The bracelet + String + a Copper, Iron or Gold Nugget, any order."),
 			recipe("Ring charms", CHARMS_2, GRID_LINES, "Or a Diamond, Netherite Scrap or an Emerald. A new charm replaces the old one."),
 			recipe("Lantern charm", LANTERN_CHARM, GRID_LINES, "The bracelet, 4 String, a Lantern, Copper Lantern, Soul Lantern and Charcoal. Any order."),
@@ -365,6 +382,7 @@ public class GuideBook {
 			text("Full power is III for most effects, IV for Absorption and Health Boost, V for Hero of the Village.\n\nEffects with only one level, like Night Vision, reach 24 blocks from Iron up.\n\nA faint line on the ground shows where a shrine's power ends."),
 			text("**Builder's Wand**\nPress G to switch modes.\n\nFill: extends a surface by one layer, up to 5x5, using blocks from your inventory."),
 			text("Swap: hold a block in your off-hand and the surface turns into it, up to 5x5. The old blocks come back to you.\n\nRotate: turns a block as if placed differently - stairs go around, then upside down."),
+			text("Single: places the block from your off-hand, one at a time. When the off-hand runs out, the same block jumps in from your inventory or a bundle, so you just keep building."),
 			text("**Warden Horn**\nBlow it and every hostile mob within 16 blocks freezes, shaking, for 2.5 seconds. Bosses don't care.\n\n20 second cooldown."),
 			text("**Tuff Mason**\nA helper tied to one chest. With a Mason's Plan, Shift + right-click the chest, then right-click the Mason.\n\nFresh, it does nothing. Each gift teaches it a job, and it keeps the old ones."),
 			text("In this order:\n\nGolden Carrot: breeds animals\nCopper Axe: cuts trees, bamboo and sugar cane, replants them\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines"),
@@ -397,7 +415,9 @@ public class GuideBook {
 			text("**The Ancient Portal**\nBuilt from Reinforced Deepslate, found naturally inside Ancient Cities. Light it with a Resonant Igniter (3 uses only) to open a passage to the Sculk Realm."),
 			text("**The Sculk Realm**\nAn endless world of its own: sculk ground, tuff and calcite hills, cobblestone pools, boulders, and here and there a lonely birch. No sun ever rises there - it is pitch dark."),
 			text("**Can't see a thing?**\nTorches work, if you brought a stack. Better: the Warden Helmet gives permanent Night Vision, and the full Warden set keeps every Sculk Sensor and Shrieker quiet. Bring it before you go."),
-			text("**Sculk Towers**\nFar out in the Realm stand lone towers of Ancient City bricks. Climb the ladder to the top room - each holds one chest: Echo Shards, diamonds, gold, emeralds, max-level enchanted books, and with luck a Netherite Ingot."),
+			text("**Sculk Towers**\nFar out in the Realm stand lone towers of Ancient City bricks. Climb the ladder to the top room - each holds one chest with a small find: a few Echo Shards, iron, gold, emeralds, sometimes a book."),
+			text("**Battle Tower**\nThe real treasure is earned. A dark tower of 6 to 8 floors, a trial spawner on each - harder going up, armored mobs at the top. Every floor's chest beats the one below."),
+			text("On the roof sleeps the **Sculk Tyrant**. It guards 4 vaults for the floors' Trial Keys and one ominous vault - its key drops only from the Tyrant."),
 			text("There should be something special in that realm, under the surface, right? Something... pink.\n\nWonder what that does to tools."),
 			text("**Lost in the dark?**\nNext to the return portal stands a Lodestone under a soul lantern. Use a compass on it - from then on, that compass points home to the portal from anywhere in the Realm."),
 			text("The return portal stands on a small deepslate pad lit by soul lanterns - the way home. Nothing of the fight ever spills onto it.\n\nThe clearing around it holds one boss: the Sculk Colossus."),

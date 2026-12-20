@@ -75,17 +75,6 @@ public class ModBlocks {
 					.noOcclusion()
 					.lightLevel(state -> state.getValue(PearlClamBlock.HAS_PEARL) ? PearlClamBlock.PEARL_LIGHT : 0)));
 
-	// v1.5: the darker ice that wraps a Frozen Cache in icebergs and icy peaks (FrozenCacheFeature). Like Packed Ice:
-	// slippery, only Silk Touch keeps it.
-	public static final Block DEEP_ICE = Registry.register(
-			BuiltInRegistries.BLOCK,
-			ModBlockIds.DEEP_ICE,
-			new Block(BlockBehaviour.Properties.of()
-					.setId(ModBlockIds.DEEP_ICE)
-					.strength(0.5F)
-					.friction(0.98F)
-					.sound(BlockSoundSets.GLASS)));
-
 	public static final Block FROZEN_CACHE = Registry.register(
 			BuiltInRegistries.BLOCK,
 			ModBlockIds.FROZEN_CACHE,

@@ -388,13 +388,16 @@ public class ModItems {
 	// on a tool it would look like an enchantment it doesn't have).
 	public static final Item PEARL = register(ModItemIds.PEARL, Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
 			.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+	// 12-20 Lonzi: 9 Pearls make a Pearl Chunk (shaped like vanilla's ice ball, pearly white); the Chunk + a Dried Kelp Block
+	// on an anvil make the bracelet (AnvilTideRingMixin) - one Pearl was too cheap for it.
+	public static final Item PEARL_CHUNK = register(ModItemIds.PEARL_CHUNK, Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE)
+			.component(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 	public static final Item TIDE_RING = register(ModItemIds.TIDE_RING, TideBraceletItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 	// The Lantern charm's yellow stone, only drawn on the wrist (BraceletLayer) - no recipe, in no creative tab.
 	public static final Item LANTERN_GEM = register(ModItemIds.LANTERN_GEM, Item::new, new Item.Properties());
 	public static final Item PEARL_CLAM =
 			register(ModItemIds.PEARL_CLAM, properties -> new BlockItem(ModBlocks.PEARL_CLAM, properties), new Item.Properties());
 
-	public static final Item DEEP_ICE = register(ModItemIds.DEEP_ICE, properties -> new BlockItem(ModBlocks.DEEP_ICE, properties), new Item.Properties());
 	public static final Item FROZEN_CACHE = register(ModItemIds.FROZEN_CACHE, properties -> new BlockItem(ModBlocks.FROZEN_CACHE, properties), new Item.Properties());
 
 	public static final Item CLOUD_BOOTS =
@@ -428,13 +431,13 @@ public class ModItems {
 			output.insertAfter(Items.PIGLIN_HEAD, WARDEN_SKULL);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {
-			output.insertAfter(Items.BLUE_ICE, DEEP_ICE, FROZEN_CACHE);
+			output.insertAfter(Items.BLUE_ICE, FROZEN_CACHE);
 			output.insertAfter(Items.SEA_PICKLE, PEARL_CLAM);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> output.insertAfter(Items.HONEY_BOTTLE, SPORE_HONEY));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
 			output.insertAfter(Items.ECHO_SHARD, FROZEN_ECHO_SHARD, WARDEN_HEART, VOID_SHARD, ANCIENT_FLINT);
-			output.insertAfter(Items.NAUTILUS_SHELL, PEARL);
+			output.insertAfter(Items.NAUTILUS_SHELL, PEARL, PEARL_CHUNK);
 			output.insertAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, WARDEN_UPGRADE_SMITHING_TEMPLATE);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.insertAfter(Items.SALMON_SPAWN_EGG, SCULK_COLOSSUS_SPAWN_EGG));

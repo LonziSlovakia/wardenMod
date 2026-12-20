@@ -1,9 +1,12 @@
 package sk.kormos.wardenway.item;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
@@ -44,8 +47,8 @@ public class SherdShrines {
 	private static final int CHUNK_RADIUS = 2; // covers WIDE_RADIUS from anywhere inside the player's chunk
 	private static final int PARTICLE_TICKS = 10;
 	private static final int EFFECT_TICKS = 80;
-	// Lonzi 12-15: 30 minutes, refreshed while near the shrine - so it stays for 30 more minutes after the player walks away.
-	private static final int EFFECT_DURATION = 30 * 60 * 20;
+	// Lonzi 12-15: refreshed while near the shrine - so it stays after the player walks away; 12-20: 20 minutes (was 30).
+	private static final int EFFECT_DURATION = 20 * 60 * 20;
 
 	private static final int ORBS_BASE = 5;
 	private static final int ORBS_PER_TIER = 2;
@@ -150,6 +153,15 @@ public class SherdShrines {
 			Map.entry(Items.SKULL_POTTERY_SHERD, STRENGTH),
 			Map.entry(Items.SNORT_POTTERY_SHERD, SPEED));
 
+	// 12-20 Lonzi: no "a gold block for a moment" trick - every effect a shrine gave is remembered with its pot; once that pot's
+	// block is gone or weaker (or the pot is no shrine any more), the effect drops to what the pot gives now (level I without a
+	// block) and keeps its time. Only shrine effects are touched (they are the ambient ones - a potion of the same effect stays).
+	// In memory only: after a restart the remembered pots are forgotten.
+	private record Grant(GlobalPos pot, int amplifier) {
+	}
+
+	private static final Map<UUID, Map<Holder<MobEffect>, Grant>> GRANTS = new HashMap<>();
+
 	private SherdShrines() {
 	}
 
@@ -167,6 +179,41 @@ public class SherdShrines {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (!player.isSpectator()) {
 				visitNearbyShrines(player, giveEffects, shown);
+			}
+			if (giveEffects) {
+				weakenGrants(server, player);
+			}
+		}
+	}
+
+	// Each remembered shrine effect: if its pot (in a loaded chunk) now gives less, the effect drops to that, time kept.
+	private static void weakenGrants(final MinecraftServer server, final ServerPlayer player) {
+		Map<Holder<MobEffect>, Grant> grants = GRANTS.get(player.getUUID());
+		if (grants == null) {
+			return;
+		}
+		Iterator<Map.Entry<Holder<MobEffect>, Grant>> it = grants.entrySet().iterator();
+		while (it.hasNext()) {
+			Map.Entry<Holder<MobEffect>, Grant> entry = it.next();
+			MobEffectInstance current = player.getEffect(entry.getKey());
+			if (current == null || !current.isAmbient()) {
+				it.remove(); // ran out, or replaced by something that isn't a shrine
+				continue;
+			}
+			Grant grant = entry.getValue();
+			ServerLevel level = server.getLevel(grant.pot().dimension());
+			BlockPos pos = grant.pot().pos();
+			if (level == null || level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+				continue; // can't look now - checked again once the chunk is loaded
+			}
+			int now = level.getBlockEntity(pos) instanceof DecoratedPotBlockEntity pot
+					? shrineEffect(pot.getDecorations()).filter(effect -> effect.effect().equals(entry.getKey()))
+							.map(effect -> effect.amplifier(ShrineTier.under(level.getBlockState(pos.below())))).orElse(0)
+					: 0;
+			if (now < current.getAmplifier()) {
+				player.removeEffect(entry.getKey());
+				player.addEffect(new MobEffectInstance(entry.getKey(), current.getDuration(), now, true, false, true));
+				entry.setValue(new Grant(grant.pot(), now));
 			}
 		}
 	}
@@ -201,7 +248,19 @@ public class SherdShrines {
 			spawnReachLine(level, pot, effect, effect.radius(tier));
 		}
 		if (giveEffects && isInRange(player, pot, effect.radius(tier))) {
-			player.addEffect(new MobEffectInstance(effect.effect(), EFFECT_DURATION, effect.amplifier(tier), true, false, true));
+			int amplifier = effect.amplifier(tier);
+			MobEffectInstance current = player.getEffect(effect.effect());
+			Grant grant = GRANTS.computeIfAbsent(player.getUUID(), uuid -> new HashMap<>()).get(effect.effect());
+			if (current != null && current.isAmbient() && current.getAmplifier() > amplifier && grant != null
+					&& grant.pot().equals(GlobalPos.of(level.dimension(), pot))) {
+				player.removeEffect(effect.effect()); // this pot gave more before (its block was taken away): overwrite, don't keep
+			}
+			player.addEffect(new MobEffectInstance(effect.effect(), EFFECT_DURATION, amplifier, true, false, true));
+			MobEffectInstance after = player.getEffect(effect.effect());
+			if (after != null && after.getAmplifier() == amplifier && (grant == null || grant.amplifier() <= amplifier
+					|| grant.pot().equals(GlobalPos.of(level.dimension(), pot)))) {
+				GRANTS.get(player.getUUID()).put(effect.effect(), new Grant(GlobalPos.of(level.dimension(), pot), amplifier));
+			}
 		}
 	}
 

@@ -14,7 +14,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -45,11 +49,14 @@ import org.jspecify.annotations.Nullable;
  *   fill   - extends the clicked surface by one layer (connected same blocks, 5x5), material from inventory.
  *   swap   - replaces the connected same blocks (5x5) with the block in the off-hand, gives the old ones back.
  *   rotate - turns one block as if it had been placed differently (stairs: 4 directions, then upside down).
+ *   single - (12-20 Lonzi) places one block from the off-hand, like placing it by hand; when the off-hand runs out, the same block
+ *            moves in from the inventory or from a bundle, so building goes on without a pause. Nothing is duplicated in survival.
  */
 public class BuilderWandItem extends Item {
 	private static final int AREA_RADIUS = 2; // 5x5
 	private static final int MODE_FILL = 0;
 	private static final int MODE_SWAP = 1;
+	private static final int MODE_ROTATE = 2;
 
 	public BuilderWandItem(final Item.Properties properties) {
 		super(properties);
@@ -101,13 +108,16 @@ public class BuilderWandItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 
+		int mode = context.getItemInHand().getOrDefault(ModDataComponents.TOOL_MODE, 0);
+		if (mode > MODE_ROTATE) {
+			return single(player, context) != 0 ? InteractionResult.SUCCESS : InteractionResult.FAIL; // vanilla placement checks it all
+		}
 		BlockPos pos = context.getClickedPos();
 		BlockState state = level.getBlockState(pos);
 		if (!player.mayBuild() || !level.mayInteract(player, pos) || state.getDestroySpeed(level, pos) < 0.0F) {
 			return InteractionResult.FAIL;
 		}
 
-		int mode = context.getItemInHand().getOrDefault(ModDataComponents.TOOL_MODE, 0);
 		int changed = switch (mode) {
 			case MODE_FILL -> fill(level, player, pos, state, context.getClickedFace());
 			case MODE_SWAP -> swap(level, player, pos, state, context.getClickedFace());
@@ -118,6 +128,52 @@ public class BuilderWandItem extends Item {
 			sound.getSounds(level).placeSound().ifPresent(place -> level.playSound(null, pos, place, SoundSource.BLOCKS, 1.0F, 1.0F));
 		}
 		return changed > 0 ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+	}
+
+	// Places the off-hand block as if the player had right-clicked with it (vanilla BlockItem: orientation, sound, one item used),
+	// then refills an emptied off-hand with the same block. -1 = placed (BlockItem played the sound already).
+	private static int single(final ServerPlayer player, final UseOnContext context) {
+		ItemStack offhand = player.getOffhandItem();
+		if (!(offhand.getItem() instanceof BlockItem)) {
+			player.sendOverlayMessage(Component.translatable("wardenheart.wand.no_offhand"));
+			return 0;
+		}
+		ItemStack kind = offhand.copyWithCount(1);
+		BlockHitResult hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside());
+		InteractionResult result = offhand.useOn(new UseOnContext(player, InteractionHand.OFF_HAND, hit));
+		if (player.getOffhandItem().isEmpty()) {
+			refillOffhand(player, kind);
+		}
+		return result.consumesAction() ? -1 : 0;
+	}
+
+	// The same block (same components) from the main inventory, else out of a bundle in the inventory.
+	private static void refillOffhand(final ServerPlayer player, final ItemStack kind) {
+		net.minecraft.world.entity.player.Inventory inventory = player.getInventory();
+		for (int slot = 0; slot < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; slot++) {
+			ItemStack stack = inventory.getItem(slot);
+			if (ItemStack.isSameItemSameComponents(stack, kind)) {
+				player.setItemInHand(InteractionHand.OFF_HAND, stack.copy());
+				inventory.setItem(slot, ItemStack.EMPTY);
+				return;
+			}
+		}
+		for (int slot = 0; slot < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE; slot++) {
+			ItemStack bundle = inventory.getItem(slot);
+			BundleContents contents = bundle.get(DataComponents.BUNDLE_CONTENTS);
+			if (contents == null) {
+				continue;
+			}
+			List<ItemStack> items = new ArrayList<>(contents.itemCopies().toList());
+			for (int i = 0; i < items.size(); i++) {
+				if (ItemStack.isSameItemSameComponents(items.get(i), kind)) {
+					ItemStack taken = items.remove(i);
+					bundle.set(DataComponents.BUNDLE_CONTENTS, contents.copyWithContents(items.stream()));
+					player.setItemInHand(InteractionHand.OFF_HAND, taken);
+					return;
+				}
+			}
+		}
 	}
 
 	private static int fill(final ServerLevel level, final ServerPlayer player, final BlockPos origin, final BlockState state, final Direction face) {

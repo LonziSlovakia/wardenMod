@@ -25,7 +25,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Frozen Cache (v1.5): something frozen in the heart of an iceberg or an icy peak, wrapped in Deep Ice (FrozenCacheFeature).
+ * Frozen Cache (v1.5): something frozen in the heart of an iceberg or an icy peak, wrapped in blue ice (FrozenCacheFeature; our Deep Ice until 12-20).
  * It has to be melted (FrozenCacheBlockEntity): heat close by - a torch, lantern, campfire, fire, lava, a lit furnace, or a
  * player holding a torch or lantern, or a burning player - or, very slowly, the open sun. Fire counts only while it burns. While it melts (MELT 0-3) the item slowly comes out of
  * the side the heat is on, like from Suspicious Sand, and at the end it drops. Only Silk Touch digs it out - with the item

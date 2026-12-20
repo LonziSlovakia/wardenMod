@@ -3,7 +3,7 @@
 import json
 import os
 
-from png import new_image, put, write_png
+from png import get, new_image, put, write_png
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 ASSETS = os.path.join(ROOT, "src/main/resources/assets/wardenheart")
@@ -168,9 +168,30 @@ def write_json(path, data):
         json.dump(data, f, indent=2)
 
 
+# 12-20 Lonzi: the eyes pulse together, slow like sculk (vanilla sculk: interpolated frames). Eye pixels = the "C" in the front
+# face's eye row; frames stacked top to bottom, eye colour per frame from the Warden armor's speck levels.
+EYES = [(2, 4), (5, 4)]
+EYE_PULSE = [(23, 85, 83), (44, 169, 150), (37, 219, 191), (100, 238, 218), (100, 238, 218), (37, 219, 191), (44, 169, 150), (23, 85, 83)]
+EYE_MCMETA = '{\n  "animation": {\n    "frametime": 5,\n    "interpolate": true\n  }\n}\n'
+
+
+def pulsing(still):
+    out = new_image(32, 32 * len(EYE_PULSE))
+    for f, colour in enumerate(EYE_PULSE):
+        for y in range(32):
+            for x in range(32):
+                c = colour + (255,) if (x, y) in EYES else get(still, x, y)
+                if c[3]:
+                    put(out, x, f * 32 + y, c)
+    return out
+
+
 # Writes all outputs.
 def main():
-    write_png(skull_texture(), os.path.join(ASSETS, "textures/block/warden_skull.png"))
+    texture = os.path.join(ASSETS, "textures/block/warden_skull.png")
+    write_png(pulsing(skull_texture()), texture)
+    with open(texture + ".mcmeta", "w", newline="\n") as f:
+        f.write(EYE_MCMETA)
     write_json(os.path.join(ASSETS, "models/block/warden_skull.json"), skull_model([0, 0, 0], True))
     write_json(os.path.join(ASSETS, "models/block/warden_skull_wall.json"), skull_model([0, 4, 4], False))
     write_json(os.path.join(ASSETS, "blockstates/warden_skull.json"), blockstate())

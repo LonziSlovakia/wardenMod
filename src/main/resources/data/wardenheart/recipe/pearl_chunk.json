@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "PPP",
+    "PPP"
+  ],
+  "key": {
+    "P": "wardenheart:pearl"
+  },
+  "result": {
+    "id": "wardenheart:pearl_chunk",
+    "count": 1
+  }
+}

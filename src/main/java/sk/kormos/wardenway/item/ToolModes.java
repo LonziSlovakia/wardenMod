@@ -100,7 +100,7 @@ public class ToolModes {
 			ModItems.WARDEN_SHOVEL, List.of("single", "area_soft"),
 			ModItems.WARDEN_HOE, List.of("single", "area"),
 			ModItems.WARDEN_BOW, List.of("single", "sonic"),
-			ModItems.BUILDER_WAND, List.of("wand_fill", "wand_swap", "wand_rotate"),
+			ModItems.BUILDER_WAND, List.of("wand_fill", "wand_swap", "wand_rotate", "wand_single"),
 			ModItems.MASON_PLAN, List.of("plan_animals", "plan_trees", "plan_farm", "plan_build", "plan_mine")
 	);
 

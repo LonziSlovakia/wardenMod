@@ -13,7 +13,7 @@
 - `NAPADY.md` = Lonziho nápady na pokračovanie – NEROBENÉ, rozoberáme. Je v oboch vetvách (spoločné zmeny: commit na `main` + `git cherry-pick` sem).
 - Prekreslené textúry 2026-12 (vajíčko, luk, brnenie, roh, Builder Wand s iskrami…) sú prenesené aj sem cez cherry-pick – podrobne v `CLAUDE.md` na `main`. Overené na 26.4 (`VisualShowcaseTest`).
 - 12-15 prenesené aj sem: podzemné domčeky v Realme (`gen_dwellings.py`, test `-Ptests=dwellings` → svet `run/saves/WardenHeart - domceky`),
-  modré Cloud Boots na nohách s mávajúcimi krídielkami (`CloudWingsLayer`), shrine 30 min + nové častice, nové skiny psov
+  modré Cloud Boots na nohách s mávajúcimi krídielkami (`CloudWingsLayer`), shrine 30 min (12-20: 20 min) + nové častice, nové skiny psov
   (`gen_hounds.py`) – podrobne v `CLAUDE.md` na `main`, sekcia 12-15.
   Commity bez „Co-Authored-By: Claude“ (Lonzi 12-15).
 - 12-15 neskôr (iba tu, v 26.4): creative inventár – totem/náramok sa presúvajú PRED `updateSlotWidgets()` v `showTab` (na TAIL ostali ikony
@@ -25,9 +25,31 @@
   generátory píšu 26.4 syntax samy (`gen_sculk_realm.loot_26_4` podľa `gradle.properties`). Nový loot JSON píš rovno v 26.4 syntaxi.
   V prepise `chests/ancient_city.json` je aj vanilla `chiseled_soulshale` (váha 3, chýbal).
 - 12-15 druhé kolo prenesené aj sem: Battle Tower + boss Sculk Tyrant (`gen_battle_tower.py`, `SculkTyrant`, `SoulFireball`,
-  test `-Ptests=battleTower`), Colossus sa prechádza a má tmavšie škvrny, shrine iba hviezdičky, Frost Hound `c`, tyrkysový Deep Ice
+  test `-Ptests=battleTower`), Colossus sa prechádza a má tmavšie škvrny, shrine iba hviezdičky, Frost Hound `c`, tyrkysový Deep Ice (12-20 zrušený)
   a nový Frozen Cache (`-Ptests=ice`) – podrobne v `CLAUDE.md` na `main`. Rozdiely iba tu: loot `entities/sculk_tyrant.json` v 26.4 syntaxi,
   `syncVelocity` namiesto `hurtMarked`, renderery cez `EntityRenderers.register(...)`. V modeloch `Math.clamp` (Mth.clamp v 26.4 nie je).
+- **12-20 (Lonzi: „teraz budem hovoriť len o 26.4.1“) – robené IBA v tejto vetve, na `main` (26.2) neprenesené** (spýtať sa, či vôbec ešte):
+  - MC **26.4.1** (`gradle.properties`: `minecraft_version=26.4.1`, Fabric API `0.170.0+26.4.1`; `fabric.mod.json` ostáva `~26.4`).
+  - **Deep Ice zrušený** → schránka okolo Frozen Cache je vanilla **blue ice** (Lonzi: vzácny naturálne, aspoň je zábava hádať, či tam cache je).
+    Bez aliasu: v starých svetoch Deep Ice bloky zmiznú. Šance cache (na chunk): ľadovce/štíty 1/7, zamrznutá rieka 1/20, zem 1/28, ice caves 13,4 %.
+  - **Pearl Chunk** (9 perál, `recipe/pearl_chunk.json`, textúra návrh b z `tools/texgen/gen_pearl_chunk.py`, náhľady `grafika/item/pearl_chunk_navrhy.png`).
+    Náramok = kovadlina Dried Kelp Block + **Pearl Chunk** (už nie Pearl). Glyph knihy U+E01A.
+  - **Svätyne**: efekt 20 min (bolo 30). Proti zneužitiu: `SherdShrines.GRANTS` si pamätá, ktorý pot dal aký level; keď pot teraz dá menej
+    (blok pod ním zmizol), efekt sa hneď zníži a čas ostane. Iba v pamäti – po reštarte servera sa zabudne (otvorené, zatiaľ stačí).
+  - **Warden brnenie na tele bliká** ako ikony: `EquipmentShimmerMixin` (klient) mení textúru `warden.png` na `warden_shimmer_<0..5>.png`
+    (`tools/texgen/gen_warden_worn_shimmer.py`). Entity textúry nevedia mcmeta animáciu, preto mixin.
+  - **Warden Skull**: oči pulzujú ako sculk (8 snímok, `gen_warden_skull.py`, mcmeta frametime 5).
+  - **Builder's Wand režim Single** (4. režim, G): kladie blok z ľavej ruky; keď dôjde, doplní rovnaký blok z inventára, potom z bundle. Survival presúva, neduplikuje.
+  - **Battle Tower**: 6/7/8 poschodí (70/25/5 %, šablóny `battle_tower/tower_6|7|8`), truhlica na každom poschodí `chests/battle_tower/floor_N`
+    (každé lepšie, 7 = super, 8 = mega; NÁVRH – Lonzi ešte povie), poschodia 5–8 obrnení mobi (vlastné `trial_spawner/battle_tower/floor_N`
+    + `loot_table/equipment/battle_tower/floor_N_<melee|ranged>`), strecha 4 vaulty + 1 ominous, Tyrant dropne Ominous Trial Key.
+    Bežné Sculk Towers majú už iba skromný loot (max-level knihy a pod. sú teraz vo veži).
+  - **Sculk Tyrant** nový vzhľad podľa Lonziho obrázka (3 oči, rohy dole, ohnivé ramená, pästi s pazúrmi, kamenné nohy), model 256x128,
+    zväčšený 1.35× (`SculkTyrantRenderer.MODEL_SCALE`), hitbox 2.0×3.1 (Warden 0.9×2.9). Boss bar zmizne po smrti / ďaleko / inej dimenzii.
+    Správanie bossa preberieme neskôr (Lonzi).
+  - **Colossus chôdza**: rozkmit nôh už nezávisí lineárne od rýchlosti (pri prechádzke mal 4°, vyzeral ako figúrka), prechádzka rýchlejšia (0.7).
+  - Knihy: BOOK_VERSION 28; Warden probook má na konci „All the guides“ (svätyne, šardy, psy, Pearl Chunk + náramok, prútik, Battle Tower) –
+    Lonzi: „všetky návody nech sú vo warden probook“. Nový návod pridávaj aj tam.
 - Test Frozen Cache (sekcia `v156`) na 26.4 padá často a zakaždým inde: raz rieka (`bed=0`), raz zakopané cache (`0 of 4 tries`,
   12-15 3× po sebe). Na main prechádza. Generovanie cache sa 12-15 nemenilo (iba textúry) – OTVORENÉ: zistiť, prečo `place feature`
   na 26.4 občas nič nepostaví (môže to byť aj skutočná chyba vo svete, nielen v teste).

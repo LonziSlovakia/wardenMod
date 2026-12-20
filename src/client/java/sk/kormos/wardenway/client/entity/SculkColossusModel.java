@@ -159,7 +159,10 @@ public class SculkColossusModel extends EntityModel<SculkColossusRenderState> {
 	}
 
 	// Heavy, swaying steps: the whole upper body rolls from side to side, the knees bend on the lifted leg.
-	private void walk(final float position, final float speed) {
+	// 12-20 Lonzi: "nemá animáciu chodenia, len sa posúva ako figúrka" - the swing grew with the walk speed, and its slow stroll
+	// (walk speed ~0.1) swung the legs by 4 degrees. Now full swing from walk speed 0.33 up, so even the stroll takes real steps.
+	private void walk(final float position, final float walkSpeed) {
+		float speed = Math.min(1.0F, walkSpeed * 3.0F);
 		float stride = Mth.cos(position * 0.45F);
 		this.leftLeg.xRot = stride * 0.75F * speed;
 		this.rightLeg.xRot = -stride * 0.75F * speed;

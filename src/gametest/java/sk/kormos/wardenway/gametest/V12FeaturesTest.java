@@ -202,14 +202,32 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.waitTicks(90);
 		boolean corner = world.getServer().computeOnServer(server -> player(server).hasEffect(MobEffects.HASTE));
 		check(corner, "a shrine reaches into the corners of its square");
-		// Lonzi 12-15: the effect lasts 30 minutes, so it stays after walking away from the shrine.
+		// 12-20 Lonzi: a Gold block put under the pot only for a moment must not leave the stronger effect - it drops back at once,
+		// keeping its time.
+		cmd(world, "tp @a 4.5 -60 4.5 0 0");
+		cmd(world, "effect clear @a minecraft:haste");
+		cmd(world, "setblock 2 " + (Y - 1) + " 2 minecraft:gold_block");
+		context.waitTicks(90);
+		int strong = world.getServer().computeOnServer(server -> {
+			var haste = player(server).getEffect(MobEffects.HASTE);
+			return haste == null ? -1 : haste.getAmplifier();
+		});
+		cmd(world, "setblock 2 " + (Y - 1) + " 2 minecraft:grass_block");
+		context.waitTicks(90);
+		int[] weak = world.getServer().computeOnServer(server -> {
+			var haste = player(server).getEffect(MobEffects.HASTE);
+			return haste == null ? new int[] { -1, 0 } : new int[] { haste.getAmplifier(), haste.getDuration() };
+		});
+		check(strong == 1 && weak[0] == 0 && weak[1] > 18 * 60 * 20,
+				"shrine on gold gives Haste II (" + (strong + 1) + "), gold gone -> Haste I (" + (weak[0] + 1) + ") with its time kept (" + weak[1] / 20 + " s)");
+		// Lonzi 12-15: the effect lasts long (12-20: 20 minutes), so it stays after walking away from the shrine.
 		cmd(world, "tp @a 2.5 -60 70.5 0 0");
 		context.waitTicks(90);
 		int left = world.getServer().computeOnServer(server -> {
 			var haste = player(server).getEffect(MobEffects.HASTE);
 			return haste == null ? 0 : haste.getDuration();
 		});
-		check(left > 25 * 60 * 20, "shrine effect stays after walking away (" + left / 20 + " s left)");
+		check(left > 18 * 60 * 20 && left <= 20 * 60 * 20, "shrine effect (20 min) stays after walking away (" + left / 20 + " s left)");
 		cmd(world, "effect clear @a minecraft:haste");
 		cmd(world, "setblock 2 " + Y + " 2 air");
 
@@ -329,8 +347,36 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(wall[0].equals("true") && wall[1].equals("east"), "rotate: wall torch without support dropped=" + wall[0] + ", ladder turned to the only other wall: " + wall[1]);
 		cmd(world, "fill 16 " + Y + " 11 18 " + Y + " 16 minecraft:air");
 		cmd(world, "kill @e[type=item]");
+
+		// 12-20 Lonzi: Single mode - one block from the off-hand a click; when it runs out, the same block comes from the inventory,
+		// then from a bundle. Survival: moved, never duplicated (1 + 2 + 2 = 5 cobblestone, 6 clicks).
+		cmd(world, "clear @a");
+		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:builder_wand");
+		cmd(world, "item replace entity @a weapon.offhand with minecraft:cobblestone 1");
+		cmd(world, "give @a minecraft:cobblestone 2");
+		cmd(world, "give @a minecraft:bundle[minecraft:bundle_contents=[{id:\"minecraft:cobblestone\",count:2}]]");
+		context.waitTicks(3);
+		for (int x = 10; x <= 15; x++) {
+			useWand(world, new BlockPos(x, Y, 10), Direction.UP, 3);
+		}
+		context.waitTicks(2);
+		int single = countBlocks(world, new BlockPos(10, Y + 1, 10), new BlockPos(15, Y + 1, 10), Blocks.COBBLESTONE.defaultBlockState());
+		int[] after = world.getServer().computeOnServer(server -> {
+			ServerPlayer p = player(server);
+			int inBundles = 0;
+			for (int slot = 0; slot < p.getInventory().getContainerSize(); slot++) {
+				var contents = p.getInventory().getItem(slot).get(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);
+				if (contents != null) {
+					inBundles += contents.itemCopies().mapToInt(ItemStack::getCount).sum();
+				}
+			}
+			return new int[] { p.getInventory().countItem(Items.COBBLESTONE), inBundles };
+		});
+		check(single == 5 && after[0] == 0 && after[1] == 0, "single mode placed " + single + " of 5 cobblestone (left: inventory " + after[0] + ", bundle " + after[1] + ")");
+		cmd(world, "fill 10 " + (Y + 1) + " 10 15 " + (Y + 1) + " 10 minecraft:air");
 		cmd(world, "clear @a");
 	}
+
 
 	private static void useWand(final TestSingleplayerContext world, final BlockPos pos, final Direction face, final int mode) {
 		world.getServer().runOnServer(server -> {
@@ -1413,8 +1459,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				.filter(pos -> server.overworld().getBlockState(pos).is(sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE)).count());
 		long deepIce = world.getServer().computeOnServer(server -> java.util.stream.StreamSupport.stream(
 				BlockPos.betweenClosed(new BlockPos(2320, -62, 2320), new BlockPos(2335, -38, 2335)).spliterator(), false)
-				.filter(pos -> server.overworld().getBlockState(pos).is(sk.kormos.wardenway.block.ModBlocks.DEEP_ICE)).count());
-		check(caches == 1 && deepIce > 0, "ice cave wall: the feature placed " + caches + " Frozen Cache wrapped in " + deepIce + " Deep Ice");
+				.filter(pos -> server.overworld().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.BLUE_ICE)).count());
+		check(caches == 1 && deepIce > 0, "ice cave wall: the feature placed " + caches + " Frozen Cache wrapped in " + deepIce + " blue ice");
 
 		// Shift + left button swept over three inventory slots: all three go into the chest.
 		cmd(world, "clear @a");
@@ -1776,15 +1822,15 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			int riverMark = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(1810, -62, 1810, 1819, -56, 1819)) {
 				BlockState state = level.getBlockState(pos);
-				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -60 && enclosedIn(level, pos, ModBlocks.DEEP_ICE) ? 1 : 0;
-				riverMark += state.is(ModBlocks.DEEP_ICE) && pos.getY() == -57 ? 1 : 0;
+				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -60 && enclosedIn(level, pos, Blocks.BLUE_ICE) ? 1 : 0;
+				riverMark += state.is(Blocks.BLUE_ICE) && pos.getY() == -57 ? 1 : 0;
 			}
 			int ground = 0;
 			int groundDeep = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(1828, -62, 1828, 1880, -47, 1840)) {
 				BlockState state = level.getBlockState(pos);
 				ground += state.is(ModBlocks.FROZEN_CACHE) ? 1 : 0;
-				groundDeep += state.is(ModBlocks.DEEP_ICE) ? 1 : 0;
+				groundDeep += state.is(Blocks.BLUE_ICE) ? 1 : 0;
 			}
 			return new int[] { riverCache, riverMark, ground, groundDeep };
 		});
@@ -1806,7 +1852,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			for (BlockPos pos : BlockPos.betweenClosed(1860, -61, 1796, 1867, -44, 1803)) {
 				BlockState state = level.getBlockState(pos);
 				cache += state.is(ModBlocks.FROZEN_CACHE) ? 1 : 0;
-				if (state.is(ModBlocks.DEEP_ICE)) {
+				if (state.is(Blocks.BLUE_ICE)) {
 					for (Direction side : Direction.Plane.HORIZONTAL) {
 						onFace += level.getBlockState(pos.relative(side)).isAir() ? 1 : 0;
 					}
@@ -1826,10 +1872,10 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "tp @a 1800.5 -60 1800.5 0 10");
 		cmd(world, "gamemode survival @a");
 		context.waitTicks(5);
-		check(wall[0] == 1 && wall[1] == 1 && wall[2] >= 1, "Frozen Cache in the side of an ice wall: placed=" + wall[0] + ", cache " + wall[1] + ", Deep Ice showing on the face " + wall[2]);
+		check(wall[0] == 1 && wall[1] == 1 && wall[2] >= 1, "Frozen Cache in the side of an ice wall: placed=" + wall[0] + ", cache " + wall[1] + ", blue ice showing on the face " + wall[2]);
 
-		check(places[0] == 1 && places[1] >= 1 && places[2] >= 1 && places[3] >= 4, "Frozen Cache: in a Deep Ice dome on the frozen river's bed=" + places[0] + ", Deep Ice in the river ice "
-				+ places[1] + "; buried in the ground " + places[2] + " (of 4 tries) with " + places[3] + " Deep Ice");
+		check(places[0] == 1 && places[1] >= 1 && places[2] >= 1 && places[3] >= 4, "Frozen Cache: in a blue ice dome on the frozen river's bed=" + places[0] + ", blue ice in the river ice "
+				+ places[1] + "; buried in the ground " + places[2] + " (of 4 tries) with " + places[3] + " blue ice");
 
 		// emerald bracelet: a Claw slot - a claw in it gives the reach, taking the bracelet off drops the claw
 		double[] claw = world.getServer().computeOnServer(server -> {
@@ -1890,7 +1936,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "clear @a");
 	}
 
-	// true when every side of pos is `around` or solid ground (a cache wrapped in its Deep Ice)
+	// true when every side of pos is `around` or solid ground (a cache wrapped in its blue ice)
 	private static boolean enclosedIn(final ServerLevel level, final BlockPos pos, final net.minecraft.world.level.block.Block around) {
 		for (Direction side : Direction.values()) {
 			BlockState next = level.getBlockState(pos.relative(side));
@@ -1970,7 +2016,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			ServerPlayer player = player(server);
 			player.giveExperienceLevels(10);
 			net.minecraft.world.inventory.AnvilMenu menu = new net.minecraft.world.inventory.AnvilMenu(98, player.getInventory());
-			menu.getSlot(0).set(new ItemStack(ModItems.PEARL, 3));
+			menu.getSlot(0).set(new ItemStack(ModItems.PEARL_CHUNK, 3));
 			menu.getSlot(1).set(new ItemStack(Items.DRIED_KELP_BLOCK, 2));
 			menu.createResult();
 			ItemStack made = menu.getSlot(2).getItem().copy();
@@ -1981,7 +2027,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			player.giveExperienceLevels(20);
 			net.minecraft.world.inventory.AnvilMenu bulk = new net.minecraft.world.inventory.AnvilMenu(97, player.getInventory());
 			bulk.getSlot(0).set(new ItemStack(Items.DRIED_KELP_BLOCK, 3));
-			bulk.getSlot(1).set(new ItemStack(ModItems.PEARL, 5));
+			bulk.getSlot(1).set(new ItemStack(ModItems.PEARL_CHUNK, 5));
 			bulk.createResult();
 			bulk.quickMoveStack(player, 2);
 			int made3 = player.getInventory().countItem(ModItems.TIDE_RING);
@@ -2138,7 +2184,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// v1.5: crowded Sentinels, the Colossus' furrow, the Frost Hound, the Pearl Clam and Tide Ring, the accessory slots
-	// (totem, ring), the Frozen Cache and its Deep Ice in an iceberg.
+	// (totem, ring), the Frozen Cache and its blue ice in an iceberg.
 	private static void v15(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=!player]");
 		cmd(world, "clear @a");
@@ -2268,11 +2314,20 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			player.giveExperienceLevels(10);
 			net.minecraft.world.inventory.AnvilMenu anvil = new net.minecraft.world.inventory.AnvilMenu(99, player.getInventory());
 			anvil.getSlot(0).set(new ItemStack(Items.DRIED_KELP_BLOCK, 5));
-			anvil.getSlot(1).set(new ItemStack(ModItems.PEARL, 2));
+			anvil.getSlot(1).set(new ItemStack(ModItems.PEARL_CHUNK, 2));
 			anvil.createResult();
 			ItemStack made = anvil.getSlot(2).getItem().copy();
 			anvil.getSlot(2).onTake(player, made);
 			boolean crafts = made.is(ModItems.TIDE_RING) && anvil.getSlot(0).getItem().getCount() == 4 && anvil.getSlot(1).getItem().getCount() == 1;
+			// 12-20: 9 Pearls -> a Pearl Chunk (the bracelet needs the chunk now, a single Pearl makes nothing)
+			var chunkInput = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, java.util.Collections.nCopies(9, new ItemStack(ModItems.PEARL)));
+			crafts &= server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, chunkInput, server.overworld())
+					.map(r -> r.value().assemble(chunkInput).is(ModItems.PEARL_CHUNK)).orElse(false);
+			net.minecraft.world.inventory.AnvilMenu single = new net.minecraft.world.inventory.AnvilMenu(96, player.getInventory());
+			single.getSlot(0).set(new ItemStack(Items.DRIED_KELP_BLOCK, 1));
+			single.getSlot(1).set(new ItemStack(ModItems.PEARL, 1));
+			single.createResult();
+			crafts &= !single.getSlot(2).getItem().is(ModItems.TIDE_RING);
 			// charm: the ring + String + a Diamond at the crafting table
 			var charmInput = net.minecraft.world.item.crafting.CraftingInput.of(3, 1, List.of(new ItemStack(ModItems.TIDE_RING), new ItemStack(Items.STRING), new ItemStack(Items.DIAMOND)));
 			ItemStack charmed = server.getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, charmInput, server.overworld())
@@ -2316,7 +2371,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(totem[0] == 1 && totem[1] > 0.0F && totem[2] == 1, "Totem slot saves from a lethal hit: alive=" + totem[0] + ", health right after " + totem[1] + ", totem used=" + totem[2]);
 		cmd(world, "effect clear @a");
 
-		// Frozen Cache in an "iceberg": a 9x9x9 cube of packed ice. The cache is inside, wrapped in Deep Ice that only replaced ice.
+		// Frozen Cache in an "iceberg": a 9x9x9 cube of packed ice. The cache is inside, wrapped in blue ice that only replaced ice.
 		cmd(world, "fill 1440 -60 1440 1448 -52 1448 minecraft:packed_ice");
 		cmd(world, "place feature wardenheart:frozen_cache 1444 -52 1444");
 		context.waitTicks(2);
@@ -2335,11 +2390,11 @@ public class V12FeaturesTest implements FabricClientGameTest {
 					enclosed = 1;
 					for (Direction side : Direction.values()) {
 						BlockState next = level.getBlockState(pos.relative(side));
-						if (!next.is(ModBlocks.DEEP_ICE) && !next.is(Blocks.PACKED_ICE)) {
+						if (!next.is(Blocks.BLUE_ICE) && !next.is(Blocks.PACKED_ICE)) {
 							enclosed = 0;
 						}
 					}
-				} else if (state.is(ModBlocks.DEEP_ICE)) {
+				} else if (state.is(Blocks.BLUE_ICE)) {
 					deep++;
 					deepOutside += inside ? 0 : 1;
 					// visible from outside: on top (a cache in the top) or on a side (one in the wall, v1.5.8)
@@ -2354,7 +2409,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			return new int[] { caches, deep, deepOutside, enclosed, showing };
 		});
 		check(cache[0] == 1 && cache[1] >= 6 && cache[2] == 0 && cache[3] == 1 && cache[4] >= 1, "Frozen Cache in ice: " + cache[0] + " cache, enclosed=" + cache[3]
-				+ ", " + cache[1] + " Deep Ice, of them outside the ice " + cache[2] + ", showing on the outside " + cache[4]);
+				+ ", " + cache[1] + " blue ice, of them outside the ice " + cache[2] + ", showing on the outside " + cache[4]);
 		context.takeScreenshot("v15_frozen_cache");
 
 		// Only Silk Touch digs it out, and the item goes along in the block item.
@@ -2776,8 +2831,24 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			}
 			return new int[] { hearts, sculk, webs };
 		});
-		check(counts[0] >= 2 && counts[0] <= 30 && counts[1] >= 18 && counts[1] <= 70 && counts[2] >= 50 && counts[2] <= 115,
-				"tower loot in 400 chests: Warden Heart " + counts[0] + " (~12), sculk " + counts[1] + " (~40), cobwebs " + counts[2] + " (~80)");
+		// 12-20 Lonzi: the plain towers' rich loot moved up into the Battle Tower - here no Warden Heart any more, 30 % sculk and cobwebs
+		check(counts[0] == 0 && counts[1] >= 80 && counts[1] <= 160 && counts[2] >= 80 && counts[2] <= 160,
+				"plain tower loot in 400 chests: Warden Heart " + counts[0] + " (0), sculk " + counts[1] + " (~120), cobwebs " + counts[2] + " (~120)");
+		// ... and the Battle Tower's top floor: a Netherite Ingot every time, a Warden Heart in ~15 %
+		int[] mega = world.getServer().computeOnServer(server -> {
+			var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WardenHeart.id("chests/battle_tower/floor_8")));
+			int[] result = new int[2];
+			for (int i = 0; i < 400; i++) {
+				var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+						.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+						.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+				List<ItemStack> items = table.getRandomItems(params);
+				result[0] += items.stream().anyMatch(stack -> stack.is(Items.NETHERITE_INGOT)) ? 1 : 0;
+				result[1] += items.stream().anyMatch(stack -> stack.is(ModItems.WARDEN_HEART)) ? 1 : 0;
+			}
+			return result;
+		});
+		check(mega[0] == 400 && mega[1] >= 30 && mega[1] <= 95, "Battle Tower floor 8 in 400 chests: netherite " + mega[0] + " (400), Warden Heart " + mega[1] + " (~60)");
 
 		// Lonzi 12-15: trial chamber vaults sometimes give an Ancient City Map (5 %, ominous 10 %). This flat world has no city,
 		// so the map stays blank - only its name is counted.

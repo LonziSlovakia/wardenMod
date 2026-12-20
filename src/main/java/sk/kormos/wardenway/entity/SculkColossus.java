@@ -137,7 +137,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 			net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, WardenHeart.id("colossus_cannot_dig"));
 	private int lastAction = IDLE;
 	private static final double WANDER_RADIUS = 12.0;
-	private static final double WANDER_SPEED = 0.45;
+	private static final double WANDER_SPEED = 0.7;   // 12-20: was 0.45 = half a block a second, too slow to read as walking
 	private static final int WANDER_PAUSE_MIN = 120;
 	private static final int WANDER_GIVE_UP = 200;
 	private net.minecraft.core.@Nullable BlockPos home;

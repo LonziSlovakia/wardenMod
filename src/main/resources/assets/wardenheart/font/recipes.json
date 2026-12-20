@@ -236,6 +236,15 @@
     },
     {
       "type": "bitmap",
+      "file": "wardenheart:font/recipe_pearl_chunk.png",
+      "height": 54,
+      "ascent": 7,
+      "chars": [
+        "\ue01a"
+      ]
+    },
+    {
+      "type": "bitmap",
       "file": "wardenheart:font/plate_cover.png",
       "height": 120,
       "ascent": 7,

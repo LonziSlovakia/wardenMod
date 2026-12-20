@@ -14,7 +14,8 @@
 		"AvatarRendererMixin",
 		"PlayerJumpAccessor",
 		"LocalPlayerCloudJumpMixin",
-		"ShiftDragMixin"
+		"ShiftDragMixin",
+		"EquipmentShimmerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

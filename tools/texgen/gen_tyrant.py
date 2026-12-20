@@ -1,9 +1,10 @@
-# Sculk Tyrant skin (12-15, Lonzi's picture): dark sculk body with lighter sculk specks, a bone ribcage on the chest around a glowing
-# heart, a skull-like face (dark sockets, cyan eyes, bone teeth), bone horns, spines and shoulder plates, bone kneecaps, and dark
-# stone fists with bone knuckles and glowing cracks.
+# Sculk Tyrant skin, 12-20 redesign after Lonzi's picture ("nech vyzerá presne ako na obrázku aj tie rohy dole, tri oči"):
+# a wide hunched sculk torso with grey stone patches, a low dark head with THREE glowing eyes in a row, big cream bone horns that hang
+# DOWN beside the face (mossy tips), grey stone shoulders with blocks of blue soul fire on top, two tall dark sculk pillars on the back,
+# grey stone legs, and two floating sculk fists with cream bone knuckles and three bone claws hanging under each.
 #   sculk_tyrant.png        the skin
-#   sculk_tyrant_glow.png   what glows while it is awake (eyes, heart, veins, cracks, specks)
-# UV layout = SculkTyrantModel (128x64). Run: python3 tools/texgen/gen_tyrant.py
+#   sculk_tyrant_glow.png   what glows while it is awake (eyes, specks, the soul fire)
+# UV layout = SculkTyrantModel (256x128): BOXES below must match its texOffs and box sizes. Run: python3 tools/texgen/gen_tyrant.py
 import os
 import random
 
@@ -11,34 +12,33 @@ from png import new_image, put, write_png
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 OUT = os.path.join(ROOT, "src/main/resources/assets/wardenheart/textures/entity")
-W, H = 128, 64
+W, H = 256, 128
 
 # (u, v, w, h, d) - must match SculkTyrantModel.createBodyLayer
-BODY = (0, 0, 16, 16, 9)
-HEAD = (52, 0, 8, 8, 8)
-HORN = (86, 0, 2, 6, 2)
-HORN_TIP = (96, 0, 2, 4, 2)
-SPINE = (106, 0, 2, 5, 2)
-LEG = (0, 26, 6, 14, 6)
-FIST = (26, 26, 8, 8, 8)
-SHOULDER = (60, 26, 6, 5, 8)
+BOXES = {
+    "body": (0, 0, 22, 14, 14),
+    "head": (72, 0, 10, 9, 9),
+    "leg": (110, 0, 7, 12, 7),
+    "pillar": (138, 0, 5, 13, 5),
+    "shoulder": (158, 0, 9, 9, 9),
+    "flame": (194, 0, 9, 8, 9),
+    "fist": (0, 28, 12, 9, 12),
+    "horn_top": (48, 28, 4, 4, 5),
+    "horn": (66, 28, 4, 10, 4),
+    "claw": (82, 28, 2, 5, 2),
+}
 
-SCULK = (12, 40, 50)
-SCULK_DARK = (6, 24, 31)
-SCULK_LIGHT = (20, 62, 74)
-BONE = (222, 218, 196)
-BONE_SHADE = (184, 178, 152)
-BONE_DARK = (140, 136, 114)
-STONE = (46, 50, 60)
-STONE_DARK = (30, 32, 40)
-STONE_LIGHT = (62, 66, 78)
-SOCKET = (4, 8, 12)
-CYAN = (41, 223, 235)
-CYAN_LIGHT = (170, 252, 255)
-CYAN_DARK = (20, 140, 160)
+SCULK = [(5, 30, 38), (8, 40, 50), (12, 52, 62), (16, 64, 74)]          # dark -> light
+STONE = [(88, 94, 98), (118, 124, 126), (146, 150, 150), (176, 180, 178)]
+BONE = [(176, 168, 128), (214, 204, 156), (236, 228, 184), (248, 242, 206)]
+MOSS = [(120, 150, 96), (158, 186, 126)]
+SPECK = (40, 200, 230)
+SPECK_GLOW = (90, 230, 255)
+EYE = (210, 240, 255)
+EYE_EDGE = (120, 200, 255)
+FIRE = [(20, 120, 170), (40, 190, 230), (120, 235, 255), (220, 252, 255)]
 
 
-# The six faces of a box in Minecraft's cube UV layout: name -> (x, y, width, height).
 def faces(box):
     u, v, w, h, d = box
     return {"top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d),
@@ -46,134 +46,136 @@ def faces(box):
             "left": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h)}
 
 
-def fill(img, rect, pick):
+def px(img, x, y, c):
+    put(img, x, y, (*c, 255))
+
+
+# Grainy surface from a 4-step ramp: mostly the 2nd shade, some darker and lighter, the face's rim a step darker.
+def grain(img, rect, ramp, rng, rim=True):
     x0, y0, w, h = rect
     for y in range(h):
         for x in range(w):
-            c = pick(x, y, w, h)
-            if c is not None:
-                put(img, x0 + x, y0 + y, (*c, 255))
+            r = rng.random()
+            i = 2 if r < 0.18 else 0 if r < 0.34 else 1
+            if rim and (x in (0, w - 1) or y in (0, h - 1)):
+                i = max(0, i - 1)
+            px(img, x0 + x, y0 + y, ramp[i])
 
 
-def paint_box(img, box, pick):
-    for rect in faces(box).values():
-        fill(img, rect, pick)
+# Blotches of another material over a face (the grey stone patches on the sculk, sculk patches on the stone).
+def patches(img, rect, ramp, rng, count, size):
+    x0, y0, w, h = rect
+    for _ in range(count):
+        cx, cy = rng.randrange(w), rng.randrange(h)
+        for y in range(h):
+            for x in range(w):
+                if (x - cx) ** 2 + ((y - cy) * 1.3) ** 2 < size * size * (0.6 + rng.random() * 0.5):
+                    px(img, x0 + x, y0 + y, ramp[1 + (rng.random() < 0.3)])
 
 
-# Grainy material: mostly base, some dark and light pixels, edges a little darker.
-def grain(rng, base, dark, light, light_chance=0.12, dark_chance=0.18):
-    def pick(x, y, w, h):
-        r = rng.random()
-        c = light if r < light_chance else dark if r < light_chance + dark_chance else base
-        if x in (0, w - 1) or y in (0, h - 1):
-            c = tuple(int(v * 0.82) for v in c)
-        return c
-    return pick
+def specks(img, glow, rect, rng, per):
+    x0, y0, w, h = rect
+    for _ in range(max(1, w * h // per)):
+        x, y = x0 + rng.randrange(w), y0 + rng.randrange(h)
+        px(img, x, y, SPECK)
+        px(glow, x, y, SPECK_GLOW)
 
 
-# Bone: light on top, darker toward the bottom of the face.
-def bone(x, y, w, h):
-    return BONE if y < h * 0.4 else BONE_SHADE if y < h * 0.8 else BONE_DARK
+def paint(img, glow, name, ramp, rng, speck_every=None, stone=None):
+    for face, rect in faces(BOXES[name]).items():
+        grain(img, rect, ramp, rng)
+        if stone:
+            patches(img, rect, stone[0], rng, stone[1], stone[2])
+        if speck_every:
+            specks(img, glow, rect, rng, speck_every)
+
+
+# Bone that darkens downward and turns mossy at the very bottom (horn tips, claws).
+def bone(img, name, rng, moss_rows=2):
+    for face, rect in faces(BOXES[name]).items():
+        x0, y0, w, h = rect
+        for y in range(h):
+            for x in range(w):
+                if face in ("top", "bottom"):
+                    c = BONE[3] if face == "top" else MOSS[0]
+                elif y >= h - moss_rows:
+                    c = MOSS[(x + y) % 2]
+                else:
+                    c = BONE[3 - min(3, int(y / h * 3.2))]
+                    if rng.random() < 0.12:
+                        c = BONE[max(0, BONE.index(c) - 1)]
+                px(img, x0 + x, y0 + y, c)
+
+
+# Soul fire: blue at the bottom of each side face, white-cyan tongues licking up; the top face a bright core.
+def flame(img, glow, rng):
+    for face, rect in faces(BOXES["flame"]).items():
+        x0, y0, w, h = rect
+        tongues = [rng.random() for _ in range(w)]
+        for y in range(h):
+            for x in range(w):
+                if face == "top":
+                    k = 3 if (x - w / 2) ** 2 + (y - h / 2) ** 2 < 6 else 2 + (rng.random() < 0.4)
+                elif face == "bottom":
+                    k = 0
+                else:
+                    height = 1.0 - y / h                      # 0 at the bottom, 1 at the top
+                    reach = 0.45 + tongues[x] * 0.55
+                    if height > reach:
+                        continue                              # air between the tongues
+                    k = 3 if height < 0.25 else 2 if height < reach - 0.25 else 1
+                c = FIRE[min(3, k)]
+                px(img, x0 + x, y0 + y, c)
+                px(glow, x0 + x, y0 + y, c)
 
 
 def skin():
-    rng = random.Random(15)
-    img = new_image(W, H)
-    glow = new_image(W, H)
-    sculk = grain(rng, SCULK, SCULK_DARK, SCULK_LIGHT)
-    for box in (BODY, HEAD, LEG):
-        paint_box(img, box, sculk)
-    for box in (HORN, HORN_TIP, SPINE, SHOULDER):
-        paint_box(img, box, bone)
-    paint_box(img, FIST, grain(rng, STONE, STONE_DARK, STONE_LIGHT))
+    rng = random.Random(20)
+    img, glow = new_image(W, H), new_image(W, H)
+    paint(img, glow, "body", SCULK, rng, speck_every=18, stone=(STONE, 3, 3.2))
+    paint(img, glow, "head", SCULK, rng, speck_every=30)
+    paint(img, glow, "pillar", SCULK, rng, speck_every=16)
+    paint(img, glow, "fist", SCULK, rng, speck_every=20)
+    paint(img, glow, "leg", STONE, rng, stone=(SCULK, 1, 2.0))
+    paint(img, glow, "shoulder", STONE, rng, stone=(SCULK, 2, 2.6))
+    bone(img, "horn_top", rng, moss_rows=0)
+    bone(img, "horn", rng)
+    bone(img, "claw", rng, moss_rows=1)
+    flame(img, glow, rng)
 
-    # glowing sculk specks all over the body, head and legs (skin a lighter cyan, glow layer the bright one)
-    for box in (BODY, HEAD, LEG):
-        for name, (x0, y0, w, h) in faces(box).items():
-            for _ in range(max(1, w * h // 22)):
-                x, y = x0 + rng.randrange(w), y0 + rng.randrange(h)
-                put(img, x, y, (*CYAN_DARK, 255))
-                put(glow, x, y, (*CYAN, 255))
+    # stone legs: cracks of deepslate-like bricks (darker lines)
+    for face in ("front", "left", "right", "back"):
+        x0, y0, w, h = faces(BOXES["leg"])[face]
+        for y in (3, 7, 11):
+            for x in range(w):
+                px(img, x0 + x, y0 + y, STONE[0])
+        for x, y in ((2, 1), (5, 5), (1, 9)):
+            px(img, x0 + x % w, y0 + y, STONE[0])
 
-    # chest: ribcage around a heart
-    fx, fy, fw, fh = faces(BODY)["front"]
-    for row in (3, 6, 9):
-        for x in range(2, fw - 2):
-            if abs(x - fw / 2 + 0.5) > 2.0:
-                put(img, fx + x, fy + row, (*(BONE if row < 8 else BONE_SHADE), 255))
-                put(img, fx + x, fy + row + 1, (*BONE_DARK, 255))
-    for y in range(2, 12):   # sternum
-        put(img, fx + 7, fy + y, (*BONE_SHADE, 255))
-        put(img, fx + 8, fy + y, (*BONE, 255))
-    for x, y, c in ((6, 5, CYAN), (9, 5, CYAN), (6, 6, CYAN_LIGHT), (7, 6, CYAN_LIGHT), (8, 6, CYAN_LIGHT), (9, 6, CYAN),
-                    (6, 7, CYAN), (7, 7, CYAN_LIGHT), (8, 7, CYAN), (9, 7, CYAN), (7, 8, CYAN), (8, 8, CYAN)):
-        put(img, fx + x, fy + y, (*c, 255))
-        put(glow, fx + x, fy + y, (*c, 255))
-    # veins from the heart, out over the chest and back
-    for side in (-1, 1):
-        x, y = (7 if side < 0 else 8), 8
-        for _ in range(7):
-            x += side
-            y += rng.choice((0, 1, 1))
-            if 0 <= x < fw and y < fh:
-                put(img, fx + x, fy + y, (*CYAN_DARK, 255))
-                put(glow, fx + x, fy + y, (*CYAN, 255))
-    bx, by, bw, bh = faces(BODY)["back"]
-    for y in range(1, bh - 1):   # spine line on the back
-        put(img, bx + bw // 2, by + y, (*BONE_DARK, 255))
-
-    # face: dark sockets with cyan eyes, a bone jaw with teeth
-    hx, hy, hw, hh = faces(HEAD)["front"]
+    # face: three eyes in a row under a dark brow, a dark mouth below
+    hx, hy, hw, hh = faces(BOXES["head"])["front"]
     for x in range(hw):
-        put(img, hx + x, hy + 1, (*SCULK_DARK, 255))   # brow
-    for ex in (1, 5):
+        px(img, hx + x, hy + 2, SCULK[0])
+    for ex in (1, 4, 7):
         for dx in range(2):
-            put(img, hx + ex + dx, hy + 2, (*SOCKET, 255))
-            put(img, hx + ex + dx, hy + 3, (*SOCKET, 255))
-        put(img, hx + ex + 1, hy + 3, (*CYAN, 255))
-        put(glow, hx + ex + 1, hy + 3, (*CYAN, 255))
-        put(img, hx + ex, hy + 3, (*CYAN_LIGHT, 255))
-        put(glow, hx + ex, hy + 3, (*CYAN_LIGHT, 255))
-    for x in range(1, hw - 1):
-        put(img, hx + x, hy + 5, (*BONE, 255) if x % 2 else (*SOCKET, 255))   # teeth
-        put(img, hx + x, hy + 6, (*BONE_SHADE, 255))
-        put(img, hx + x, hy + 7, (*BONE_DARK, 255))
-    for name in ("left", "right"):   # bone jaw along the sides
-        x0, y0, w, h = faces(HEAD)[name]
+            for dy in range(2):
+                c = EYE if dy == 0 else EYE_EDGE
+                px(img, hx + ex + dx, hy + 3 + dy, c)
+                px(glow, hx + ex + dx, hy + 3 + dy, c)
+    for x in range(2, hw - 2):
+        px(img, hx + x, hy + 7, (2, 10, 14))
+
+    # fists: cream bone knuckle plates around the bottom edge of the side faces, a darker band above
+    for face in ("front", "left", "right", "back"):
+        x0, y0, w, h = faces(BOXES["fist"])[face]
         for x in range(w):
-            put(img, x0 + x, y0 + h - 2, (*BONE_SHADE, 255))
-            put(img, x0 + x, y0 + h - 1, (*BONE_DARK, 255))
-
-    # legs: bone kneecaps on the front
-    lx, ly, lw, lh = faces(LEG)["front"]
-    for x in range(1, lw - 1):
-        for y in range(5, 8):
-            put(img, lx + x, ly + y, (*(BONE if y == 5 else BONE_SHADE), 255))
-
-    # fists: bone knuckles on the front, glowing cracks on every face
-    kx, ky, kw, kh = faces(FIST)["front"]
-    for x in range(kw):
-        put(img, kx + x, ky + 1, (*(BONE if x % 2 == 0 else BONE_SHADE), 255))
-        put(img, kx + x, ky + 2, (*(BONE_SHADE if x % 2 == 0 else BONE_DARK), 255))
-        put(img, kx + x, ky + 3, (*STONE_DARK, 255))
-    for name, (x0, y0, w, h) in faces(FIST).items():
-        x, y = rng.randrange(1, w - 1), (4 if name == "front" else rng.randrange(1, h - 2))
-        for _ in range(5):
-            if 0 <= x < w and 0 <= y < h:
-                put(img, x0 + x, y0 + y, (*CYAN_DARK, 255))
-                put(glow, x0 + x, y0 + y, (*CYAN, 255))
-            x += rng.choice((-1, 0, 1))
-            y += 1
-
-    # shoulder plates: a dark rim, the soul flames burn on top (particles)
-    sx, sy, sw, sh = faces(SHOULDER)["top"]
-    for x in range(1, sw - 1):
-        for y in range(2, sh - 2):
-            put(img, sx + x, sy + y, (*SCULK_DARK, 255))
-    for x in range(2, sw - 2):
-        for y in range(3, sh - 3):
-            put(img, sx + x, sy + y, (*CYAN_DARK, 255))
-            put(glow, sx + x, sy + y, (60, 140, 255, 255))   # soul-blue embers under the flames
+            jag = (x * 7) % 3
+            for y in range(h - 3 - jag, h):
+                px(img, x0 + x, y0 + y, BONE[2] if y < h - 1 else BONE[1])
+    x0, y0, w, h = faces(BOXES["fist"])["bottom"]
+    for y in range(h):
+        for x in range(w):
+            px(img, x0 + x, y0 + y, BONE[1] if (x + y) % 5 else BONE[0])
     return img, glow
 
 
@@ -181,7 +183,7 @@ def main():
     img, glow = skin()
     write_png(img, os.path.join(OUT, "sculk_tyrant.png"))
     write_png(glow, os.path.join(OUT, "sculk_tyrant_glow.png"))
-    print("ok: sculk_tyrant + glow")
+    print("ok: sculk_tyrant + glow (256x128)")
 
 
 if __name__ == "__main__":

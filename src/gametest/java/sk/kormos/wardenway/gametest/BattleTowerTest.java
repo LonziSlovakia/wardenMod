@@ -19,6 +19,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.AABB;
@@ -39,7 +40,7 @@ public class BattleTowerTest implements FabricClientGameTest {
 	private static final int X = 0;
 	private static final int Y = -61;     // template origin: its floor replaces the grass of the flat world
 	private static final int Z = 0;
-	private static final int ARENA_Y = Y + 30;
+	private static final int ARENA_Y = Y + 36;    // 12-20: the 6-floor tower (70 % of them); 7 and 8 floors are 6 and 12 higher
 	private static final String IN_REALM = "execute in wardenheart:sculk_realm run ";
 
 	@Override
@@ -55,7 +56,7 @@ public class BattleTowerTest implements FabricClientGameTest {
 			cmd(world, "gamerule advance_time false");
 			cmd(world, "tp @a 7 -40 40");
 			context.waitTicks(10);
-			cmd(world, String.format(Locale.ROOT, "place template wardenheart:battle_tower/tower %d %d %d", X, Y, Z));
+			cmd(world, String.format(Locale.ROOT, "place template wardenheart:battle_tower/tower_6 %d %d %d", X, Y, Z));
 			context.waitTicks(20);
 			world.getConnection().waitForChunksRender();
 			template(world);
@@ -70,7 +71,16 @@ public class BattleTowerTest implements FabricClientGameTest {
 		int[] counts = world.getServer().computeOnServer(server -> new int[] { count(server, Blocks.TRIAL_SPAWNER), count(server, Blocks.VAULT),
 				count(server, Blocks.CHEST), count(server, Blocks.DECORATED_POT), tyrants(server).length, tyrants(server).length == 1 && !tyrants(server)[0].isAwake() ? 1 : 0 });
 		log("spawners " + counts[0] + ", vaults " + counts[1] + ", chests " + counts[2] + ", pots " + counts[3] + ", tyrants " + counts[4]);
-		check(counts[0] == 5 && counts[1] == 2 && counts[2] == 5 && counts[3] == 10, "the tower has 5 trial spawners, 2 vaults, 5 chests, 10 pots");
+		int ominous = world.getServer().computeOnServer(server -> {
+			int n = 0;
+			for (BlockPos pos : BlockPos.betweenClosed(X, ARENA_Y + 1, Z, X + 14, ARENA_Y + 1, Z + 14)) {
+				BlockState state = server.overworld().getBlockState(pos);
+				n += state.is(Blocks.VAULT) && state.getValue(net.minecraft.world.level.block.VaultBlock.OMINOUS) ? 1 : 0;
+			}
+			return n;
+		});
+		check(counts[0] == 6 && counts[1] == 5 && ominous == 1 && counts[2] == 6 && counts[3] == 12,
+				"the 6-floor tower has 6 trial spawners, 5 vaults on the roof (" + ominous + " ominous), 6 chests, 12 pots");
 		check(counts[4] == 1 && counts[5] == 1, "one Sculk Tyrant sleeps on the arena");
 	}
 
@@ -80,15 +90,15 @@ public class BattleTowerTest implements FabricClientGameTest {
 				mc.gui.hud.toggle();
 			}
 		});
-		shot(context, world, "warden_battle_tower_1_outside", "tp @a 30 -44 34 141 8");
+		shot(context, world, "warden_battle_tower_1_outside", "tp @a 32 -40 36 141 4");
 		shot(context, world, "warden_battle_tower_2_floor", "tp @a 4.5 -58.4 10.5 -135 18");
 		shot(context, world, "warden_battle_tower_3_stairs", "tp @a 5 -57.6 6 -100 -5");
-		shot(context, world, "warden_battle_tower_4_arena", "tp @a 1.5 -27.5 13.5 -135 22");
+		shot(context, world, "warden_battle_tower_4_arena", "tp @a 1.5 -21.5 13.5 -135 22");
 		cmd(world, "summon wardenheart:sculk_tyrant 7.5 -60 30.5 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
 		shot(context, world, "warden_battle_tower_5_tyrant", "tp @a 9.5 -58.2 36.5 160 8");
 		cmd(world, "time set midnight");
 		shot(context, world, "warden_battle_tower_6_tyrant_night", "tp @a 9.5 -58.2 36.5 160 8");
-		shot(context, world, "warden_battle_tower_7_outside_night", "tp @a 30 -44 34 141 8");
+		shot(context, world, "warden_battle_tower_7_outside_night", "tp @a 32 -40 36 141 4");
 		cmd(world, "kill @e[type=wardenheart:sculk_tyrant,x=7,y=-60,z=30,distance=..3]");
 		cmd(world, "time set noon");
 		context.runOnClient(mc -> mc.gui.hud.toggle());
@@ -134,6 +144,21 @@ public class BattleTowerTest implements FabricClientGameTest {
 				cmd(world, stand);
 			}
 		}
+		// 12-20 Lonzi: after dying the boss bar stayed on the screen. Die, respawn: nobody gone may stay on the bar.
+		// (the boss is kept from before: with the player dead its chunk may stop being looked up)
+		SculkTyrant boss = world.getServer().computeOnServer(server -> tyrants(server)[0]);
+		int barBefore = world.getServer().computeOnServer(server -> boss.bossBarPlayers().size());
+		cmd(world, "kill @a");
+		context.waitTicks(25);
+		int deadOnBar = world.getServer().computeOnServer(server -> boss.bossBarPlayers().size());
+		context.runOnClient(mc -> mc.player.respawn());
+		context.waitTicks(40);
+		int staleOnBar = world.getServer().computeOnServer(server -> (int) boss.bossBarPlayers().stream().filter(p -> p.isRemoved() || !p.isAlive()).count());
+		cmd(world, stand);   // back next to the boss, so its chunk is loaded for the loot check
+		context.waitTicks(10);
+		log("boss bar: " + barBefore + " player(s) in the fight, " + deadOnBar + " after death, " + staleOnBar + " stale after respawn");
+		check(barBefore == 1 && deadOnBar == 0 && staleOnBar == 0, "the boss bar is gone when the player dies (" + deadOnBar + " left) and no old player stays on it after respawn ("
+				+ staleOnBar + ")");
 		int blocksAfter = world.getServer().computeOnServer(BattleTowerTest::solidBlocks);
 		log("fight: awake " + awake + ", fireball " + fireball + ", slam seen " + slamShot + ", player health min " + minHealth
 				+ ", blocks " + blocksBefore + " -> " + blocksAfter);
@@ -150,7 +175,9 @@ public class BattleTowerTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		boolean totem = world.getServer().computeOnServer(server -> !server.overworld().getEntities(EntityTypeTest.forClass(ItemEntity.class),
 				e -> e.getItem().is(Items.TOTEM_OF_UNDYING)).isEmpty());
-		check(totem, "the Sculk Tyrant drops a Totem of Undying");
+		boolean key = world.getServer().computeOnServer(server -> !server.overworld().getEntities(EntityTypeTest.forClass(ItemEntity.class),
+				e -> e.getItem().is(Items.OMINOUS_TRIAL_KEY)).isEmpty());
+		check(totem && key, "the Sculk Tyrant drops a Totem of Undying (" + totem + ") and the Ominous Trial Key for the roof (" + key + ")");
 	}
 
 	// The world places the tower by itself in the Sculk Realm, with the boss on top.
@@ -186,7 +213,7 @@ public class BattleTowerTest implements FabricClientGameTest {
 		context.waitTicks(30);
 		world.getConnection().waitForChunksRender();
 		context.takeScreenshot("warden_battle_tower_11_realm");
-		check(found[0] == 5 && found[1] == 1, "a generated tower has its 5 spawners and the boss");
+		check(found[0] >= 6 && found[0] <= 8 && found[1] == 1, "a generated tower has its 6-8 spawners (" + found[0] + ") and the boss");
 	}
 
 	private static SculkTyrant[] tyrants(final MinecraftServer server) {
@@ -195,7 +222,7 @@ public class BattleTowerTest implements FabricClientGameTest {
 
 	private static int count(final MinecraftServer server, final Block block) {
 		int n = 0;
-		for (BlockPos pos : BlockPos.betweenClosed(X, Y, Z, X + 14, Y + 33, Z + 14)) {
+		for (BlockPos pos : BlockPos.betweenClosed(X, Y, Z, X + 14, Y + 39, Z + 14)) {
 			if (server.overworld().getBlockState(pos).is(block)) {
 				n++;
 			}

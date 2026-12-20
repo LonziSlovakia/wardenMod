@@ -761,39 +761,24 @@ def item(name, weight, lo, hi):
     return {"type": "minecraft:item", "name": "minecraft:" + name, "weight": weight, "functions": [count(lo, hi)]}
 
 
-# Chest loot: guaranteed echo shards, 2-4 valuables, 10% netherite ingot, 1-2 max-level books
-# (our raised caps weigh double, so Sharpness VIII & co. show up more often than e.g. Mending).
+# Chest loot of the plain Sculk Towers. 12-20 Lonzi: their old loot (guaranteed echo shards, diamonds, max-level books, 10 %
+# netherite, 5 % enchanted golden apple, 3 % Warden Heart) belongs to the Battle Tower you have to fight up - it moved to its
+# floors 6-8 (gen_battle_tower.floor_loot). Here only a modest find: a few echo shards, some iron/gold/emeralds, sometimes a
+# normal enchanted book, sculk and cobwebs. (max_levels / caps are no longer used here - kept so main() stays the same.)
 def tower_loot(max_levels, caps):
-    books = []
-    for ench, vanilla_max in sorted(max_levels.items()):
-        if ench in ENCHANT_SKIP:
-            continue
-        books.append({
-            "type": "minecraft:item", "name": "minecraft:book", "weight": 2 if ench in caps else 1,
-            "functions": [{"function": "minecraft:set_enchantments", "enchantments": {ench: caps.get(ench, vanilla_max)}}],
-        })
     return {
         "type": "minecraft:chest",
         "pools": [
-            {"rolls": 1, "bonus_rolls": 0.0, "entries": [item("echo_shard", 1, 4, 12)]},
-            {"rolls": {"type": "minecraft:uniform", "min": 2, "max": 4}, "bonus_rolls": 0.0, "entries": [
-                item("diamond", 20, 2, 5), item("gold_ingot", 25, 4, 10), item("emerald", 25, 4, 12)]},
-            {"rolls": 1, "bonus_rolls": 0.0, "entries": [
-                {"type": "minecraft:item", "name": "minecraft:netherite_ingot", "weight": 1},
-                {"type": "minecraft:empty", "weight": 9}]},
-            {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 2}, "bonus_rolls": 0.0, "entries": books},
-            # v1.5.6 Lonzi: 5 % an Enchanted Golden Apple
-            {"rolls": 1, "bonus_rolls": 0.0, "entries": [
-                {"type": "minecraft:item", "name": "minecraft:enchanted_golden_apple", "weight": 5},
-                {"type": "minecraft:empty", "weight": 95}]},
-            # Rare extras (Lonzi): 3 % a Warden Heart, 10 % 1-3 little piles of sculk, 20 % a cobweb or two.
-            {"rolls": 1, "bonus_rolls": 0.0, "entries": [
-                {"type": "minecraft:item", "name": f"{NS}:warden_heart", "weight": 3},
-                {"type": "minecraft:empty", "weight": 97}]},
+            {"rolls": 1, "bonus_rolls": 0.0, "entries": [item("echo_shard", 1, 1, 4)]},
+            {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 3}, "bonus_rolls": 0.0, "entries": [
+                item("iron_ingot", 30, 2, 5), item("gold_ingot", 20, 1, 4), item("emerald", 20, 1, 4), item("bone", 15, 2, 6),
+                item("candle", 10, 1, 3), item("diamond", 3, 1, 1)]},
+            {"rolls": 1, "bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.25}],
+             "entries": [{"type": "minecraft:item", "name": "minecraft:book", "functions": [{"function": "minecraft:enchant_randomly"}]}]},
             {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 3}, "bonus_rolls": 0.0,
-             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.1}], "entries": [item("sculk", 1, 1, 6)]},
+             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.3}], "entries": [item("sculk", 1, 1, 6)]},
             {"rolls": 1, "bonus_rolls": 0.0,
-             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.2}], "entries": [item("cobweb", 1, 1, 2)]},
+             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.3}], "entries": [item("cobweb", 1, 1, 2)]},
         ],
         "random_sequence": f"{NS}:chests/sculk_tower",
     }

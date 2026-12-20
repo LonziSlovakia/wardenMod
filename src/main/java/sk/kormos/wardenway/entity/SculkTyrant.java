@@ -54,14 +54,14 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 	public static final int FIRE_COOLDOWN_ANGRY = 110;  // under half health
 	private static final int SLAM_COOLDOWN = 100;
 	private static final int PUNCH_COOLDOWN = 25;
-	private static final double SLAM_RANGE = 4.5;
-	private static final double SLAM_REACH = 3.5;       // radius of the blast in front of it
-	private static final double PUNCH_RANGE = 3.2;
+	private static final double SLAM_RANGE = 5.0;
+	private static final double SLAM_REACH = 4.0;       // radius of the blast in front of it
+	private static final double PUNCH_RANGE = 3.7;
 	private static final double WAKE_RANGE = 9.0;
 	private static final double TARGET_RANGE = 32.0;
 	private static final double BAR_RANGE = 48.0;
-	private static final double SHOULDER_SIDE = 0.78;   // soul flames: where the shoulders are (blocks from the middle, height)
-	private static final double SHOULDER_HEIGHT = 2.25;
+	private static final double SHOULDER_SIDE = 1.1;    // soul flames: where the shoulder fire blocks are (blocks from the middle, height)
+	private static final double SHOULDER_HEIGHT = 2.8;
 
 	private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(SculkTyrant.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(SculkTyrant.class, EntityDataSerializers.BOOLEAN);
@@ -297,11 +297,26 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 				this.bossBar.removePlayer(player);
 			}
 		}
+		// 12-20 Lonzi: after dying the bar stayed on screen - respawn makes a NEW ServerPlayer, the old one was never in
+		// level.players() again; so everyone on the bar is checked: gone, dead, elsewhere or too far = off the bar
 		for (ServerPlayer player : new java.util.ArrayList<>(this.bossBar.getPlayers())) {
-			if (player.level() != level) {
+			if (!show || player.isRemoved() || !player.isAlive() || player.level() != level || player.distanceTo(this) > BAR_RANGE) {
 				this.bossBar.removePlayer(player);
 			}
 		}
+	}
+
+	// Who sees the bar now (BattleTowerTest).
+	public java.util.Collection<ServerPlayer> bossBarPlayers() {
+		return this.bossBar.getPlayers();
+	}
+
+	// When a player stops tracking it (walked far away, chunk unloaded, other dimension) the bar goes too - the boss doesn't
+	// tick then, so updateBossBar wouldn't run.
+	@Override
+	public void stopSeenByPlayer(final ServerPlayer player) {
+		super.stopSeenByPlayer(player);
+		this.bossBar.removePlayer(player);
 	}
 
 	@Override

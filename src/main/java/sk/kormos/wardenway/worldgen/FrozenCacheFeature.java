@@ -18,12 +18,13 @@ import com.mojang.serialization.MapCodec;
 import sk.kormos.wardenway.block.ModBlocks;
 
 /**
- * v1.5: a Frozen Cache wrapped in Deep Ice. The Deep Ice only ever replaces blocks of the place itself (ice, or stone/earth/snow) -
+ * 12-20 Lonzi: the wrap is vanilla Blue Ice now (our blue ice is gone) - blue ice hardly spawns naturally, so it gives the cache
+ * away, and whether a patch of it really hides one is half the fun. Before: v1.5 a Frozen Cache wrapped in blue ice. The wrap only ever replaces blocks of the place itself (ice, or stone/earth/snow) -
  * never air or water - so the dark patch follows the place's own shape instead of being a ball (Lonzi). Three kinds (v1.5.6):
  *   ICEBERG - half the time in the top of an iceberg or an icy peak (the highest ice of the chunk, 3-8 down where it is ice all
- *             around, a crooked trail of Deep Ice up to a small dark patch on the surface), half the time in its side (v1.5.8):
- *             a flat dark patch on the wall face and a half ball of Deep Ice into the ice behind it;
- *   RIVER   - in a ball of Deep Ice 3-4 blocks under a frozen river's ice (v1.5.8); from above only the dark patch in the river's
+ *             around, a crooked trail of blue ice up to a small dark patch on the surface), half the time in its side (v1.5.8):
+ *             a flat dark patch on the wall face and a half ball of blue ice into the ice behind it;
+ *   RIVER   - in a ball of blue ice 3-4 blocks under a frozen river's ice (v1.5.8); from above only the dark patch in the river's
  *             ice gives it away;
  *   GROUND  - buried 3-5 deep in the ground of a cold biome (trail + patch at the surface), or half the time in a cave wall.
  */
@@ -38,7 +39,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 
 	private static final int MAX_TRAIL = 16;
 	private static final int WRAP = 3;
-	private static final float CORE = 1.6F;  // all Deep Ice up to here
+	private static final float CORE = 1.6F;  // all blue ice up to here
 	private static final float FADE = 3.4F;  // then fewer and fewer single blocks until here (v1.5.8 Lonzi: "do stratena")
 	@Override
 	public MapCodec<FrozenCacheFeature> codec() {
@@ -66,7 +67,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 	}
 
 	// v1.5.8 Lonzi: in the side of an iceberg or an ice mountain, like ore in a cliff - a flat dark patch on the wall face, and
-	// behind it a half ball of Deep Ice going into the ice with the cache in it.
+	// behind it a half ball of blue ice going into the ice with the cache in it.
 	private static boolean wall(final WorldGenLevel level, final ChunkPos chunk, final RandomSource random) {
 		for (int tries = 0; tries < 80; tries++) {
 			int x = chunk.getMinBlockX() + random.nextInt(16);
@@ -86,7 +87,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 						int toward = dx * out.getStepX() + dz * out.getStepZ(); // how far toward the face
 						float distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 						if (toward <= 2 && fadeKeeps(distance, random) && isIce(level.getBlockState(at))) {
-							level.setBlock(at, ModBlocks.DEEP_ICE.defaultBlockState(), 2); // stops at the face: flat outside
+							level.setBlock(at, Blocks.BLUE_ICE.defaultBlockState(), 2); // stops at the face: flat outside
 						}
 					}
 					level.setBlock(center, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
@@ -126,7 +127,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			if (water == 0 || !isBuriable(level.getBlockState(pos))) {
 				continue;
 			}
-			// v1.5.8 Lonzi: a ball of Deep Ice 3-4 blocks under the river's ice (not down at the bed), the cache in its middle;
+			// v1.5.8 Lonzi: a ball of blue ice 3-4 blocks under the river's ice (not down at the bed), the cache in its middle;
 			// from above only the dark patch in the river's ice gives it away
 			int bed = pos.getY();
 			BlockPos cache = new BlockPos(ice.getX(), Math.max(bed + 1, ice.getY() - 3 - random.nextInt(2)), ice.getZ());
@@ -137,7 +138,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			wrap(level, cache, random, waterOrBed);
 			for (Direction side : Direction.values()) {
 				if (waterOrBed.test(level.getBlockState(cache.relative(side)))) {
-					level.setBlock(cache.relative(side), ModBlocks.DEEP_ICE.defaultBlockState(), 2); // always closed all round
+					level.setBlock(cache.relative(side), Blocks.BLUE_ICE.defaultBlockState(), 2); // always closed all round
 				}
 			}
 			level.setBlock(cache, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
@@ -164,7 +165,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 
 	// In the wall of a cave: a stone block with cave air beside it.
 	// 26.4 ice caves (Lonzi): in a wall of their packed ice, near the height the placement picked - a block of packed ice
-	// with cave air on exactly one side, wrapped in Deep Ice like the others. How often: placed_feature/frozen_cache_ice_cave.
+	// with cave air on exactly one side, wrapped in blue ice like the others. How often: placed_feature/frozen_cache_ice_cave.
 	private static boolean iceCave(final WorldGenLevel level, final BlockPos origin, final RandomSource random) {
 		for (int tries = 0; tries < 60; tries++) {
 			BlockPos pos = origin.offset(random.nextInt(16), random.nextInt(25) - 12, random.nextInt(16));
@@ -203,14 +204,14 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 		return false;
 	}
 
-	// Deep Ice around the cache - full near it, thinning out further away (fadeKeeps) - only where `kind` already is.
+	// blue ice around the cache - full near it, thinning out further away (fadeKeeps) - only where `kind` already is.
 	private static void wrap(final WorldGenLevel level, final BlockPos center, final RandomSource random, final Predicate<BlockState> kind) {
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-WRAP, -WRAP, -WRAP), center.offset(WRAP, WRAP, WRAP))) {
 			int dx = pos.getX() - center.getX();
 			int dy = pos.getY() - center.getY();
 			int dz = pos.getZ() - center.getZ();
 			if (fadeKeeps((float) Math.sqrt(dx * dx + dy * dy + dz * dz), random) && kind.test(level.getBlockState(pos))) {
-				level.setBlock(pos, ModBlocks.DEEP_ICE.defaultBlockState(), 2);
+				level.setBlock(pos, Blocks.BLUE_ICE.defaultBlockState(), 2);
 			}
 		}
 	}
@@ -224,35 +225,35 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 		return k > 0.0F && random.nextFloat() < k * k * 0.8F;
 	}
 
-	// A crooked line of Deep Ice from the cache up to the surface, one or two blocks thick (Lonzi: the dark ice shows on the
+	// A crooked line of blue ice from the cache up to the surface, one or two blocks thick (Lonzi: the dark ice shows on the
 	// outside and whoever digs along it finds the cache). Returns the last block before the surface.
 	private static BlockPos trail(final WorldGenLevel level, final BlockPos center, final RandomSource random, final Predicate<BlockState> kind) {
 		BlockPos pos = center;
 		for (int step = 0; step < MAX_TRAIL; step++) {
 			BlockPos next = random.nextInt(3) == 0 ? pos.relative(Direction.Plane.HORIZONTAL.getRandomDirection(random)) : pos.above();
-			if (!kind.test(level.getBlockState(next)) && !level.getBlockState(next).is(ModBlocks.DEEP_ICE)) {
+			if (!kind.test(level.getBlockState(next)) && !level.getBlockState(next).is(Blocks.BLUE_ICE)) {
 				next = pos.above();
-				if (!kind.test(level.getBlockState(next)) && !level.getBlockState(next).is(ModBlocks.DEEP_ICE)) {
+				if (!kind.test(level.getBlockState(next)) && !level.getBlockState(next).is(Blocks.BLUE_ICE)) {
 					return pos; // the surface is right above
 				}
 			}
 			pos = next;
-			level.setBlock(pos, ModBlocks.DEEP_ICE.defaultBlockState(), 2);
+			level.setBlock(pos, Blocks.BLUE_ICE.defaultBlockState(), 2);
 			BlockPos side = pos.relative(Direction.getRandom(random));
 			if (random.nextBoolean() && kind.test(level.getBlockState(side))) {
-				level.setBlock(side, ModBlocks.DEEP_ICE.defaultBlockState(), 2);
+				level.setBlock(side, Blocks.BLUE_ICE.defaultBlockState(), 2);
 			}
 		}
 		return pos;
 	}
 
-	// Where it comes out: a small uneven patch of Deep Ice on the surface (only blocks of `kind` that touch the open air or water).
+	// Where it comes out: a small uneven patch of blue ice on the surface (only blocks of `kind` that touch the open air or water).
 	private static void patch(final WorldGenLevel level, final BlockPos exit, final RandomSource random, final Predicate<BlockState> kind) {
 		for (BlockPos pos : BlockPos.betweenClosed(exit.offset(-2, -1, -2), exit.offset(2, 1, 2))) {
 			int dx = pos.getX() - exit.getX();
 			int dz = pos.getZ() - exit.getZ();
 			if (dx * dx + dz * dz <= 1 + random.nextFloat() * 3.5F && kind.test(level.getBlockState(pos)) && touchesOpen(level, pos)) {
-				level.setBlock(pos, ModBlocks.DEEP_ICE.defaultBlockState(), 2);
+				level.setBlock(pos, Blocks.BLUE_ICE.defaultBlockState(), 2);
 			}
 		}
 	}
@@ -298,7 +299,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 	}
 
 	private static boolean isIce(final BlockState state) {
-		return state.is(BlockTags.ICE) || state.is(ModBlocks.DEEP_ICE);
+		return state.is(BlockTags.ICE); // the tag has blue ice too
 	}
 
 	// natural ground the cache may be buried in

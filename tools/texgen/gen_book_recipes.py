@@ -39,7 +39,7 @@ RECIPES = [
     ("spore_honey", "spore_honey"),
     ("cloud_boots", "cloud_boots"),
     # Not crafting-table recipes (v1.5.9, Lonzi: drawn like the others). Anvil and brewing live in code, not in JSON.
-    ("tide_bracelet", {"type": "anvil", "left": "minecraft:dried_kelp_block", "right": "wardenheart:pearl",
+    ("tide_bracelet", {"type": "anvil", "left": "minecraft:dried_kelp_block", "right": "wardenheart:pearl_chunk",
                        "result": {"id": "wardenheart:tide_ring"}}),
     ("satiation", {"type": "brewing", "steps": [("potion#385DC6", "wardenheart:spore_honey", "potion#F2B230"),
                                                 ("potion#F2B230", "minecraft:redstone", "potion#F2B230")]}),
@@ -50,6 +50,7 @@ RECIPES = [
     ("charms_2", {"type": "rows", "rows": [["wardenheart:tide_ring", "minecraft:string", f"minecraft:{gem}", f"wardenheart:tide_ring_{charm}"]
                                            for gem, charm in (("diamond", "diamond"), ("netherite_scrap", "netherite"), ("emerald", "emerald"))]}),
     ("lantern_charm", "tide_ring_charm_lantern"),  # v1.6.1: the ingredients are listed in grid order, so the 3x3 shows Lonzi's layout
+    ("pearl_chunk", "pearl_chunk"),  # 12-20: 9 Pearls, the bracelet needs the chunk
 ]
 
 SLOT = 18
