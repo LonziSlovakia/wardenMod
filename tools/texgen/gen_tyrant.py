@@ -166,14 +166,18 @@ def head(img, rng):
                 px(img, x0 + x, y0 + y, HEAD[max(0, i - 1) if x in (0, w - 1) or y in (0, h - 1) else i])
     hx, hy, hw, hh = rects["front"]
     sh = (hw - 10) // 2   # 12-22: Tyrant IV / V have a wider head - the face stays the same, in the middle
-    for x, y in ((4, 0), (5, 0), (4, 1), (5, 1), (3, 2), (4, 2), (5, 2), (6, 2), (3, 3), (6, 3), (2, 4), (7, 4)):
-        px(img, hx + sh + x, hy + y, CREST[(x + y) % 2 if y > 1 else 1])
+    c = hw // 2   # an odd head (Tyrant VIII): everything around its one middle pixel
+    crest = [(c + dx, y) for dx, y in ((0, 0), (0, 1), (-1, 2), (0, 2), (1, 2), (-2, 3), (2, 3), (-3, 4), (3, 4))] if FACE["odd"] \
+        else [(sh + x, y) for x, y in ((4, 0), (5, 0), (4, 1), (5, 1), (3, 2), (4, 2), (5, 2), (6, 2), (3, 3), (6, 3), (2, 4), (7, 4))]
+    for x, y in crest:
+        px(img, hx + x, hy + y, CREST[(x + y) % 2 if y > 1 else 1])
     tx, ty, tw, td = rects["top"]
     for y in range(td - 5, td):   # the crest runs back over the top of the head, fading
-        for x in (4, 5):
+        for x in (c,) if FACE["odd"] else (sh + 4, sh + 5):
             if rng.random() < 0.5 + (y - td + 5) * 0.12:
-                px(img, tx + sh + x, ty + y, CREST[0])
-    snout = [(x, y) for y in (6, 7) for x in range(3 + sh, 7 + sh)] + [(x, y) for y in (8, 9) for x in range(hw)]
+                px(img, tx + x, ty + y, CREST[0])
+    nose = range(c - 2, c + 3) if FACE["odd"] else range(3 + sh, 7 + sh)
+    snout = [(x, y) for y in (6, 7) for x in nose] + [(x, y) for y in (8, 9) for x in range(hw)]
     for x, y in snout:
         px(img, hx + x, hy + y, STONE[1 + (rng.random() < 0.3)] if 0 < x < hw - 1 else STONE[0])
     for face, near in (("right", lambda w: range(w - 3, w)), ("left", lambda w: range(3))):   # the snout wraps round the sides
@@ -221,9 +225,13 @@ def skin():
     # face: three eyes, the middle one higher (12-20 Lonzi), each under its own dark brow; the bottom of the head is the roof of
     # the mouth with the upper teeth along its front edge
     hx, hy, hw, hh = faces(BOXES["head"])["front"]
-    hx += (hw - 10) // 2   # a wider head (Tyrant IV / V): the face in the middle
-    for ex, ey in ((1 - FACE["eye_spread"], 6), (4, 4), (7 + FACE["eye_spread"], 6)):   # 2 px lower than before: the forehead above them is higher
-        for dx in range(2):
+    s = FACE["eye_spread"]
+    c = hw // 2
+    # (x, y, width): 2 px lower than before - the forehead above them is higher; Tyrant VIII (odd head): the middle eye 3 wide
+    eyes = ((c - 6, 6, 2), (c - 1, 4, 3), (c + 5, 6, 2)) if FACE["odd"] else \
+        tuple((x + (hw - 10) // 2, y, 2) for x, y in ((1 - s, 6), (4, 4), (7 + s, 6)))
+    for ex, ey, ew in eyes:
+        for dx in range(ew):
             px(img, hx + ex + dx, hy + ey - 1, SCULK[0])
             for dy in range(2):
                 c = EYE if dy == 0 else EYE_EDGE
@@ -231,7 +239,7 @@ def skin():
                 px(glow, hx + ex + dx, hy + ey + dy, c)
     # 12-21 Lonzi: the mouth rises in the middle (like a Warden's) - now a small one in the grey snout: the bottom row, a notch up
     for x, y in [] if FACE["flat_mouth"] else [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
-        px(img, hx + x, hy + y, MOUTH[(x + y) % 2])
+        px(img, hx + (hw - 10) // 2 + x, hy + y, MOUTH[(x + y) % 2])
     # 12-21 Lonzi ("daj preč zuby"): no teeth anywhere - no fangs, no upper teeth, no lower teeth
     mx, my, mw, mh = faces(BOXES["head"])["bottom"]
     for y in range(mh):
@@ -273,10 +281,11 @@ def skin():
     for ry in (2, 5, 8):
         for x in list(range(1, 6)) + list(range(cw - 6, cw - 1)):
             px(img, cx + x, cy + ry, BONE[2] if x not in (1, cw - 2) else BONE[1])
-    for dx in range(-2, 2):
+    odd = cw % 2   # Tyrant VIII: an odd chest, the core around its middle column
+    for dx in range(-2, 2 + odd):
         for dy in range(-2, 2):
-            core = CORE[1] if dx in (-1, 0) and dy in (-1, 0) else CORE[0]
-            if abs(dx + 0.5) + abs(dy + 0.5) <= 2.5:
+            core = CORE[1] if dx in ((0,) if odd else (-1, 0)) and dy in (-1, 0) else CORE[0]
+            if abs(dx + 0.5 - 0.5 * odd) + abs(dy + 0.5) <= 2.5:
                 px(img, cx + cw // 2 + dx, cy + ch // 2 + dy, core)
                 px(glow, cx + cw // 2 + dx, cy + ch // 2 + dy, core)
 
@@ -318,7 +327,8 @@ def flat_mouth(img, fx, fy, fw):
 
 
 # face settings per variant: eye_spread = side eyes that many px further out, flat_mouth = column heights (None = the stepped band)
-FACE = {"eye_spread": 0, "flat_mouth": None}
+# odd = an odd-wide head (Tyrant VIII): the crest, snout and a 3-wide middle eye around the middle pixel
+FACE = {"eye_spread": 0, "flat_mouth": None, "odd": False}
 
 
 def write(name):
@@ -351,6 +361,12 @@ def main():
     FACE.update(eye_spread=0, flat_mouth=None)
     BOXES["body"] = WIDE_BODY
     write("sculk_tyrant_5")
+    # 12-22 Lonzi: Tyrant VIII = IV with odd widths (a 3-wide middle eye needs a middle pixel): head 15, jaw 13, torso 27, chest
+    # and waist 15; the mouth 11 wide - SculkTyrantModel.Variant.EIGHT
+    BOXES.update(normal, head=(110, 64, 15, 10, 9), jaw=(160, 64, 13, 3, 8), body=(0, 64, 27, 17, 16),
+                 chest=(124, 28, 15, 10, 3), waist=(162, 28, 15, 7, 12))
+    FACE.update(eye_spread=0, flat_mouth=(1, 1, 1, 3, 3, 3, 3, 3, 1, 1, 1), odd=True)
+    write("sculk_tyrant_8")
 
 
 if __name__ == "__main__":

@@ -34,17 +34,22 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 		THREE("sculk_tyrant_3", "sculk_tyrant_3", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true, false),
 		// 12-22 Lonzi: IV = II and V = III with a wider head (14 instead of 10, the jaw 13, the horns 2 further out)
 		FOUR("sculk_tyrant_4", "sculk_tyrant_4", 13.0F, 15.5F, 7.0F, 6.5F, 16.5F, FIST_FLOOR, -4.0F, true, true),
-		FIVE("sculk_tyrant_5", "sculk_tyrant_5", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true, true);
+		FIVE("sculk_tyrant_5", "sculk_tyrant_5", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true, true),
+		// 12-22 Lonzi: VIII = IV with odd widths (a 3-wide middle eye needs a middle pixel): head 15, jaw 13, torso 27, chest and
+		// waist 15 (gen_tyrant.py writes sculk_tyrant_8 with the same UV origins)
+		EIGHT("sculk_tyrant_8", "sculk_tyrant_8", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true);
 
 		public final ModelLayerLocation layer;
 		public final String texture;   // textures/entity/<texture>.png + _glow + _glow_speck<i> (gen_tyrant.py); Tyrant 2 wears Tyrant 1's
 		final float bodyHalf, shoulderX, pillarX, legX, fistX, fistY, fistZ;
 		final boolean arms;
 		final boolean wideHead;   // head / jaw UV moved: gen_tyrant.py WIDE_HEAD (110, 64), WIDE_JAW (160, 64)
+		final boolean odd;   // VIII: head 15, jaw 13, chest and waist 15
 
 		Variant(final String name, final String texture, final float bodyHalf, final float shoulderX, final float pillarX, final float legX,
 				final float fistX, final float fistY, final float fistZ, final boolean arms, final boolean wideHead) {
 			this.wideHead = wideHead;
+			this.odd = name.endsWith("_8");
 			this.layer = new ModelLayerLocation(WardenHeart.id(name), "main");
 			this.texture = texture;
 			this.bodyHalf = bodyHalf;
@@ -113,16 +118,18 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 	public static LayerDefinition createBodyLayer(final Variant v) {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
+		float headHalf = v.odd ? 7.5F : v.wideHead ? 7.0F : 5.0F;
+		float jawHalf = v.odd ? 6.5F : headHalf - 0.5F;
+		float chestHalf = v.odd ? 7.5F : 8.0F;
+		float waistHalf = v.odd ? 7.5F : 7.0F;
 		// 12-20 (3rd round) Lonzi: a bigger body (was 22x14x14), the head stays - it was almost as big as the body
 		PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 64).addBox(-v.bodyHalf, -17.0F, -8.0F, 2 * v.bodyHalf, 17.0F, 16.0F)
 				// the chest under the head: a sculk plate with bone ribs and the glowing core
-				.texOffs(124, 28).addBox(-8.0F, -13.0F, -10.0F, 16.0F, 10.0F, 3.0F),
+				.texOffs(124, 28).addBox(-chestHalf, -13.0F, -10.0F, 2 * chestHalf, 10.0F, 3.0F),
 				PartPose.offset(0.0F, BODY_Y, 0.0F));
 		// the waist between the torso and the legs - 12-21 Lonzi: a thin band (legs, a thin band, then the torso), legs 4 shorter
-		root.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(162, 28).addBox(-7.0F, 0.0F, -6.0F, 14.0F, 7.0F, 12.0F),   // the top 2 px hide under the hunched torso
+		root.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(162, 28).addBox(-waistHalf, 0.0F, -6.0F, 2 * waistHalf, 7.0F, 12.0F),   // the top 2 px hide under the hunched torso
 				PartPose.offset(0.0F, BODY_Y, 0.0F));
-		float headHalf = v.wideHead ? 7.0F : 5.0F;
-		float jawHalf = headHalf - 0.5F;
 		float hornOut = headHalf - 5.0F;
 		PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(v.wideHead ? 110 : 72, v.wideHead ? 64 : 0)
 						.addBox(-headHalf, -10.0F, -9.0F, 2 * headHalf, 10.0F, 9.0F),

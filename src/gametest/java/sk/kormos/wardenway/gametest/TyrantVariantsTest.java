@@ -32,6 +32,12 @@ public class TyrantVariantsTest implements FabricClientGameTest {
 			cmd(world, "tp @a 13 -57 9 135 10");
 			context.waitTicks(20);
 			context.takeScreenshot("tyrant_variants_side");
+			// 12-22: IV and VIII (odd widths, a 3-wide middle eye) side by side, close
+			cmd(world, "summon wardenheart:sculk_tyrant_8 -3 -60 -14 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
+			cmd(world, "summon wardenheart:sculk_tyrant_4 4 -60 -14 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
+			cmd(world, "tp @a 0.5 -56.3 -5 180 8");
+			context.waitTicks(20);
+			context.takeScreenshot("tyrant_variants_8_vs_4");
 			context.runOnClient(mc -> mc.gui.hud.toggle());
 		}
 	}

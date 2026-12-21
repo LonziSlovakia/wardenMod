@@ -835,3 +835,6 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
   majú v nich UV (110,64) / (160,64) (`WIDE_HEAD`, `WIDE_JAW`); tvár sa kreslí vycentrovaná podľa šírky hlavy.
   Iba IV (Lonzi 12-22): bočné oči o 2 px von a ústa bez schodíkov, výšky stĺpcov 1 1 1 3 3 3 3 1 1 1 (stred = spodný riadok
   hlavy + 2 riadky sánky, boky = horný riadok sánky) – `FACE` v `gen_tyrant.py`; V má tvár ako I–III.
+  VIII (Lonzi 12-22) = IV s nepárnymi šírkami, aby stredné oko mohlo byť 3 px: hlava 15, sánka 13, trup 27, hruď a pás 15,
+  ústa 11 (1 1 1 3 3 3 3 3 1 1 1); hrebeň, ňufák a jadro hrude okolo stredného pixela (`FACE["odd"]`, `Variant.EIGHT`, textúra
+  `sculk_tyrant_8*`). VI a VII zatiaľ nie sú (Lonzi to pomenoval 8).
