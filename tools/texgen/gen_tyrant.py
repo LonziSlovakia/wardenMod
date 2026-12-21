@@ -222,7 +222,7 @@ def skin():
     # the mouth with the upper teeth along its front edge
     hx, hy, hw, hh = faces(BOXES["head"])["front"]
     hx += (hw - 10) // 2   # a wider head (Tyrant IV / V): the face in the middle
-    for ex, ey in ((1, 6), (4, 4), (7, 6)):   # 2 px lower than before: the forehead above them is higher
+    for ex, ey in ((1 - FACE["eye_spread"], 6), (4, 4), (7 + FACE["eye_spread"], 6)):   # 2 px lower than before: the forehead above them is higher
         for dx in range(2):
             px(img, hx + ex + dx, hy + ey - 1, SCULK[0])
             for dy in range(2):
@@ -230,7 +230,7 @@ def skin():
                 px(img, hx + ex + dx, hy + ey + dy, c)
                 px(glow, hx + ex + dx, hy + ey + dy, c)
     # 12-21 Lonzi: the mouth rises in the middle (like a Warden's) - now a small one in the grey snout: the bottom row, a notch up
-    for x, y in [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
+    for x, y in [] if FACE["flat_mouth"] else [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
         px(img, hx + x, hy + y, MOUTH[(x + y) % 2])
     # 12-21 Lonzi ("daj preč zuby"): no teeth anywhere - no fangs, no upper teeth, no lower teeth
     mx, my, mw, mh = faces(BOXES["head"])["bottom"]
@@ -258,11 +258,14 @@ def skin():
     fx, fy, fw, fh = faces(BOXES["jaw"])["front"]
     # 12-21 Lonzi (a drawing): the mouth is a stepped band - in the middle it is the notch in the head, at the sides it drops into
     # the top two rows of the jaw, between them one row; the jaw's middle rises into the notch like a bump of plain sculk.
-    c = fw // 2   # the bump's middle; 9 wide: rows 2 2 1 0 0 0 1 2 2 (a wider jaw: longer sides)
-    for x in range(fw):
-        rows = 0 if abs(x - c) <= 1 else 1 if abs(x - c) == 2 else 2
-        for y in range(rows):
-            px(img, fx + x, fy + y, MOUTH[(x + y) % 2])
+    if FACE["flat_mouth"]:
+        flat_mouth(img, fx, fy, fw)
+    else:
+        c = fw // 2   # the bump's middle; 9 wide: rows 2 2 1 0 0 0 1 2 2 (a wider jaw: longer sides)
+        for x in range(fw):
+            rows = 0 if abs(x - c) <= 1 else 1 if abs(x - c) == 2 else 2
+            for y in range(rows):
+                px(img, fx + x, fy + y, MOUTH[(x + y) % 2])
     # no teeth on the jaw's front: they sat on the old teeth's pixels (every 2nd column) and the band didn't show (Lonzi: "nezmenil sa")
 
     # chest: three pairs of bone ribs and a glowing sculk core in the middle
@@ -299,6 +302,25 @@ def skin():
     return img, glow
 
 
+# 12-22 Lonzi (Tyrant IV): the mouth in only two heights, no steps - column heights FACE["flat_mouth"] (1 1 1 3 3 3 3 1 1 1),
+# centred in the jaw's front; the tall middle runs from the head's bottom row over the seam into the jaw (1 + 2 rows), the low
+# sides are the jaw's top row. The head's front (for that bottom row) is one face-height above the jaw's front in the UV.
+def flat_mouth(img, fx, fy, fw):
+    heights = FACE["flat_mouth"]
+    hx, hy, hw, hh = faces(BOXES["head"])["front"]
+    x0 = (fw - len(heights)) // 2
+    for i, h in enumerate(heights):
+        x = x0 + i
+        if h >= 3:
+            px(img, hx + (hw - fw) // 2 + x, hy + hh - 1, MOUTH[(x + 1) % 2])
+        for y in range(min(h, 2) if h >= 3 else 1):
+            px(img, fx + x, fy + y, MOUTH[(x + y) % 2])
+
+
+# face settings per variant: eye_spread = side eyes that many px further out, flat_mouth = column heights (None = the stepped band)
+FACE = {"eye_spread": 0, "flat_mouth": None}
+
+
 def write(name):
     img, glow = skin()
     write_png(img, os.path.join(OUT, f"{name}.png"))
@@ -324,7 +346,9 @@ def main():
     BOXES["body"] = WIDE_BODY
     write("sculk_tyrant_3")
     BOXES.update(normal, head=WIDE_HEAD, jaw=WIDE_JAW)
+    FACE.update(eye_spread=2, flat_mouth=(1, 1, 1, 3, 3, 3, 3, 1, 1, 1))   # 12-22 Lonzi: only IV
     write("sculk_tyrant_4")
+    FACE.update(eye_spread=0, flat_mouth=None)
     BOXES["body"] = WIDE_BODY
     write("sculk_tyrant_5")
 
