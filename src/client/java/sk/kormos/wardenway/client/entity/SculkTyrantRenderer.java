@@ -36,7 +36,7 @@ public class SculkTyrantRenderer extends MobRenderer<SculkTyrant, SculkTyrantRen
 	}
 
 	public SculkTyrantRenderer(final EntityRendererProvider.Context context, final SculkTyrantModel.Variant variant) {
-		super(context, new SculkTyrantModel(context.bakeLayer(variant.layer), variant), variant == SculkTyrantModel.Variant.THREE ? 2.1F : 1.7F);
+		super(context, new SculkTyrantModel(context.bakeLayer(variant.layer), variant), variant == SculkTyrantModel.Variant.THREE || variant == SculkTyrantModel.Variant.FIVE ? 2.1F : 1.7F);
 		String base = "textures/entity/" + variant.texture;
 		this.texture = WardenHeart.id(base + ".png");
 		this.glowCore = RenderTypes.eyes(WardenHeart.id(base + "_glow.png"));

@@ -831,3 +831,5 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
   II = ruky z ramien – päsť stojí na zemi na pazúroch, predlaktie 5×10,5×5 (UV stĺpa) ide z päste hore do ramena a hýbe sa s ňou;
   III = to isté, trup 34 široký (ramená, stĺpy, nohy, päste ďalej od stredu), hitbox 3,0 široký, vlastná textúra `sculk_tyrant_3*`
   (`gen_tyrant.py` `WIDE_BODY`). II nosí textúru I. Vajíčka majú rovnaký obrázok ako I. Test so screenshotmi: `-Ptests=tyrants`.
+  IV = II a V = III so širšou hlavou (14 namiesto 10, sánka 13, rohy o 2 von) – vlastné textúry `sculk_tyrant_4/5*`, hlava a sánka
+  majú v nich UV (110,64) / (160,64) (`WIDE_HEAD`, `WIDE_JAW`); tvár sa kreslí vycentrovaná podľa šírky hlavy.

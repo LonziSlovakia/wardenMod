@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
 /**
- * 12-22: Sculk Tyrant 1, 2 (arms from the shoulders, fists on the ground) and 3 (wider) side by side, awake. Screenshots
+ * 12-22: Sculk Tyrant 1, 2 (arms from the shoulders, fists on the ground) and 3 (wider) side by side, awake; 4 and 5 (wider heads) in front. Screenshots
  * tyrant_variants_front and tyrant_variants_side. Only when asked: gradlew runClientGameTest -Ptests=tyrants
  */
 public class TyrantVariantsTest implements FabricClientGameTest {
@@ -21,8 +21,11 @@ public class TyrantVariantsTest implements FabricClientGameTest {
 			cmd(world, "summon wardenheart:sculk_tyrant -7 -60 0 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
 			cmd(world, "summon wardenheart:sculk_tyrant_2 0 -60 0 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
 			cmd(world, "summon wardenheart:sculk_tyrant_3 8 -60 0 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
+			// 12-22: IV and V (wider heads) in a second row, right in front of the camera
+			cmd(world, "summon wardenheart:sculk_tyrant_4 -3 -60 7 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
+			cmd(world, "summon wardenheart:sculk_tyrant_5 4.5 -60 7 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
 			context.runOnClient(mc -> mc.gui.hud.toggle());
-			cmd(world, "tp @a 0.5 -56.5 13 180 12");
+			cmd(world, "tp @a 0.5 -56.5 18 180 10");
 			context.waitTicks(40);
 			world.getConnection().waitForChunksRender();
 			context.takeScreenshot("tyrant_variants_front");

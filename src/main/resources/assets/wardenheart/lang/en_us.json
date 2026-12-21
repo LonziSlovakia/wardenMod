@@ -204,6 +204,10 @@
   "entity.wardenheart.sculk_tyrant_3": "Sculk Tyrant III",
   "item.wardenheart.sculk_tyrant_2_spawn_egg": "Sculk Tyrant II Spawn Egg",
   "item.wardenheart.sculk_tyrant_3_spawn_egg": "Sculk Tyrant III Spawn Egg",
+  "entity.wardenheart.sculk_tyrant_4": "Sculk Tyrant IV",
+  "entity.wardenheart.sculk_tyrant_5": "Sculk Tyrant V",
+  "item.wardenheart.sculk_tyrant_4_spawn_egg": "Sculk Tyrant IV Spawn Egg",
+  "item.wardenheart.sculk_tyrant_5_spawn_egg": "Sculk Tyrant V Spawn Egg",
   "entity.wardenheart.soul_fireball": "Soul Fireball",
   "item.wardenheart.sculk_tyrant_spawn_egg": "Sculk Tyrant Spawn Egg"
 }

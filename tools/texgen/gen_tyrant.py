@@ -165,14 +165,15 @@ def head(img, rng):
                 i = 2 if r < 0.2 else 0 if r < 0.36 else 1
                 px(img, x0 + x, y0 + y, HEAD[max(0, i - 1) if x in (0, w - 1) or y in (0, h - 1) else i])
     hx, hy, hw, hh = rects["front"]
+    sh = (hw - 10) // 2   # 12-22: Tyrant IV / V have a wider head - the face stays the same, in the middle
     for x, y in ((4, 0), (5, 0), (4, 1), (5, 1), (3, 2), (4, 2), (5, 2), (6, 2), (3, 3), (6, 3), (2, 4), (7, 4)):
-        px(img, hx + x, hy + y, CREST[(x + y) % 2 if y > 1 else 1])
+        px(img, hx + sh + x, hy + y, CREST[(x + y) % 2 if y > 1 else 1])
     tx, ty, tw, td = rects["top"]
     for y in range(td - 5, td):   # the crest runs back over the top of the head, fading
         for x in (4, 5):
             if rng.random() < 0.5 + (y - td + 5) * 0.12:
-                px(img, tx + x, ty + y, CREST[0])
-    snout = [(x, y) for y in (6, 7) for x in range(3, 7)] + [(x, y) for y in (8, 9) for x in range(hw)]
+                px(img, tx + sh + x, ty + y, CREST[0])
+    snout = [(x, y) for y in (6, 7) for x in range(3 + sh, 7 + sh)] + [(x, y) for y in (8, 9) for x in range(hw)]
     for x, y in snout:
         px(img, hx + x, hy + y, STONE[1 + (rng.random() < 0.3)] if 0 < x < hw - 1 else STONE[0])
     for face, near in (("right", lambda w: range(w - 3, w)), ("left", lambda w: range(3))):   # the snout wraps round the sides
@@ -220,6 +221,7 @@ def skin():
     # face: three eyes, the middle one higher (12-20 Lonzi), each under its own dark brow; the bottom of the head is the roof of
     # the mouth with the upper teeth along its front edge
     hx, hy, hw, hh = faces(BOXES["head"])["front"]
+    hx += (hw - 10) // 2   # a wider head (Tyrant IV / V): the face in the middle
     for ex, ey in ((1, 6), (4, 4), (7, 6)):   # 2 px lower than before: the forehead above them is higher
         for dx in range(2):
             px(img, hx + ex + dx, hy + ey - 1, SCULK[0])
@@ -256,7 +258,9 @@ def skin():
     fx, fy, fw, fh = faces(BOXES["jaw"])["front"]
     # 12-21 Lonzi (a drawing): the mouth is a stepped band - in the middle it is the notch in the head, at the sides it drops into
     # the top two rows of the jaw, between them one row; the jaw's middle rises into the notch like a bump of plain sculk.
-    for x, rows in ((0, 2), (1, 2), (2, 1), (6, 1), (7, 2), (8, 2)):
+    c = fw // 2   # the bump's middle; 9 wide: rows 2 2 1 0 0 0 1 2 2 (a wider jaw: longer sides)
+    for x in range(fw):
+        rows = 0 if abs(x - c) <= 1 else 1 if abs(x - c) == 2 else 2
         for y in range(rows):
             px(img, fx + x, fy + y, MOUTH[(x + y) % 2])
     # no teeth on the jaw's front: they sat on the old teeth's pixels (every 2nd column) and the band didn't show (Lonzi: "nezmenil sa")
@@ -308,10 +312,21 @@ def write(name):
 WIDE_BODY = (0, 64, 34, 17, 16)
 
 
+# 12-22 Lonzi: Tyrant IV = II with a wider head, V = III with a wider head: head 14 wide, jaw 13 - moved to free space under
+# the chest (the 10-wide head's place is too small); SculkTyrantModel.Variant.FOUR / FIVE use the same UV origins
+WIDE_HEAD = (110, 64, 14, 10, 9)
+WIDE_JAW = (160, 64, 13, 3, 8)
+
+
 def main():
+    normal = dict(BOXES)
     write("sculk_tyrant")
     BOXES["body"] = WIDE_BODY
     write("sculk_tyrant_3")
+    BOXES.update(normal, head=WIDE_HEAD, jaw=WIDE_JAW)
+    write("sculk_tyrant_4")
+    BOXES["body"] = WIDE_BODY
+    write("sculk_tyrant_5")
 
 
 if __name__ == "__main__":

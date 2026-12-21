@@ -29,17 +29,22 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 	// the shoulders (a sculk forearm down to the fist, which rests on the ground on its claws), and Tyrant 3 the same but wider.
 	// bodyHalf: half the torso's width; shoulderX / pillarX / legX / fistX: how far out those sit; fistY/Z: the fist at rest.
 	public enum Variant {
-		ONE("sculk_tyrant", "sculk_tyrant", 13.0F, 15.5F, 7.0F, 6.5F, 21.5F, 3.0F, -6.0F, false),   // fists floating beside the hips (12-21: 3 up with the body)
-		TWO("sculk_tyrant_2", "sculk_tyrant", 13.0F, 15.5F, 7.0F, 6.5F, 16.5F, FIST_FLOOR, -4.0F, true),
-		THREE("sculk_tyrant_3", "sculk_tyrant_3", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true);
+		ONE("sculk_tyrant", "sculk_tyrant", 13.0F, 15.5F, 7.0F, 6.5F, 21.5F, 3.0F, -6.0F, false, false),   // fists floating beside the hips (12-21: 3 up with the body)
+		TWO("sculk_tyrant_2", "sculk_tyrant", 13.0F, 15.5F, 7.0F, 6.5F, 16.5F, FIST_FLOOR, -4.0F, true, false),
+		THREE("sculk_tyrant_3", "sculk_tyrant_3", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true, false),
+		// 12-22 Lonzi: IV = II and V = III with a wider head (14 instead of 10, the jaw 13, the horns 2 further out)
+		FOUR("sculk_tyrant_4", "sculk_tyrant_4", 13.0F, 15.5F, 7.0F, 6.5F, 16.5F, FIST_FLOOR, -4.0F, true, true),
+		FIVE("sculk_tyrant_5", "sculk_tyrant_5", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true, true);
 
 		public final ModelLayerLocation layer;
 		public final String texture;   // textures/entity/<texture>.png + _glow + _glow_speck<i> (gen_tyrant.py); Tyrant 2 wears Tyrant 1's
 		final float bodyHalf, shoulderX, pillarX, legX, fistX, fistY, fistZ;
 		final boolean arms;
+		final boolean wideHead;   // head / jaw UV moved: gen_tyrant.py WIDE_HEAD (110, 64), WIDE_JAW (160, 64)
 
 		Variant(final String name, final String texture, final float bodyHalf, final float shoulderX, final float pillarX, final float legX,
-				final float fistX, final float fistY, final float fistZ, final boolean arms) {
+				final float fistX, final float fistY, final float fistZ, final boolean arms, final boolean wideHead) {
+			this.wideHead = wideHead;
 			this.layer = new ModelLayerLocation(WardenHeart.id(name), "main");
 			this.texture = texture;
 			this.bodyHalf = bodyHalf;
@@ -116,10 +121,14 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 		// the waist between the torso and the legs - 12-21 Lonzi: a thin band (legs, a thin band, then the torso), legs 4 shorter
 		root.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(162, 28).addBox(-7.0F, 0.0F, -6.0F, 14.0F, 7.0F, 12.0F),   // the top 2 px hide under the hunched torso
 				PartPose.offset(0.0F, BODY_Y, 0.0F));
-		PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(72, 0).addBox(-5.0F, -10.0F, -9.0F, 10.0F, 10.0F, 9.0F),
+		float headHalf = v.wideHead ? 7.0F : 5.0F;
+		float jawHalf = headHalf - 0.5F;
+		float hornOut = headHalf - 5.0F;
+		PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(v.wideHead ? 110 : 72, v.wideHead ? 64 : 0)
+						.addBox(-headHalf, -10.0F, -9.0F, 2 * headHalf, 10.0F, 9.0F),
 				PartPose.offset(0.0F, HEAD_Y, -5.0F));   // 10 high: a higher forehead over the eyes
 		// the jaw hangs from the back of the head: opening it shows the dark mouth with its teeth
-		head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(90, 28).addBox(-4.5F, 0.0F, -8.0F, 9.0F, 3.0F, 8.0F),
+		head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(v.wideHead ? 160 : 90, v.wideHead ? 64 : 28).addBox(-jawHalf, 0.0F, -8.0F, 2 * jawHalf, 3.0F, 8.0F),
 				PartPose.offset(0.0F, 0.0F, -0.5F));
 		for (int side = -1; side <= 1; side += 2) {
 			String name = side < 0 ? "right" : "left";
@@ -127,9 +136,9 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 			// picture: further out from the head (the bone block sticks out of the side, the horn hangs a gap away from the cheek)
 			// 12-21 Lonzi: the horns grow out of the head and both parts are one piece (they stood off the head and bent away)
 			head.addOrReplaceChild(name + "_horn_top", mirror(CubeListBuilder.create().texOffs(48, 28), side).addBox(-2.0F, -2.0F, -2.5F, 4.0F, 4.0F, 5.0F),
-					PartPose.offset(side * 6.8F, -7.5F, -5.0F));
+					PartPose.offset(side * (6.8F + hornOut), -7.5F, -5.0F));
 			head.addOrReplaceChild(name + "_horn", mirror(CubeListBuilder.create().texOffs(66, 28), side).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F),
-					PartPose.offsetAndRotation(side * 8.8F, -6.0F, -5.0F, -0.08F, 0.0F, 0.0F));
+					PartPose.offsetAndRotation(side * (8.8F + hornOut), -6.0F, -5.0F, -0.08F, 0.0F, 0.0F));
 			// dark sculk pillars on the back
 			body.addOrReplaceChild(name + "_pillar", mirror(CubeListBuilder.create().texOffs(138, 0), side).addBox(-2.5F, -10.0F, -2.5F, 5.0F, 13.0F, 5.0F),
 					PartPose.offsetAndRotation(side * v.pillarX, -17.0F, 3.0F, -0.2F, 0.0F, side * 0.08F));

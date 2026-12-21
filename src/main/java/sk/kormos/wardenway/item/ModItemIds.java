@@ -44,6 +44,8 @@ public class ModItemIds {
 	public static final ResourceKey<Item> SCULK_TYRANT_SPAWN_EGG = create("sculk_tyrant_spawn_egg");
 	public static final ResourceKey<Item> SCULK_TYRANT_2_SPAWN_EGG = create("sculk_tyrant_2_spawn_egg");
 	public static final ResourceKey<Item> SCULK_TYRANT_3_SPAWN_EGG = create("sculk_tyrant_3_spawn_egg");
+	public static final ResourceKey<Item> SCULK_TYRANT_4_SPAWN_EGG = create("sculk_tyrant_4_spawn_egg");
+	public static final ResourceKey<Item> SCULK_TYRANT_5_SPAWN_EGG = create("sculk_tyrant_5_spawn_egg");
 	public static final ResourceKey<Item> SCULK_ARMOR_TRIM_SMITHING_TEMPLATE = create("sculk_armor_trim_smithing_template");
 	public static final ResourceKey<Item> VOID_SHARD = create("void_shard");
 	public static final ResourceKey<Item> ANCIENT_FLINT = create("ancient_flint");
