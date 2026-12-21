@@ -295,13 +295,23 @@ def skin():
     return img, glow
 
 
-def main():
+def write(name):
     img, glow = skin()
-    write_png(img, os.path.join(OUT, "sculk_tyrant.png"))
-    write_png(glow, os.path.join(OUT, "sculk_tyrant_glow.png"))
+    write_png(img, os.path.join(OUT, f"{name}.png"))
+    write_png(glow, os.path.join(OUT, f"{name}_glow.png"))
     for i, layer in enumerate(SPECK_LAYERS):
-        write_png(layer, os.path.join(OUT, f"sculk_tyrant_glow_speck{i}.png"))
-    print(f"ok: sculk_tyrant + glow + {SPECK_GROUPS} speck groups (256x128)")
+        write_png(layer, os.path.join(OUT, f"{name}_glow_speck{i}.png"))
+    print(f"ok: {name} + glow + {SPECK_GROUPS} speck groups (256x128)")
+
+
+# 12-22 Lonzi: Tyrant 2 wears Tyrant 1's skin; Tyrant 3 is wider - its own skin with a 34 px torso (SculkTyrantModel.Variant.THREE)
+WIDE_BODY = (0, 64, 34, 17, 16)
+
+
+def main():
+    write("sculk_tyrant")
+    BOXES["body"] = WIDE_BODY
+    write("sculk_tyrant_3")
 
 
 if __name__ == "__main__":

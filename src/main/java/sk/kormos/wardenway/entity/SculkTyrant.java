@@ -80,7 +80,7 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 	private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(SculkTyrant.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_AWAKE = SynchedEntityData.defineId(SculkTyrant.class, EntityDataSerializers.BOOLEAN);
 
-	private final ServerBossEvent bossBar = new ServerBossEvent(java.util.UUID.randomUUID(), Component.translatable("entity.wardenheart.sculk_tyrant"),
+	private final ServerBossEvent bossBar = new ServerBossEvent(java.util.UUID.randomUUID(), this.getType().getDescription().copy(),
 			BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.NOTCHED_10);
 	private int actionStartTick;
 	private int actionTicks;

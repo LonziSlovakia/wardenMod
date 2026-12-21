@@ -305,6 +305,11 @@ public class ModItems {
 	// 12-20 Lonzi: an egg for the Sculk Tyrant too (gen_tyrant_egg.py)
 	public static final Item SCULK_TYRANT_SPAWN_EGG =
 			register(ModItemIds.SCULK_TYRANT_SPAWN_EGG, SpawnEggItem::new, new Item.Properties().spawns(ModEntities.SCULK_TYRANT));
+	// 12-22 Lonzi: Tyrant 2 and 3 only from these eggs (the same egg picture)
+	public static final Item SCULK_TYRANT_2_SPAWN_EGG =
+			register(ModItemIds.SCULK_TYRANT_2_SPAWN_EGG, SpawnEggItem::new, new Item.Properties().spawns(ModEntities.SCULK_TYRANT_2));
+	public static final Item SCULK_TYRANT_3_SPAWN_EGG =
+			register(ModItemIds.SCULK_TYRANT_3_SPAWN_EGG, SpawnEggItem::new, new Item.Properties().spawns(ModEntities.SCULK_TYRANT_3));
 
 	// 12-20 Lonzi: the sculk trim (heart + veins, lub-dub glow from the heart - SculkTrimMixin). Found in Battle Towers (floors 7-8)
 	// and dropped by the Sculk Tyrant; copied like vanilla templates (7 diamonds + sculk).
@@ -469,7 +474,7 @@ public class ModItems {
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(output -> output.insertAfter(Items.GOLD_BLOCK, AMBER_BLOCK));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> output.insertAfter(Items.CRAFTER, AUTODECRAFTER));
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.insertAfter(Items.SALMON_SPAWN_EGG, SCULK_COLOSSUS_SPAWN_EGG, SCULK_TYRANT_SPAWN_EGG));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.insertAfter(Items.SALMON_SPAWN_EGG, SCULK_COLOSSUS_SPAWN_EGG, SCULK_TYRANT_SPAWN_EGG, SCULK_TYRANT_2_SPAWN_EGG, SCULK_TYRANT_3_SPAWN_EGG));
 	}
 
 	// The plain Tide Bracelet and one with each charm, as the recipes make them (Rosite is secret - not here).

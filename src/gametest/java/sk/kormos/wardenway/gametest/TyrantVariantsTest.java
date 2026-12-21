@@ -1,0 +1,39 @@
+package sk.kormos.wardenway.gametest;
+
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+/**
+ * 12-22: Sculk Tyrant 1, 2 (arms from the shoulders, fists on the ground) and 3 (wider) side by side, awake. Screenshots
+ * tyrant_variants_front and tyrant_variants_side. Only when asked: gradlew runClientGameTest -Ptests=tyrants
+ */
+public class TyrantVariantsTest implements FabricClientGameTest {
+	@Override
+	public void runTest(final ClientGameTestContext context) {
+		if (!TestFilter.asked("tyrants")) {
+			return;
+		}
+		try (TestSingleplayerContext world = context.worldBuilder().create()) {
+			world.getConnection().waitForChunksRender();
+			cmd(world, "time set noon");
+			cmd(world, "gamemode spectator @a");
+			cmd(world, "summon wardenheart:sculk_tyrant -7 -60 0 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
+			cmd(world, "summon wardenheart:sculk_tyrant_2 0 -60 0 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
+			cmd(world, "summon wardenheart:sculk_tyrant_3 8 -60 0 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
+			context.runOnClient(mc -> mc.gui.hud.toggle());
+			cmd(world, "tp @a 0.5 -56.5 13 180 12");
+			context.waitTicks(40);
+			world.getConnection().waitForChunksRender();
+			context.takeScreenshot("tyrant_variants_front");
+			cmd(world, "tp @a 13 -57 9 135 10");
+			context.waitTicks(20);
+			context.takeScreenshot("tyrant_variants_side");
+			context.runOnClient(mc -> mc.gui.hud.toggle());
+		}
+	}
+
+	private static void cmd(final TestSingleplayerContext world, final String command) {
+		world.getServer().runCommand(command);
+	}
+}

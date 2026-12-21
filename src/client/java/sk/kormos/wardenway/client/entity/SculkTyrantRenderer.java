@@ -16,13 +16,14 @@ import sk.kormos.wardenway.WardenHeart;
 import sk.kormos.wardenway.entity.SculkTyrant;
 
 public class SculkTyrantRenderer extends MobRenderer<SculkTyrant, SculkTyrantRenderState, SculkTyrantModel> {
-	private static final Identifier TEXTURE = WardenHeart.id("textures/entity/sculk_tyrant.png");
+	// 12-22: per variant (SculkTyrantModel.Variant.texture) - Tyrant 3's wider torso has its own skin
+	private final Identifier texture;
 	// eyes, the chest core and the soul fire - lit steadily while it is awake
-	private static final RenderType GLOW_CORE = RenderTypes.eyes(WardenHeart.id("textures/entity/sculk_tyrant_glow.png"));
+	private final RenderType glowCore;
 	// 12-20 second round, Lonzi: "sculky nech mu svietia ako collosovi" - the specks in 8 groups, each slowly changing colour at
 	// its own time like the Colossus' (tools/texgen/gen_tyrant.py writes them white, the colour is the tint)
 	private static final int SPECK_GROUPS = 8;
-	private static final RenderType[] SPECKS = new RenderType[SPECK_GROUPS];
+	private final RenderType[] specks = new RenderType[SPECK_GROUPS];
 	private static final int[] PALETTE = { 0x29DFEB, 0x082A30, 0x14B4C8, 0x041C22, 0x78FAFF, 0x0A3A44, 0x50E6F0, 0x05242B };
 	private static final int ROAR_COLOUR = 0xDCFFFF; // a roar flares every speck up to this
 	private static final float TICKS_PER_COLOUR = 15.0F;
@@ -30,20 +31,24 @@ public class SculkTyrantRenderer extends MobRenderer<SculkTyrant, SculkTyrantRen
 	// (the hitbox in ModEntities matches)
 	public static final float MODEL_SCALE = 1.55F;
 
-	static {
-		for (int i = 0; i < SPECK_GROUPS; i++) {
-			SPECKS[i] = RenderTypes.eyes(WardenHeart.id("textures/entity/sculk_tyrant_glow_speck" + i + ".png"));
-		}
+	public SculkTyrantRenderer(final EntityRendererProvider.Context context) {
+		this(context, SculkTyrantModel.Variant.ONE);
 	}
 
-	public SculkTyrantRenderer(final EntityRendererProvider.Context context) {
-		super(context, new SculkTyrantModel(context.bakeLayer(SculkTyrantModel.LAYER)), 1.7F);
+	public SculkTyrantRenderer(final EntityRendererProvider.Context context, final SculkTyrantModel.Variant variant) {
+		super(context, new SculkTyrantModel(context.bakeLayer(variant.layer), variant), variant == SculkTyrantModel.Variant.THREE ? 2.1F : 1.7F);
+		String base = "textures/entity/" + variant.texture;
+		this.texture = WardenHeart.id(base + ".png");
+		this.glowCore = RenderTypes.eyes(WardenHeart.id(base + "_glow.png"));
+		for (int i = 0; i < SPECK_GROUPS; i++) {
+			this.specks[i] = RenderTypes.eyes(WardenHeart.id(base + "_glow_speck" + i + ".png"));
+		}
 		this.addLayer(new Glow(this));
 	}
 
 	@Override
 	public Identifier getTextureLocation(final SculkTyrantRenderState state) {
-		return TEXTURE;
+		return this.texture;
 	}
 
 	@Override
@@ -73,7 +78,7 @@ public class SculkTyrantRenderer extends MobRenderer<SculkTyrant, SculkTyrantRen
 
 	// Asleep nothing glows. Awake: eyes, core and fire steadily, the specks slowly change colour, and in a roar all of them
 	// flare up quickly to the brightest.
-	private static final class Glow extends RenderLayer<SculkTyrantRenderState, SculkTyrantModel> {
+	private final class Glow extends RenderLayer<SculkTyrantRenderState, SculkTyrantModel> {
 		private Glow(final RenderLayerParent<SculkTyrantRenderState, SculkTyrantModel> renderer) {
 			super(renderer);
 		}
@@ -84,10 +89,10 @@ public class SculkTyrantRenderer extends MobRenderer<SculkTyrant, SculkTyrantRen
 			if (!state.awake || state.isInvisible) {
 				return;
 			}
-			submitGlow(poseStack, collector, lightCoords, state, GLOW_CORE, -1);
+			submitGlow(poseStack, collector, lightCoords, state, SculkTyrantRenderer.this.glowCore, -1);
 			for (int i = 0; i < SPECK_GROUPS; i++) {
 				float t = state.ageInTicks * (0.85F + 0.04F * i) / TICKS_PER_COLOUR + i * 2.7F;
-				submitGlow(poseStack, collector, lightCoords, state, SPECKS[i], blend(colourAt(t), ROAR_COLOUR, state.roar));
+				submitGlow(poseStack, collector, lightCoords, state, SculkTyrantRenderer.this.specks[i], blend(colourAt(t), ROAR_COLOUR, state.roar));
 			}
 		}
 

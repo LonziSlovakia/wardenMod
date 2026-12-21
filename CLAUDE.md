@@ -826,3 +826,8 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
 - **Warden Pickaxe 3x3 – kláves R** (12-21 Lonzi): v režime 3x3 R prepne stojaté (stena naprieč smerom, kam hráč stojí – aj keď sa pozerá
   dole) ↔ ležaté (vrstva podlahy/stropu). Uložené na nástroji `ModDataComponents.TOOL_PLANE` (0/1), `ToggleToolPlanePayload`,
   `ToolModes.flipPlane`; v inom režime alebo s iným nástrojom R nerobí nič. Predtým sa rovina hádala podľa smeru pohľadu. Test `pickaxePlane`.
+- **Sculk Tyrant II a III** (12-22 Lonzi, iba spawn vajíčka, pôvodný Tyrant v Battle Tower ostáva): rovnaká trieda `SculkTyrant` (boj,
+  loot – kópie `entities/sculk_tyrant_2/3.json`, boss bar má názov typu), iný model cez `SculkTyrantModel.Variant` (ONE/TWO/THREE):
+  II = ruky z ramien – päsť stojí na zemi na pazúroch, predlaktie 5×10,5×5 (UV stĺpa) ide z päste hore do ramena a hýbe sa s ňou;
+  III = to isté, trup 34 široký (ramená, stĺpy, nohy, päste ďalej od stredu), hitbox 3,0 široký, vlastná textúra `sculk_tyrant_3*`
+  (`gen_tyrant.py` `WIDE_BODY`). II nosí textúru I. Vajíčka majú rovnaký obrázok ako I. Test so screenshotmi: `-Ptests=tyrants`.

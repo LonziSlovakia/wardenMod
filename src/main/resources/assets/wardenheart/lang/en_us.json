@@ -200,6 +200,10 @@
   "item.wardenheart.lantern_gem": "Lantern Gem",
   "charm.wardenheart.rosite": "Rosite - +10 damage with a bare fist",
   "entity.wardenheart.sculk_tyrant": "Sculk Tyrant",
+  "entity.wardenheart.sculk_tyrant_2": "Sculk Tyrant II",
+  "entity.wardenheart.sculk_tyrant_3": "Sculk Tyrant III",
+  "item.wardenheart.sculk_tyrant_2_spawn_egg": "Sculk Tyrant II Spawn Egg",
+  "item.wardenheart.sculk_tyrant_3_spawn_egg": "Sculk Tyrant III Spawn Egg",
   "entity.wardenheart.soul_fireball": "Soul Fireball",
   "item.wardenheart.sculk_tyrant_spawn_egg": "Sculk Tyrant Spawn Egg"
 }
