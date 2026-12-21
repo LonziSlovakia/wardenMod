@@ -65,7 +65,8 @@
     (celý `main()` prepíše dimenziu do 26.2 formátu – pozri varovanie nižšie).
   - **Sculk Tyrant** (druhé kolo – vlastný dizajn inšpirovaný Monstrosity, nie kópia; 3. kolo: telo 26×17×16 na textúre (0,64), hlava 10 vysoká
     = vyššie čelo, vrchy plameňov prázdne – Lonzi nechcel biele „somarinky“; 12-21: ústa stúpajú v strede ako obrátené V (ako Warden); 12-21 neskôr podľa Lonziho obrázka zeleno-sivá hlava (`HEAD`), svetlý hrebeň Λ
-    na čele až k obočiu (`CREST`), sivý ňufák pod očami, malé ústa so zárezom hore, sánka sculk (`gen_tyrant.head`, vlastné rng – zvyšok skinu sa nemení). Podklady na ručnú úpravu: `grafika/entity/tyrant/`
+    na čele až k obočiu (`CREST`), sivý ňufák pod očami, ústa = tmavý stupňovitý pás (v strede zárez v hlave, po bokoch 2 riadky sánky, stred sánky hrbček
+    – Lonziho kresba), sánka sivá ako ňufák, bez zubov (Lonzi: „daj preč zuby“) (`gen_tyrant.head`, vlastné rng – zvyšok skinu sa nemení). Podklady na ručnú úpravu: `grafika/entity/tyrant/`
     (skin, glow, `sculk_tyrant_uv.png` mapa častí, `casti.txt` súradnice). Keď ho Lonzi upraví, skopírovať do assets a `gen_tyrant.py` už nespúšťať (prepísal by to),
     rohy prirastené k hlave a oba diely spojené, trup o 3 px vyššie (BODY_Y 9, FIST_Y 3), pod ním užší tmavý pás 14×7×12 so svietiacou líniou, nohy 8 vysoké od LEG_Y 16): väčšie telo (hruď s rebrami a jadrom, pás), ústa
     s čeľusťou (otvára pri reve/údere), stredné oko vyššie, mach v strede pästí, animovaný oheň na ramenách (jadro + 4 jazyky), škvrny

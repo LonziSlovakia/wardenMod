@@ -230,25 +230,36 @@ def skin():
     # 12-21 Lonzi: the mouth rises in the middle (like a Warden's) - now a small one in the grey snout: the bottom row, a notch up
     for x, y in [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
         px(img, hx + x, hy + y, MOUTH[(x + y) % 2])
-    for x in (2, 7):
-        px(img, hx + x, hy + hh - 1, BONE[3])   # two fangs at the corners
+    # 12-21 Lonzi ("daj preč zuby"): no teeth anywhere - no fangs, no upper teeth, no lower teeth
     mx, my, mw, mh = faces(BOXES["head"])["bottom"]
     for y in range(mh):
         for x in range(mw):
             px(img, mx + x, my + y, MOUTH[(x * 3 + y) % 2])
-    for x in range(0, mw, 2):   # the upper teeth: along the bottom face's front row
-        px(img, mx + x, my, BONE[3])
 
-    # jaw: sculk outside, the mouth inside (top face) with lower teeth at its front, a bone chin line on the front face
+    # 12-21 Lonzi ("daj aj spodnú časť sánky sivú"): the jaw grey like the snout - front, bottom and sides, its specks off;
+    # the inside (top face) and the mouth band on the front are drawn over it below
+    jaw_rng = random.Random(22)
+    for face, (x0, y0, w, h) in faces(BOXES["jaw"]).items():
+        if face == "top":
+            continue
+        for y in range(h):
+            for x in range(w):
+                for layer in SPECK_LAYERS:
+                    put(layer, x0 + x, y0 + y, (0, 0, 0, 0))
+                rim = x in (0, w - 1) or y == h - 1
+                px(img, x0 + x, y0 + y, STONE[0] if rim or face == "bottom" else STONE[1 + (jaw_rng.random() < 0.3)])
+    # jaw: the mouth inside (top face)
     jx, jy, jw, jh = faces(BOXES["jaw"])["top"]
     for y in range(jh):
         for x in range(jw):
             px(img, jx + x, jy + y, MOUTH[(x + y * 3) % 2])
-    for x in range(1, jw, 2):
-        px(img, jx + x, jy + jh - 1, BONE[3])
     fx, fy, fw, fh = faces(BOXES["jaw"])["front"]
-    for x in range(1, fw, 2):
-        px(img, fx + x, fy, BONE[2])
+    # 12-21 Lonzi (a drawing): the mouth is a stepped band - in the middle it is the notch in the head, at the sides it drops into
+    # the top two rows of the jaw, between them one row; the jaw's middle rises into the notch like a bump of plain sculk.
+    for x, rows in ((0, 2), (1, 2), (2, 1), (6, 1), (7, 2), (8, 2)):
+        for y in range(rows):
+            px(img, fx + x, fy + y, MOUTH[(x + y) % 2])
+    # no teeth on the jaw's front: they sat on the old teeth's pixels (every 2nd column) and the band didn't show (Lonzi: "nezmenil sa")
 
     # chest: three pairs of bone ribs and a glowing sculk core in the middle
     cx, cy, cw, ch = faces(BOXES["chest"])["front"]
