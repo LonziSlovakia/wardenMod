@@ -27,10 +27,11 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 
 	// fist rest position (model pixels): beside the hips, a little forward
 	private static final float FIST_X = 21.5F;
-	private static final float FIST_Y = 6.0F;
+	private static final float FIST_Y = 3.0F;   // 12-21: 3 up with the body
 	private static final float FIST_Z = -6.0F;
 	private static final float FIST_FLOOR = 14.5F;   // fist on the ground (its claws touch the floor)
-	private static final float BODY_Y = 12.0F;
+	private static final float BODY_Y = 9.0F;   // 12-21 Lonzi: the torso 3 higher, the thin waist shows under it
+	private static final float LEG_Y = 16.0F;
 	private static final float HEAD_Y = -15.0F;
 	private static final int TONGUES = 4;
 	// soul fire tongues on a shoulder: x, z, height (the core in the middle is taller)
@@ -72,8 +73,8 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 				// the chest under the head: a sculk plate with bone ribs and the glowing core
 				.texOffs(124, 28).addBox(-8.0F, -13.0F, -10.0F, 16.0F, 10.0F, 3.0F),
 				PartPose.offset(0.0F, BODY_Y, 0.0F));
-		// the waist between the torso and the legs
-		root.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(162, 28).addBox(-7.0F, -2.0F, -5.0F, 14.0F, 5.0F, 10.0F),
+		// the waist between the torso and the legs - 12-21 Lonzi: a thin band (legs, a thin band, then the torso), legs 4 shorter
+		root.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(162, 28).addBox(-7.0F, 0.0F, -6.0F, 14.0F, 7.0F, 12.0F),   // the top 2 px hide under the hunched torso
 				PartPose.offset(0.0F, BODY_Y, 0.0F));
 		PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(72, 0).addBox(-5.0F, -10.0F, -9.0F, 10.0F, 10.0F, 9.0F),
 				PartPose.offset(0.0F, HEAD_Y, -5.0F));   // 10 high: a higher forehead over the eyes
@@ -84,10 +85,11 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 			String name = side < 0 ? "right" : "left";
 			// horns: a bone block on the side of the head, the horn hanging down from it past the jaw; 12-20 (3rd round) Lonzi's
 			// picture: further out from the head (the bone block sticks out of the side, the horn hangs a gap away from the cheek)
+			// 12-21 Lonzi: the horns grow out of the head and both parts are one piece (they stood off the head and bent away)
 			head.addOrReplaceChild(name + "_horn_top", mirror(CubeListBuilder.create().texOffs(48, 28), side).addBox(-2.0F, -2.0F, -2.5F, 4.0F, 4.0F, 5.0F),
-					PartPose.offset(side * 7.5F, -7.5F, -5.0F));
+					PartPose.offset(side * 6.8F, -7.5F, -5.0F));
 			head.addOrReplaceChild(name + "_horn", mirror(CubeListBuilder.create().texOffs(66, 28), side).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 10.0F, 4.0F),
-					PartPose.offsetAndRotation(side * 9.5F, -5.5F, -5.5F, -0.15F, 0.0F, side * 0.12F));
+					PartPose.offsetAndRotation(side * 8.8F, -6.0F, -5.0F, -0.08F, 0.0F, 0.0F));
 			// dark sculk pillars on the back
 			body.addOrReplaceChild(name + "_pillar", mirror(CubeListBuilder.create().texOffs(138, 0), side).addBox(-2.5F, -10.0F, -2.5F, 5.0F, 13.0F, 5.0F),
 					PartPose.offsetAndRotation(side * 7.0F, -17.0F, 3.0F, -0.2F, 0.0F, side * 0.08F));
@@ -102,8 +104,8 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 				shoulder.addOrReplaceChild(name + "_flame" + t, CubeListBuilder.create().texOffs(214, 0).addBox(-2.0F, -at[2], -2.0F, 4.0F, at[2], 4.0F),
 						PartPose.offset(at[0], -4.5F, at[1]));
 			}
-			root.addOrReplaceChild(name + "_leg", mirror(CubeListBuilder.create().texOffs(110, 0), side).addBox(-3.5F, 0.0F, -3.5F, 7.0F, 12.0F, 7.0F),
-					PartPose.offset(side * 6.5F, BODY_Y, 0.0F));
+			root.addOrReplaceChild(name + "_leg", mirror(CubeListBuilder.create().texOffs(110, 0), side).addBox(-3.5F, 0.0F, -3.5F, 7.0F, 8.0F, 7.0F),
+					PartPose.offset(side * 6.5F, LEG_Y, 0.0F));
 			PartDefinition fist = root.addOrReplaceChild(name + "_fist",
 					mirror(CubeListBuilder.create().texOffs(0, 28), side).addBox(-6.0F, -4.5F, -6.0F, 12.0F, 9.0F, 12.0F),
 					PartPose.offset(side * FIST_X, FIST_Y, FIST_Z));

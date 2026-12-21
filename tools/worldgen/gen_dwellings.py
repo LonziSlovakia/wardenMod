@@ -44,6 +44,14 @@ ARMOR_SLOTS = [("head", "helmet", 11), ("chest", "chestplate", 16), ("legs", "le
 ARMOR_MATERIALS = {"leather": 5, "copper": 10, "golden": 7, "chainmail": 15, "iron": 15, "diamond": 33, "netherite": 37}
 STAND_MATERIALS = [("leather", 5), ("iron", 3), ("chainmail", 2), ("golden", 1.5), ("copper", 1.5)]
 VAULT_MATERIALS = [("iron", 6), ("chainmail", 3), ("diamond", 1)]
+# 12-21 Lonzi ("furt som len iron, leather, chainmail stretával"): sometimes one piece of a stand is diamond / netherite
+# (rooms 20 %, the vault 50 %), and that piece is cursed 40 % of the time
+RICH_PIECE = {"room": 0.2, "vault": 0.5}
+RICH_MATERIALS = [("diamond", 3), ("netherite", 1)]
+RICH_CURSE = 0.4
+CURSES = {"head": ["binding_curse", "vanishing_curse"], "chest": ["binding_curse", "vanishing_curse"],
+          "legs": ["binding_curse", "vanishing_curse"], "feet": ["binding_curse", "vanishing_curse"]}
+GEAR_CURSE = 0.3   # 12-21 Lonzi: "trošku viac curse enchantov na veci v trezore" - each enchanted vault piece, per curse
 ARMOR_ENCHANTS = {"head": ["protection", "blast_protection", "projectile_protection", "unbreaking", "respiration"],
                   "chest": ["protection", "fire_protection", "blast_protection", "unbreaking"],
                   "legs": ["protection", "projectile_protection", "unbreaking"],
@@ -127,6 +135,18 @@ def armor_piece(rnd, material, slot, damaged, enchanted, max_level=1):
     if components:
         item["components"] = components
     return item
+
+
+# One piece of the stand's armor swapped for a diamond / netherite one, sometimes with a curse (12-21 Lonzi).
+def rich_piece(rnd, equipment, chance):
+    if not equipment or rnd.random() >= chance:
+        return equipment
+    slot = rnd.choice(sorted(equipment))
+    piece = armor_piece(rnd, weighted(rnd, RICH_MATERIALS), slot, 0.5, 0.5, max_level=2)
+    if rnd.random() < RICH_CURSE:
+        components = piece.setdefault("components", {})
+        components.setdefault("minecraft:enchantments", {})["minecraft:" + rnd.choice(CURSES[slot])] = 1
+    return {**equipment, slot: piece}
 
 
 # Which slots a dwelling's armor stand wears (Lonzi 12-20): mostly 1 piece (just a helmet / chestplate / leggings), sometimes 2,
@@ -307,6 +327,7 @@ def build_dwelling(entrance, seed):
         if c:
             same = weighted(rnd, STAND_MATERIALS) if rnd.random() < 0.5 else None
             equipment = {slot: armor_piece(rnd, same or weighted(rnd, STAND_MATERIALS), slot, 0.6, 0.3) for slot in stand_slots(rnd)}
+            equipment = rich_piece(rnd, equipment, RICH_PIECE["room"])
             entities.append(armor_stand(c[0], BASE + 1, z0 + c[1], equipment))
             upper.add(c)
 
@@ -369,6 +390,7 @@ def build_vault(rnd, put, wall, entities, z0, blocks):
     put(3, -3, 5, state("lectern", facing="north", has_book=True, powered=False), {"id": "minecraft:lectern", "Book": book, "Page": 0})
     material = weighted(rnd, VAULT_MATERIALS)
     equipment = {slot: armor_piece(rnd, material, slot, 0.3, 0.5, max_level=2) for slot, _, _ in ARMOR_SLOTS}
+    equipment = rich_piece(rnd, equipment, RICH_PIECE["vault"])
     entities.append(armor_stand(6, BASE - 3, z0 + 1, equipment))
 
 
@@ -529,6 +551,10 @@ def vault_loot():
     def gear(name, weight, lo=30, hi=39):
         e = item(name, weight)
         e["functions"] = [{"function": "minecraft:enchant_with_levels", "levels": {"type": "minecraft:uniform", "min": lo, "max": hi}}]
+        curses = [] if name == "book" else ["vanishing_curse"] + (["binding_curse"] if name.split("_")[-1] in ("helmet", "chestplate", "leggings", "boots") else [])
+        for curse in curses:   # 12-21 Lonzi: more curses in the vault
+            e["functions"].append({"function": "minecraft:set_enchantments", "enchantments": {f"minecraft:{curse}": 1}, "add": True,
+                                   "conditions": [{"condition": "minecraft:random_chance", "chance": GEAR_CURSE}]})
         return e
 
     # 12-20 Lonzi (3rd round): "bomby, je to trezor a vzácny" - treasure in every chest, enchanted gear, netherite, Warden armor

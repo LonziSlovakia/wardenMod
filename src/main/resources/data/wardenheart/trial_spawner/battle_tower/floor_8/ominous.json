@@ -9,7 +9,7 @@
         },
         "equipment": {
           "loot_table": "wardenheart:equipment/battle_tower/floor_8_melee",
-          "slot_drop_chances": 0.0
+          "slot_drop_chances": 0.06
         }
       },
       "weight": 1
@@ -21,7 +21,7 @@
         },
         "equipment": {
           "loot_table": "wardenheart:equipment/battle_tower/floor_8_ranged",
-          "slot_drop_chances": 0.0
+          "slot_drop_chances": 0.06
         }
       },
       "weight": 1

@@ -409,7 +409,7 @@
       ],
       "condition": {
         "type": "minecraft:random_chance",
-        "chance": 0.6
+        "chance": 0.25
       }
     }
   ],

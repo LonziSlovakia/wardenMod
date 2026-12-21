@@ -17,6 +17,8 @@ from gen_dwellings import template
 
 SPACING = 40   # 12-20 Lonzi: +50 % towers (49 / sqrt 1.5)
 AMBER_CHANCE = 0.6           # 12-21 Lonzi: Amber in 60 % of the floor chests
+AMBER_LOW_CHANCE = 0.25      # ... but less on floors 1-3
+HEART_VAULT_CHANCE = 0.03    # 12-21 Lonzi: a Warden Heart in 3 % of the roof vaults
 SEPARATION = 16
 EXCLUDE_SCULK_TOWER_CHUNKS = 4
 
@@ -415,34 +417,81 @@ def floor_loot(floor, top_books, max_books_vanilla):
             lpool([entry("netherite_ingot", 1, 1, 3)], chance=0.5), lpool([entry(f"{NS}:frozen_echo_shard", 1)], chance=0.04),
             lpool([entry(f"{e}_spawn_egg", 1) for e in SPAWN_EGGS], chance=0.5)],  # at most one egg a chest
     }[floor]
-    # 12-21 Lonzi: Amber in 60 % of the tower's chests (1, from floor 5 up 1-2)
-    pools.append(lpool([entry(f"{NS}:amber", 1, 1, 1 if floor < 5 else 2)], chance=AMBER_CHANCE))
+    # 12-21 Lonzi: Amber in 60 % of the tower's chests (1, from floor 5 up 1-2); floors 1-3 only 25 % ("menej amberu v 1-3")
+    pools.append(lpool([entry(f"{NS}:amber", 1, 1, 1 if floor < 5 else 2)], chance=AMBER_CHANCE if floor > 3 else AMBER_LOW_CHANCE))
     return {"type": "minecraft:chest", "pools": pools, "random_sequence": f"{NS}:chests/battle_tower/floor_{floor}"}
 
 
-# 12-21 Lonzi ("vieme upraviť loot table vaultov?"): the roof's vaults give vanilla's trial chamber reward (our override with
-# the Ancient City Map) plus Amber - half the normal vaults 1-2, the ominous one always 2-4.
+# 12-21 Lonzi ("vieme upraviť loot table vaultov?"): the roof's vaults give a Sculk version of the trial chamber reward - the
+# same pools as vanilla's (+ our Ancient City Map), but Echo Shards instead of Emeralds (an Emerald Block = 6-9 shards), the Warden
+# Bow instead of the Crossbow, Chiseled Soulshale 4-8 among the common rewards, a Sniffer Egg among the unique ones - plus Amber
+# (half the normal vaults 1-2, the ominous one always 2-4) and a Warden Heart in 3 %.
+REWARD_PARTS = ("common", "rare", "unique")
+
+
+def vanilla_reward(name):
+    import json, os, zipfile
+    import gen_sculk_realm as realm
+    ours = os.path.join(realm.ROOT, f"src/main/resources/data/minecraft/loot_table/chests/trial_chambers/{name}.json")
+    if os.path.exists(ours):   # our override (Ancient City Map, Heavy Core...)
+        return json.load(open(ours))
+    return json.loads(zipfile.ZipFile(realm.MC_JAR.replace("minecraft-client", "minecraft-common")).read(f"data/minecraft/loot_table/chests/trial_chambers/{name}.json"))
+
+
+def sculk_reward_part(ominous, part):
+    name = f"reward_{'ominous_' if ominous else ''}{part}"
+    table = vanilla_reward(name)
+    for pool in table["pools"]:
+        for e in pool["entries"]:
+            if e.get("name") == "minecraft:emerald":
+                e["name"] = "minecraft:echo_shard"
+            elif e.get("name") == "minecraft:emerald_block":
+                e["name"] = "minecraft:echo_shard"
+                e["functions"] = [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 6, "max": 9}}]
+            elif e.get("name") == "minecraft:crossbow":
+                e["name"] = f"{NS}:warden_bow"
+        if part == "common":
+            pool["entries"].append(entry("chiseled_soulshale", 3, 4, 8))
+        if part == "unique":
+            pool["entries"].append(entry("sniffer_egg", 2))
+    table["random_sequence"] = f"{NS}:chests/battle_tower/vault_{'ominous_' if ominous else ''}{part}"
+    return table
+
+
 def vault_loot(ominous):
-    name = "reward_ominous" if ominous else "reward"
+    prefix = "ominous_" if ominous else ""
+    table = vanilla_reward("reward_ominous" if ominous else "reward")
+    for pool in table["pools"]:
+        for e in pool["entries"]:
+            for part in REWARD_PARTS:
+                if e.get("value") == f"minecraft:chests/trial_chambers/reward_{prefix}{part}":
+                    e["value"] = f"{NS}:chests/battle_tower/vault_{prefix}{part}"
     amber = {"type": "minecraft:item", "name": f"{NS}:amber", "functions": [{"function": "minecraft:set_count",
              "count": {"type": "minecraft:uniform", "min": 2 if ominous else 1, "max": 4 if ominous else 2}}]}
-    pools = [{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": f"minecraft:chests/trial_chambers/{name}"}]},
-             {"rolls": 1, "entries": [amber]}]
+    table["pools"].append({"rolls": 1, "entries": [amber]})
     if not ominous:
-        pools[1]["conditions"] = [{"condition": "minecraft:random_chance", "chance": 0.5}]
-    return {"type": "minecraft:chest", "pools": pools, "random_sequence": f"{NS}:chests/battle_tower/vault{'_ominous' if ominous else ''}"}
+        table["pools"][-1]["conditions"] = [{"condition": "minecraft:random_chance", "chance": 0.5}]
+    table["pools"].append(lpool([entry(f"{NS}:warden_heart", 1)], chance=HEART_VAULT_CHANCE))
+    table["random_sequence"] = f"{NS}:chests/battle_tower/vault{'_ominous' if ominous else ''}"
+    return table
 
 
 # --- armored mobs on floors 5-8 (better armor each floor) -------------------------------------------
 
-ARMOR = {  # floor -> material weights per piece (12-20 Lonzi: 5-6 chainmail/iron, 7 diamond, 8 netherite)
-    5: {"chainmail": 7, "iron": 3},
-    6: {"chainmail": 3, "iron": 7},
-    7: {"diamond": 1},
-    8: {"netherite": 1},
+ARMOR = {  # floor -> material weights per piece (12-20 Lonzi: 5-6 chainmail/iron, 7 diamond, 8 netherite;
+    # 12-21 Lonzi "nech to je fakt silné": 5 (and partly 6) the weaker ones, 6-7 stronger, 8 the strongest)
+    5: {"chainmail": 5, "iron": 4, "diamond": 1},
+    6: {"chainmail": 2, "iron": 5, "diamond": 3},
+    7: {"iron": 2, "diamond": 7, "netherite": 1},
+    8: {"diamond": 4, "netherite": 6},
 }
 PIECE_CHANCE = 0.85
-ENCHANT_CHANCE = 0.35  # per piece, on its own - most mobs have 1-2 enchanted pieces, a fully enchanted one is rare (a bell curve)
+# per piece, on its own - most mobs have 1-2 enchanted pieces, a fully enchanted one is rare (a bell curve); 12-21: more and
+# higher up the tower (floor -> chance, level min, level max; each enchantment capped at its own maximum)
+ENCHANT = {5: (0.3, 1, 1), 6: (0.4, 1, 2), 7: (0.55, 2, 3), 8: (0.7, 3, 4)}
+ENCHANT_MAX = {"protection": 4, "blast_protection": 4, "fire_protection": 4, "projectile_protection": 4, "respiration": 3,
+               "unbreaking": 3, "thorns": 3, "swift_sneak": 3, "feather_falling": 4}
+SLOT_DROP_CHANCE = 0.06  # 12-21 Lonzi: their armor and weapons can drop (damaged, like vanilla's); was 0
 PIECE_ENCHANTS = {  # level I, one of these per enchanted piece
     "helmet": ["protection", "blast_protection", "fire_protection", "projectile_protection", "respiration", "unbreaking"],
     "chestplate": ["protection", "blast_protection", "fire_protection", "projectile_protection", "thorns", "unbreaking"],
@@ -454,22 +503,31 @@ PIECE_ENCHANTS = {  # level I, one of these per enchanted piece
 # One armor slot: a material by the floor's weights, plain or (ENCHANT_CHANCE) with one random level I enchantment of the piece.
 def armor_piece(floor, piece):
     entries = []
+    chance, lo, hi = ENCHANT[floor]
     for material, weight in ARMOR[floor].items():
         enchants = PIECE_ENCHANTS[piece]
-        plain = round(weight * 100 * (1 - ENCHANT_CHANCE))
+        plain = round(weight * 100 * (1 - chance))
         entries.append({"type": "minecraft:item", "name": f"minecraft:{material}_{piece}", "weight": plain})
-        each = round(weight * 100 * ENCHANT_CHANCE / len(enchants))
+        each = round(weight * 100 * chance / len(enchants))
         entries += [{"type": "minecraft:item", "name": f"minecraft:{material}_{piece}", "weight": each,
-                     "functions": [{"function": "minecraft:set_enchantments", "enchantments": {f"minecraft:{e}": 1}}]} for e in enchants]
+                     "functions": [{"function": "minecraft:set_enchantments", "enchantments": {f"minecraft:{e}": level(lo, hi, ENCHANT_MAX[e])}}]}
+                    for e in enchants]
     return {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": PIECE_CHANCE}], "entries": entries}
 
 
-WEAPONS = {  # (floor, melee / ranged) -> weapon entries (one of them)
-    (5, "melee"): [("stone_sword", None), ("iron_sword", None)],
-    (6, "ranged"): [("bow", {"minecraft:power": 1})],
-    (7, "ranged"): [("bow", {"minecraft:power": 2}), ("bow", {"minecraft:punch": 1})],
-    (8, "melee"): [("netherite_sword", {"minecraft:sharpness": 1}), ("diamond_sword", {"minecraft:sharpness": 2})],
-    (8, "ranged"): [("bow", {"minecraft:power": 3})],
+# A level: fixed, or random between lo and hi, never above the enchantment's own maximum.
+def level(lo, hi, top):
+    lo, hi = min(lo, top), min(hi, top)
+    return lo if lo == hi else {"type": "minecraft:uniform", "min": lo, "max": hi}
+
+
+WEAPONS = {  # (floor, melee / ranged) -> weapon entries (one of them); 12-21 Lonzi: stronger going up
+    (5, "melee"): [("stone_sword", None), ("iron_sword", None), ("iron_sword", {"minecraft:sharpness": 1}), ("diamond_sword", None)],
+    (6, "ranged"): [("bow", {"minecraft:power": 1}), ("bow", {"minecraft:power": 2})],
+    (7, "ranged"): [("bow", {"minecraft:power": 3}), ("bow", {"minecraft:power": 2, "minecraft:punch": 1}), ("bow", {"minecraft:power": 2, "minecraft:flame": 1})],
+    (8, "melee"): [("netherite_sword", {"minecraft:sharpness": 4}), ("netherite_axe", {"minecraft:sharpness": 3}),
+                   ("diamond_sword", {"minecraft:sharpness": 5, "minecraft:fire_aspect": 1})],
+    (8, "ranged"): [("bow", {"minecraft:power": 5}), ("bow", {"minecraft:power": 4, "minecraft:flame": 1, "minecraft:punch": 1})],
 }
 SPAWNER_MOBS = {5: [("zombie", "melee")], 6: [("stray", "ranged")], 7: [("skeleton", "ranged")], 8: [("zombie", "melee"), ("skeleton", "ranged")]}
 
@@ -487,7 +545,7 @@ def equipment(floor, kind):
 # loot); ominous like vanilla's ominous (ominous keys / consumables), a few more mobs.
 def spawner_config(floor, ominous):
     potentials = [{"data": {"entity": {"id": f"minecraft:{mob}"},
-                            "equipment": {"loot_table": f"{NS}:equipment/battle_tower/floor_{floor}_{kind}", "slot_drop_chances": 0.0}},
+                            "equipment": {"loot_table": f"{NS}:equipment/battle_tower/floor_{floor}_{kind}", "slot_drop_chances": SLOT_DROP_CHANCE}},
                    "weight": 1} for mob, kind in SPAWNER_MOBS[floor]]
     config = {"simultaneous_mobs": 3.0 if ominous else 2.0 + (floor - 5) * 0.5, "simultaneous_mobs_added_per_player": 0.5,
               "spawn_potentials": potentials, "ticks_between_spawn": 20 if ominous else 40}
@@ -517,6 +575,9 @@ def write_all():
         write_json(f"loot_table/chests/battle_tower/floor_{floor}.json", floor_loot(floor, top_books, vanilla_books))
     write_json("loot_table/chests/battle_tower/vault.json", vault_loot(False))
     write_json("loot_table/chests/battle_tower/vault_ominous.json", vault_loot(True))
+    for ominous in (False, True):
+        for part in REWARD_PARTS:
+            write_json(f"loot_table/chests/battle_tower/vault_{'ominous_' if ominous else ''}{part}.json", sculk_reward_part(ominous, part))
     for floor, kind in WEAPONS:
         write_json(f"loot_table/equipment/battle_tower/floor_{floor}_{kind}.json", equipment(floor, kind))
     for floor in ARMOR:

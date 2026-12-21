@@ -24,8 +24,8 @@ BOXES = {
     "head": (72, 0, 10, 10, 9),      # 2 px higher forehead (was 8 high)
     "jaw": (90, 28, 9, 3, 8),
     "chest": (124, 28, 16, 10, 3),
-    "waist": (162, 28, 14, 5, 10),
-    "leg": (110, 0, 7, 12, 7),
+    "waist": (162, 28, 14, 7, 12),    # 12-21 Lonzi: a thin dark band between the legs and the torso (narrower, a glowing seam)
+    "leg": (110, 0, 7, 8, 7),
     "pillar": (138, 0, 5, 13, 5),
     "shoulder": (158, 0, 9, 9, 9),
     "flame": (194, 0, 5, 10, 5),
@@ -152,7 +152,13 @@ def skin():
     paint(img, glow, "head", SCULK, rng, speck_every=30)
     paint(img, glow, "jaw", SCULK, rng, speck_every=40)
     paint(img, glow, "chest", SCULK, rng, speck_every=14)
-    paint(img, glow, "waist", STONE, rng, stone=(SCULK, 3, 2.4))
+    paint(img, glow, "waist", SCULK, rng)
+    for face in ("front", "back", "left", "right"):   # a glowing seam around the middle, broken like cracks
+        wx, wy, ww, wh = faces(BOXES["waist"])[face]
+        for x in range(ww):
+            if (x * 7) % 5 != 0:
+                px(img, wx + x, wy + 4, EYE_EDGE)
+                px(glow, wx + x, wy + 4, EYE_EDGE)
     paint(img, glow, "pillar", SCULK, rng, speck_every=16)
     paint(img, glow, "fist", SCULK, rng, speck_every=20)
     paint(img, glow, "leg", STONE, rng, stone=(SCULK, 1, 2.0))
@@ -182,8 +188,12 @@ def skin():
                 c = EYE if dy == 0 else EYE_EDGE
                 px(img, hx + ex + dx, hy + ey + dy, c)
                 px(glow, hx + ex + dx, hy + ey + dy, c)
-    for x in range(hw):
-        px(img, hx + x, hy + hh - 1, SCULK[0])
+    # 12-21 Lonzi: the mouth rises in the middle (like a Warden's) - an upside-down V from the bottom edge up between the eyes
+    for x, top in enumerate((9, 9, 8, 8, 7, 7, 8, 8, 9, 9)):
+        for y in range(top, hh):
+            px(img, hx + x, hy + y, MOUTH[(x + y) % 2])
+    for x in (2, 7):
+        px(img, hx + x, hy + hh - 1, BONE[3])   # two fangs at the corners
     mx, my, mw, mh = faces(BOXES["head"])["bottom"]
     for y in range(mh):
         for x in range(mw):

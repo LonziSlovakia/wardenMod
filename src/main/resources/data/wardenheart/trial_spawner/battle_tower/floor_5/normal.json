@@ -9,7 +9,7 @@
         },
         "equipment": {
           "loot_table": "wardenheart:equipment/battle_tower/floor_5_melee",
-          "slot_drop_chances": 0.0
+          "slot_drop_chances": 0.06
         }
       },
       "weight": 1

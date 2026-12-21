@@ -645,7 +645,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// Where Amber and the table come from.
 		int[] found = world.getServer().computeOnServer(server -> {
 			int[] result = new int[7];
-			String[] tables = { "chests/battle_tower/floor_3", "chests/sculk_tower", "chests/sculk_dwelling", "chests/battle_tower/vault" };
+			String[] tables = { "chests/battle_tower/floor_5", "chests/sculk_tower", "chests/sculk_dwelling", "chests/battle_tower/vault" };
 			for (int t = 0; t < tables.length; t++) {
 				var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WardenHeart.id(tables[t])));
 				for (int i = 0; i < 1000; i++) {
@@ -678,6 +678,35 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(found[0] > 540 && found[0] < 660 && found[1] > 160 && found[1] < 240 && found[2] > 70 && found[2] < 130 && found[3] > 440 && found[3] < 560
 				&& found[4] > 70 && found[4] < 130, "Amber in 1000 chests: Battle Tower " + found[0] + " (~600), Sculk Tower " + found[1] + " (~200), dwelling "
 				+ found[2] + " (~100), tower vault " + found[3] + " (~500); Decrafting Table in 1300 trail ruins finds " + found[4] + " (~100)");
+		// 12-21 Lonzi: the tower's vaults - Echo Shards instead of Emeralds, the Warden Bow instead of the Crossbow, a Heart in 3 %,
+		// Sniffer Egg and Chiseled Soulshale; floors 1-3 only 25 % Amber
+		int[] vault = world.getServer().computeOnServer(server -> {
+			int[] result = new int[7];
+			for (String name : List.of("vault", "vault_ominous", "floor_2")) {
+				var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WardenHeart.id("chests/battle_tower/" + name)));
+				for (int i = 0; i < 2000; i++) {
+					var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+							.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+							.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+					List<ItemStack> items = table.getRandomItems(params);
+					if (name.equals("floor_2")) {
+						result[6] += items.stream().anyMatch(stack -> stack.is(ModItems.AMBER)) ? 1 : 0;
+						continue;
+					}
+					result[0] += items.stream().anyMatch(stack -> stack.is(Items.EMERALD) || stack.is(Items.EMERALD_BLOCK) || stack.is(Items.CROSSBOW)) ? 1 : 0;
+					result[1] += items.stream().anyMatch(stack -> stack.is(Items.ECHO_SHARD)) ? 1 : 0;
+					result[2] += items.stream().anyMatch(stack -> stack.is(ModItems.WARDEN_BOW)) ? 1 : 0;
+					result[3] += items.stream().anyMatch(stack -> stack.is(ModItems.WARDEN_HEART)) ? 1 : 0;
+					result[4] += items.stream().anyMatch(stack -> stack.is(Items.SNIFFER_EGG)) ? 1 : 0;
+					result[5] += items.stream().anyMatch(stack -> stack.is(Items.CHISELED_SOULSHALE)) ? 1 : 0;
+				}
+			}
+			return result;
+		});
+		check(vault[0] == 0 && vault[1] > 400 && vault[2] > 20 && vault[3] > 70 && vault[3] < 170 && vault[4] > 20 && vault[5] > 200
+				&& vault[6] > 420 && vault[6] < 580, "Tower vaults in 4000 openings: emerald/crossbow " + vault[0] + ", echo shards " + vault[1]
+				+ ", Warden Bow " + vault[2] + ", Warden Heart " + vault[3] + " (~120), Sniffer Egg " + vault[4] + ", Chiseled Soulshale " + vault[5]
+				+ "; Amber on floor 2: " + vault[6] + " of 2000 (~500)");
 		check(found[5] > 750 && found[5] < 850 && found[6] == 1, "Abandoned camp chest: exactly one Amber in " + found[5] + " of 1000 (~800), most " + found[6]);
 	}
 

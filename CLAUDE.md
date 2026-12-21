@@ -56,12 +56,15 @@
     Truhlice podľa Lonziho zoznamov (1–2 bordel, 3–4 cennosti, 5–6 diamantové veci a knihy, 7 = god itemy + max knihy, 8 = mega god + bordel),
     3. kolo „aspoň 4-násobne“: 8. poschodie 4–6 mega god, srdce 80 %, totem 40 %, ingot 50 %; 7. 2–4 great god, mega 25 %; 5–6 great god 15/30 %.
     Max 1 spawn egg na truhlicu. Predposledné poschodie má 14 dier (`BROKEN_FLOOR`). Spacing 40 (+50 % veží, predtým 49).
-    Mobi: 5–6 chainmail/železo, 7 diamant, 8 netherit, každý kus s 35 % enchant I. Strecha 4 vaulty + 1 ominous, Tyrant dropne Ominous Trial Key.
+    Mobi (12-21 silnejší, `ARMOR`/`ENCHANT`/`WEAPONS`): 5 chainmail/železo/zriedka diamant, 6 železo/diamant, 7 diamant/zriedka netherit,
+    8 netherit/diamant; enchant 5: 30 % I, 6: 40 % I–II, 7: 55 % II–III, 8: 70 % III–IV; zbrane 5 kameň/železo/diamant meč, 8 netherite
+    meč Sharpness IV, luk Power V; brnenie aj zbraň padnú s 6 % (`SLOT_DROP_CHANCE`, predtým 0). Strecha 4 vaulty + 1 ominous, Tyrant dropne Ominous Trial Key.
   - **Bežná Sculk Tower loot** (`gen_sculk_realm.py` `tower_loot`, 3. kolo 2×): echo 2–8, max knihy 2–4, bordel (zhnité mäso, kosti, diorit,
     andezit, xp fľašky, semená), sculk 60 %, pavučiny 60 %, Warden Heart 6 %, netherite ingot 4 %. Zapisuj iba `sculk_tower.json` samostatne
     (celý `main()` prepíše dimenziu do 26.2 formátu – pozri varovanie nižšie).
   - **Sculk Tyrant** (druhé kolo – vlastný dizajn inšpirovaný Monstrosity, nie kópia; 3. kolo: telo 26×17×16 na textúre (0,64), hlava 10 vysoká
-    = vyššie čelo, rohy ďalej od hlavy, vrchy plameňov prázdne – Lonzi nechcel biele „somarinky“): väčšie telo (hruď s rebrami a jadrom, pás), ústa
+    = vyššie čelo, vrchy plameňov prázdne – Lonzi nechcel biele „somarinky“; 12-21: ústa stúpajú v strede ako obrátené V (ako Warden),
+    rohy prirastené k hlave a oba diely spojené, trup o 3 px vyššie (BODY_Y 9, FIST_Y 3), pod ním užší tmavý pás 14×7×12 so svietiacou líniou, nohy 8 vysoké od LEG_Y 16): väčšie telo (hruď s rebrami a jadrom, pás), ústa
     s čeľusťou (otvára pri reve/údere), stredné oko vyššie, mach v strede pästí, animovaný oheň na ramenách (jadro + 4 jazyky), škvrny
     svietia ako Colossovi (8 skupín, vlastná farba, `SculkTyrantRenderer`, textúry `sculk_tyrant_glow_speck<i>.png` z `gen_tyrant.py`).
     Mierka 1.55, hitbox 2.3×3.5, **600 HP** (drak 200, Warden 500, Colossus 1024). Zobudenie: kľačí → vstane → prvý rev. Útok **rev**
@@ -80,7 +83,8 @@
     **Trezor 5 %** (rozloženie 1): obraz 1x2 na východnej stene zakrýva dvere z dvoch tabuliek (obraz potrebuje „pevný“ blok za sebou – tabuľka
     je pevná, ale bez kolízie), za ním rebrík dole do miestnosti pod izbou: 6 truhlíc `chests/sculk_dwelling_vault` (4 v rade + 2 v rohoch;
     3. kolo „bomby“: diamanty, netherite scrap/ingoty, enchant gapple, totem, 60 % diamant/netherit vec s enchantom 30–39, 15 % kus Warden brnenia,
-    1–2 knihy 30–39, elytra 5 %, dračie vajce 0,4 %/truhlica), armor stand v plnom brnení, lebka na stene (1 % dračia hlava – processor
+    1–2 knihy 30–39, elytra 5 %, dračie vajce 0,4 %/truhlica; 12-21: vec s enchantom má 30 % curse of vanishing, brnenie aj 30 % binding), armor stand
+    v plnom brnení (12-21: stojany v izbách 20 %, v trezore 50 % jeden kus diamant/netherite, z toho 40 % s kliatbou), lebka na stene (1 % dračia hlava – processor
     `random_block_match` v `processor_list/sculk_dwelling.json`, cez `/place template` sa neuplatní), lampáše na zemi (trezor je 2 vysoký,
     na truhlici lampáš nevydrží), pozostatky majiteľa s poslednou stranou denníka. Spawn na test: `/place template
     wardenheart:sculk_dwelling/hatch_1 ~ ~-9 ~` (layout 1 každého vchodu má trezor). Ďalšie nápady na trezor sú v `NAPADY.md`.
@@ -127,9 +131,11 @@
     prismarine shard/crystals = 2. 8 Amber dookola: nether star, Frozen Echo Shard = 2. Block of Amber (9 Amber, svieti 10, textúra = zlatý
     blok v jantárových farbách + med, `gen_decrafting.py`). Warden Heart (stack 1): 8 Amber okolo → vlastný typ receptu
     `wardenheart:crafting_amber_keep` (`AmberKeepRecipe` – výsledok 1 srdce, pôvodné ostane v mriežke). Loot: Battle Tower truhlice 60 %
-    (1, od 5. poschodia 1–2), vaulty Battle Tower majú vlastné tabuľky `chests/battle_tower/vault(_ominous)` = vanilla reward + Amber
+    (1, od 5. poschodia 1–2), vaulty Battle Tower majú vlastné tabuľky `chests/battle_tower/vault(_ominous)` = sculk kópia vanilla reward
+    (`vault_[ominous_]common/rare/unique` z `gen_battle_tower.py`, číta vanilla jar → spúšťať s `MC_JAR=…/26.4.1/minecraft-common.jar`:
+    smaragdy → echo shardy, emerald block → 6–9 shardov, kuša → Warden Bow, + chiseled soulshale 4–8, + sniffer egg; Warden Heart 3 %) + Amber
     50 % 1–2 / ominous 2–4 (iba nové veže), Sculk Tower 20 % 1–2, domčeky 10 % 1–2 (aj trezor), vanilla abandoned camp (bežná truhlica
-    v stane, `DecraftingLoot`) 80 % presne 1. Textúra: jantár s komárom. Loot tabuľky 26.4: pool má `"condition": {…}` (nie `conditions`).
+    v stane, `DecraftingLoot`) 80 % presne 1. Battle Tower poschodia 1–3 iba 25 % Amberu. Textúra: jantár s komárom. Loot tabuľky 26.4: pool má `"condition": {…}` (nie `conditions`).
     Test sekcia `decrafting`. Návrhy ďalších klonov čakajú na Lonziho (v `NAPADY.md`).
 - Test Frozen Cache (sekcia `v156`) na 26.4 padá často a zakaždým inde: raz rieka (`bed=0`), raz zakopané cache (`0 of 4 tries`,
   12-15 3× po sebe). Na main prechádza. Generovanie cache sa 12-15 nemenilo (iba textúry) – OTVORENÉ: zistiť, prečo `place feature`

@@ -11,12 +11,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_helmet",
-          "weight": 455
+          "weight": 350
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_helmet",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -29,7 +29,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_helmet",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -42,7 +42,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_helmet",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -55,7 +55,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_helmet",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -68,7 +68,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_helmet",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -81,7 +81,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_helmet",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -94,12 +94,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_helmet",
-          "weight": 195
+          "weight": 280
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_helmet",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -112,7 +112,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_helmet",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -125,7 +125,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_helmet",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -138,7 +138,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_helmet",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -151,7 +151,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_helmet",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -164,7 +164,90 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_helmet",
-          "weight": 18,
+          "weight": 20,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:unbreaking": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 70
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:blast_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:fire_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:projectile_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:respiration": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_helmet",
+          "weight": 5,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -186,12 +269,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_chestplate",
-          "weight": 455
+          "weight": 350
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_chestplate",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -204,7 +287,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_chestplate",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -217,7 +300,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_chestplate",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -230,7 +313,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_chestplate",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -243,7 +326,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_chestplate",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -256,7 +339,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_chestplate",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -269,12 +352,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_chestplate",
-          "weight": 195
+          "weight": 280
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_chestplate",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -287,7 +370,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_chestplate",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -300,7 +383,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_chestplate",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -313,7 +396,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_chestplate",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -326,7 +409,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_chestplate",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -339,7 +422,90 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_chestplate",
-          "weight": 18,
+          "weight": 20,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:unbreaking": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_chestplate",
+          "weight": 70
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_chestplate",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_chestplate",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:blast_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_chestplate",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:fire_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_chestplate",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:projectile_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_chestplate",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:thorns": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_chestplate",
+          "weight": 5,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -361,12 +527,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_leggings",
-          "weight": 455
+          "weight": 350
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_leggings",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -379,7 +545,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_leggings",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -392,7 +558,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_leggings",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -405,7 +571,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_leggings",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -418,7 +584,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_leggings",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -431,7 +597,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_leggings",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -444,12 +610,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_leggings",
-          "weight": 195
+          "weight": 280
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_leggings",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -462,7 +628,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_leggings",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -475,7 +641,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_leggings",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -488,7 +654,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_leggings",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -501,7 +667,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_leggings",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -514,7 +680,90 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_leggings",
-          "weight": 18,
+          "weight": 20,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:unbreaking": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 70
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:blast_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:fire_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:projectile_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:swift_sneak": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_leggings",
+          "weight": 5,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -536,12 +785,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_boots",
-          "weight": 455
+          "weight": 350
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_boots",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -554,7 +803,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_boots",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -567,7 +816,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_boots",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -580,7 +829,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_boots",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -593,7 +842,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_boots",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -606,7 +855,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:chainmail_boots",
-          "weight": 41,
+          "weight": 25,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -619,12 +868,12 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_boots",
-          "weight": 195
+          "weight": 280
         },
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_boots",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -637,7 +886,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_boots",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -650,7 +899,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_boots",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -663,7 +912,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_boots",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -676,7 +925,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_boots",
-          "weight": 18,
+          "weight": 20,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -689,7 +938,90 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_boots",
-          "weight": 18,
+          "weight": 20,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:unbreaking": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_boots",
+          "weight": 70
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_boots",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_boots",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:blast_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_boots",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:fire_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_boots",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:projectile_protection": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_boots",
+          "weight": 5,
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:feather_falling": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_boots",
+          "weight": 5,
           "modifier": [
             {
               "type": "minecraft:set_enchantments",
@@ -712,6 +1044,23 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:iron_sword",
+          "modifier": []
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:iron_sword",
+          "modifier": [
+            {
+              "type": "minecraft:set_enchantments",
+              "enchantments": {
+                "minecraft:sharpness": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:diamond_sword",
           "modifier": []
         }
       ]

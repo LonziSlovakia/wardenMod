@@ -34,8 +34,6 @@ Zapísané 2026-12-12, upratané 12-15. Hotové veci sa odtiaľto mažú (popis 
 - Decrafting table + Autodecrafter: HOTOVÉ 12-21, aj obrátenie smithingu (netherite aj Warden výstroj).
 - Mason: keď dlho nemá robotu, ide si sadnúť na cushion (26.4) a zavrie oči, akoby driemal (Lonzi 12-15). Čiastočne hotové 12-21: Plan na cushion
   = jeho posteľ, v noci na nej sedí. Zatvorené oči (iná textúra tváre) ešte nie.
-- Mapa k ancient city (vanilla ju nemá): u kartografa a ako drop z vaultov trial chambers.
-- Ľadové jaskyne (iba 26.4).
 - Verzie (Lonzi 12-20): ostávame iba na 26.4 (vetva `26.4`), `main` (26.2) sa už neudržiava.
 
 ## Zamietnuté (nerob)
