@@ -9,6 +9,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -39,6 +40,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 	public static final MapCodec<FrozenCacheFeature> PEAK_CODEC = MapCodec.unit(() -> new FrozenCacheFeature(Kind.PEAK));
 
 	private static final int MAX_TRAIL = 16;
+	private static final int ICE_CAVE_TOP = 160;   // ice caves are underground; no need to scan the sky
 	private static final int WRAP = 3;
 	private static final float CORE = 1.6F;  // all blue ice up to here
 	private static final float FADE = 3.4F;  // then fewer and fewer single blocks until here (v1.5.8 Lonzi: "do stratena")
@@ -185,23 +187,38 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 	// In the wall of a cave: a stone block with cave air beside it.
 	// 26.4 ice caves (Lonzi): in a wall of their packed ice, near the height the placement picked - a block of packed ice
 	// with cave air on exactly one side, wrapped in blue ice like the others. How often: placed_feature/frozen_cache_ice_cave.
+	// 12-21 Lonzi ("nespawnujú sa tam vôbec"): random tries at a random height (-48..256) almost never hit the cave's packed ice
+	// bands - now every packed ice block of the chunk's ice cave walls is a candidate (one open side, no sky), one is picked.
 	private static boolean iceCave(final WorldGenLevel level, final BlockPos origin, final RandomSource random) {
-		for (int tries = 0; tries < 60; tries++) {
-			BlockPos pos = origin.offset(random.nextInt(16), random.nextInt(25) - 12, random.nextInt(16));
-			if (!level.getBlockState(pos).is(Blocks.PACKED_ICE) || level.canSeeSky(pos)) {
-				continue;
-			}
-			int open = 0;
-			for (Direction side : Direction.values()) {
-				open += level.getBlockState(pos.relative(side)).isAir() ? 1 : 0;
-			}
-			if (open == 1) {
-				wrap(level, pos, random, state -> state.is(Blocks.PACKED_ICE));
-				level.setBlock(pos, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
-				return true;
+		ChunkPos chunk = ChunkPos.containing(origin);
+		List<BlockPos> walls = new java.util.ArrayList<>();
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+		int top = Math.min(level.getMaxY() - 1, ICE_CAVE_TOP);
+		for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
+			for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
+				for (int y = level.getMinY() + 4; y <= top; y++) {
+					pos.set(x, y, z);
+					if (!level.getBlockState(pos).is(Blocks.PACKED_ICE)) {
+						continue;
+					}
+					int open = 0;
+					for (Direction side : Direction.values()) {
+						open += level.getBlockState(pos.relative(side)).isAir() ? 1 : 0;
+					}
+					// no biome filter in the placement (it tested one random height, mostly not the cave): the wall itself must be in the ice caves
+					if (open == 1 && !level.canSeeSky(pos) && level.getBiome(pos).is(Biomes.ICE_CAVES)) {
+						walls.add(pos.immutable());
+					}
+				}
 			}
 		}
-		return false;
+		if (walls.isEmpty()) {
+			return false;
+		}
+		BlockPos at = walls.get(random.nextInt(walls.size()));
+		wrap(level, at, random, state -> state.is(Blocks.PACKED_ICE));
+		level.setBlock(at, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
+		return true;
 	}
 
 	private static boolean cave(final WorldGenLevel level, final ChunkPos chunk, final RandomSource random) {

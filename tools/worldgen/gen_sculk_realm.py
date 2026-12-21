@@ -791,6 +791,8 @@ def tower_loot(max_levels, caps):
             # 12-21 Lonzi: Amber in 20 % of the Sculk Towers' chests
             {"rolls": 1, "bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.2}],
              "entries": [{"type": "minecraft:item", "name": f"{NS}:amber", "functions": [count(1, 2)]}]},
+            # 12-21 Lonzi: "kopec gunpowderu", 3-14 a structure (one chest a tower)
+            {"rolls": 1, "bonus_rolls": 0.0, "entries": [{"type": "minecraft:item", "name": "minecraft:gunpowder", "functions": [count(3, 14)]}]},
         ],
         "random_sequence": f"{NS}:chests/sculk_tower",
     }

@@ -227,7 +227,7 @@ public class GuideBook {
 				text("**Battle Tower**\nOnly in the Sculk Realm. 6 floors (70 %), 7 (25 %) or 8 (5 %).\n\nSpawners: zombie, skeleton, spider, breeze, then armored: chainmail zombies, iron strays, iron and diamond skeletons, diamond zombies and skeletons."),
 				text("Chests: supplies, gold, emeralds, diamonds, books going up; floor 7 max-level books and enchanted diamond gear, floor 8 Netherite, Warden Heart 20 %.\n\nRoof: 4 vaults + an ominous one, the Sculk Tyrant drops its key."),
 				text("**Sculk Tyrant**\n600 HP. Jump when it slams the ground: in the air you fly a third as far. Its roar stuns everyone within 16 blocks for 1.5 s, nausea 10 s.\n\nDrops the Sculk trim half the time."),
-				text("**Mason expeditions**\nA compass on a lumberjack. It walks off, 2-5 days later bells ring at its chest: things from far biomes.\n\nIt goes again once you empty the chest. Compass again: stays home."),
+				text("**Mason expeditions**\nA compass on a lumberjack. It says goodbye and walks off; 2-5 days later bells ring at its chest: things from far biomes.\n\nIt goes again once you empty the chest. Compass again: stays home."),
 				// 12-21 Lonzi: Amber and the Decrafting Table
 				text("**Amber**\nA resin gem with a mosquito inside. Amber + one of these = 2 of it:\n\nIron, Gold, Copper, Coal, Diamond, Emerald, Lapis, Redstone, Quartz, Amethyst Shard, Netherite Scrap."),
 				text("4 Amber in a cross around a Pearl, Ghast Tear, Prismarine Shard or Crystals = 2. 8 Amber around a Nether Star or Frozen Echo Shard = 2; around a Warden Heart the Heart stays and you get a second one."),

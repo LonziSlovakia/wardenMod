@@ -90,6 +90,7 @@ import sk.kormos.wardenway.item.ModItems;
  * 40 HP, heals slowly. Shift + empty hand picks it up as an item (tier and belt stay, chest and jobs don't).
  */
 public class TuffMason extends PathfinderMob {
+	private static final double CUSHION_SINK = 0.25;
 	public static final int TIER_NONE = 0;
 	public static final int TIER_BREEDER = 1;
 	public static final int TIER_LUMBERJACK = 2;
@@ -325,6 +326,13 @@ public class TuffMason extends PathfinderMob {
 
 	public @Nullable BlockPos getSpot() {
 		return this.spot;
+	}
+
+	// 12-21 Lonzi ("mason levituje nad cushionom"): on a cushion its legs stick straight forward, so it sits a leg lower (4 px)
+	@Override
+	public Vec3 getVehicleAttachmentPoint(final Entity vehicle) {
+		Vec3 point = super.getVehicleAttachmentPoint(vehicle);
+		return vehicle instanceof Cushion ? point.add(0.0, CUSHION_SINK, 0.0) : point;
 	}
 
 	// The cushion it was sent to, if it still exists.
@@ -658,6 +666,16 @@ public class TuffMason extends PathfinderMob {
 	static void tell(final Player player, final Component message) {
 		if (player instanceof ServerPlayer serverPlayer) {
 			serverPlayer.sendOverlayMessage(message);
+		}
+	}
+
+	// A line in the owner's chat as if the Mason said it: "<Tuff Mason> I'm home!" (12-21 Lonzi: expeditions talk in the chat).
+	void sayToOwner(final Component message) {
+		if (this.owner != null && this.level().getServer() != null) {
+			ServerPlayer player = this.level().getServer().getPlayerList().getPlayer(this.owner);
+			if (player != null) {
+				player.sendSystemMessage(Component.translatable("chat.type.text", this.getDisplayName(), message));
+			}
 		}
 	}
 

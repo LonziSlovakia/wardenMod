@@ -30,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * 12-20 Lonzi: the Mason's expeditions - a layer between the Lumberjack (copper axe) and the Farmer (diamond hoe): give it a
  * compass. With a compass in its hand it walks away from you; once nobody has been near it for 1-2 minutes it is gone (hidden at
- * its chest, it ticks there). After 2-5 Minecraft days (sleeping counts) it turns up 20-28 blocks from its chest: bells ring at
+ * its chest, it ticks there). 12-21 Lonzi: it says goodbye in the chat and walks off at once - gone in a puff after ~20 s or
+ * 20 blocks, watched or not; back home it says "I'm home!" in the chat. After 2-5 Minecraft days (sleeping counts) it turns up 20-28 blocks from its chest: bells ring at
  * the chest, it walks home with a swollen pouch, puts things typical of rare biomes into the chest, villagers cheer. It goes again
  * once you have taken most of that out of the chest and it has slept a day at home. A compass on it again = it stays home
  * (you get the compass back), once more = it goes again. Only around its chest (a fighter must be back at work).
@@ -44,10 +45,8 @@ public final class MasonExpedition {
 	private static final long DAY = 24000;
 	private static final int MIN_DAYS = 2;
 	private static final int MAX_DAYS = 5;
-	private static final double UNSEEN_RANGE = 48.0;      // "out of sight": no player this close
-	private static final int VANISH_MIN = 1200;           // 1-2 minutes out of sight, then it is gone
-	private static final int VANISH_RANDOM = 1200;
-	private static final int LEAVE_GIVE_UP = 20 * 60 * 8; // followed for 8 minutes: gone as soon as nobody is within 16
+	private static final int VANISH_TICKS = 400;          // 12-21 Lonzi: it just walks off and is gone after 20 s ...
+	private static final double VANISH_DISTANCE = 20.0;   // ... or 20 blocks from its chest, whoever watches
 	private static final int CHECK_TICKS = 100;
 	private static final int RETURN_MIN = 20;
 	private static final int RETURN_MAX = 28;
@@ -266,9 +265,9 @@ public final class MasonExpedition {
 		this.stateTicks = 0;
 		this.unseen = 0;
 		RandomSource random = this.mason.getRandom();
-		this.vanishAfter = fastForTests ? 40 : VANISH_MIN + random.nextInt(VANISH_RANDOM);
+		this.vanishAfter = fastForTests ? 40 : VANISH_TICKS;
 		this.days = MIN_DAYS + random.nextInt(MAX_DAYS - MIN_DAYS + 1);
-		this.mason.tellOwner(Component.translatable("entity.wardenheart.tuff_mason.expedition_left"));
+		this.mason.sayToOwner(Component.translatable("entity.wardenheart.tuff_mason.expedition_left"));
 	}
 
 	// LEAVING, from the goal: keep walking away from the nearest player (or the chest), gone once out of sight long enough.
@@ -277,8 +276,7 @@ public final class MasonExpedition {
 		if (chest == null) {
 			return;
 		}
-		Player near = level.getNearestPlayer(this.mason, UNSEEN_RANGE);
-		this.unseen = near == null ? this.unseen + 1 : 0;
+		Player near = level.getNearestPlayer(this.mason, 32.0);
 		if (this.mason.getNavigation().isDone() || this.stateTicks % 60 == 0) {
 			Vec3 from = near != null ? near.position() : Vec3.atCenterOf(chest);
 			Vec3 to = LandRandomPos.getPosAway(this.mason, 16, 7, from);
@@ -286,8 +284,10 @@ public final class MasonExpedition {
 				this.mason.getNavigation().moveTo(to.x, to.y, to.z, 0.7);
 			}
 		}
-		boolean followedTooLong = this.stateTicks > LEAVE_GIVE_UP && level.getNearestPlayer(this.mason, 16.0) == null;
-		if ((this.unseen >= this.vanishAfter || followedTooLong) && level.isLoaded(chest)) {
+		boolean far = this.mason.distanceToSqr(Vec3.atCenterOf(chest)) > VANISH_DISTANCE * VANISH_DISTANCE;
+		if ((this.stateTicks >= this.vanishAfter || far) && level.isLoaded(chest)) {
+			level.sendParticles(ParticleTypes.POOF, this.mason.getX(), this.mason.getY() + 0.5, this.mason.getZ(), 12, 0.3, 0.4, 0.3, 0.02);
+			level.playSound(null, this.mason.blockPosition(), SoundEvents.CHICKEN_EGG, SoundSource.NEUTRAL, 0.6F, 0.7F);
 			vanish(level, chest);
 		}
 	}
@@ -337,7 +337,7 @@ public final class MasonExpedition {
 		this.state = RETURNING;
 		this.stateTicks = 0;
 		this.bells = BELLS;
-		this.mason.tellOwner(Component.translatable("entity.wardenheart.tuff_mason.expedition_back"));
+		this.mason.tellOwner(Component.translatable("entity.wardenheart.tuff_mason.expedition_back"));   // action bar, the bells ring
 	}
 
 	// A dry spot on the surface 20-28 blocks from the chest (loaded), or right on the chest.
@@ -391,6 +391,7 @@ public final class MasonExpedition {
 		level.playSound(null, chest, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1.2F, 1.15F);
 		level.playSound(null, chest, SoundEvents.FIREWORK_ROCKET_TWINKLE, SoundSource.NEUTRAL, 1.5F, 1.0F);
 		level.sendParticles(ParticleTypes.HAPPY_VILLAGER, chest.getX() + 0.5, chest.getY() + 1.2, chest.getZ() + 0.5, 20, 0.6, 0.4, 0.6, 0.0);
+		this.mason.sayToOwner(Component.translatable("entity.wardenheart.tuff_mason.expedition_home"));
 		this.backClock = level.getOverworldClockTime();
 		this.backGame = level.getGameTime();
 		backHome();
@@ -486,7 +487,7 @@ public final class MasonExpedition {
 		this.backClock = input.getLongOr("BackClock", Long.MIN_VALUE);
 		this.backGame = input.getLongOr("BackGame", 0L);
 		this.stateTicks = input.getIntOr("TripTicks", 0);
-		this.vanishAfter = input.getIntOr("VanishAfter", VANISH_MIN);
+		this.vanishAfter = input.getIntOr("VanishAfter", VANISH_TICKS);
 		this.stash = input.read("TripStash", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.loot.clear();
 		input.read("TripLoot", ItemStack.CODEC.listOf()).ifPresent(this.loot::addAll);

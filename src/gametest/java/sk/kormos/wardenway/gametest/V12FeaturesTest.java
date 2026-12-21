@@ -707,6 +707,32 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				&& vault[6] > 420 && vault[6] < 580, "Tower vaults in 4000 openings: emerald/crossbow " + vault[0] + ", echo shards " + vault[1]
 				+ ", Warden Bow " + vault[2] + ", Warden Heart " + vault[3] + " (~120), Sniffer Egg " + vault[4] + ", Chiseled Soulshale " + vault[5]
 				+ "; Amber on floor 2: " + vault[6] + " of 2000 (~500)");
+		// 12-21 Lonzi: "kopec gunpowderu" 3-14 - the camp's and igloo's chest and the Sculk Tower's always, the dwelling's 2-7 each
+		int[] powder = world.getServer().computeOnServer(server -> {
+			int[] result = { 99, 0, 0 };
+			List<net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable>> keys = List.of(sk.kormos.wardenway.item.DecraftingLoot.CAMP_CHEST,
+					sk.kormos.wardenway.item.DecraftingLoot.IGLOO_CHEST,
+					net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WardenHeart.id("chests/sculk_tower")));
+			for (var key : keys) {
+				var table = server.reloadableRegistries().getLootTable(key);
+				for (int i = 0; i < 300; i++) {
+					var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+							.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+							.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+					int count = table.getRandomItems(params).stream().filter(stack -> stack.is(Items.GUNPOWDER)).mapToInt(ItemStack::getCount).sum();
+					result[0] = Math.min(result[0], count);
+					result[1] = Math.max(result[1], count);
+				}
+			}
+			var dwelling = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WardenHeart.id("chests/sculk_dwelling")));
+			var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+					.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+					.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+			result[2] = dwelling.getRandomItems(params).stream().filter(stack -> stack.is(Items.GUNPOWDER)).mapToInt(ItemStack::getCount).sum();
+			return result;
+		});
+		check(powder[0] >= 3 && powder[1] >= 12 && powder[2] >= 2, "Gunpowder (ours 3-14, the camp has some of its own too) in camp / igloo / Sculk Tower chests " + powder[0]
+				+ "-" + powder[1] + " (3-14), a dwelling chest " + powder[2] + " (2-7)");
 		check(found[5] > 750 && found[5] < 850 && found[6] == 1, "Abandoned camp chest: exactly one Amber in " + found[5] + " of 1000 (~800), most " + found[6]);
 	}
 

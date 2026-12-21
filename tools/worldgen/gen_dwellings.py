@@ -534,6 +534,8 @@ def loot():
         chance(0.35, item("experience_bottle", 1, 1, 4)),
         chance(0.08, item("water_bucket", 1)),
         chance(0.02, item(f"{NS}:echo_pearl", 1)),
+        # 12-21 Lonzi: "kopec gunpowderu", 3-14 a structure - a dwelling has 1-3 such chests / barrels, so 2-7 each
+        {"rolls": 1, "entries": [item("gunpowder", 1, 2, 7)]},
     ], "random_sequence": f"{NS}:chests/sculk_dwelling"}
 
 

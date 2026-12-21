@@ -15,7 +15,7 @@ import random
 from gen_sculk_realm import NS, WASTES, Double, state, write_json, write_nbt
 from gen_dwellings import template
 
-SPACING = 40   # 12-20 Lonzi: +50 % towers (49 / sqrt 1.5)
+SPACING = 36   # 12-20 Lonzi: +50 % towers (49 / sqrt 1.5 = 40); 12-21: +25 % more (40 / sqrt 1.25 = 35.8)
 AMBER_CHANCE = 0.6           # 12-21 Lonzi: Amber in 60 % of the floor chests
 AMBER_LOW_CHANCE = 0.25      # ... but less on floors 1-3
 HEART_VAULT_CHANCE = 0.03    # 12-21 Lonzi: a Warden Heart in 3 % of the roof vaults

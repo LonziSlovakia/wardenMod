@@ -55,7 +55,7 @@
     pod strechou krakorcový prechod ako na hradnej veži (`corbels`), strecha s cimburím ostáva. Šírka 17 (aréna o 1 blok väčšia na každú stranu).
     Truhlice podľa Lonziho zoznamov (1–2 bordel, 3–4 cennosti, 5–6 diamantové veci a knihy, 7 = god itemy + max knihy, 8 = mega god + bordel),
     3. kolo „aspoň 4-násobne“: 8. poschodie 4–6 mega god, srdce 80 %, totem 40 %, ingot 50 %; 7. 2–4 great god, mega 25 %; 5–6 great god 15/30 %.
-    Max 1 spawn egg na truhlicu. Predposledné poschodie má 14 dier (`BROKEN_FLOOR`). Spacing 40 (+50 % veží, predtým 49).
+    Max 1 spawn egg na truhlicu. Predposledné poschodie má 14 dier (`BROKEN_FLOOR`). Spacing 36 (12-21 +25 %; predtým 40, pôvodne 49).
     Mobi (12-21 silnejší, `ARMOR`/`ENCHANT`/`WEAPONS`): 5 chainmail/železo/zriedka diamant, 6 železo/diamant, 7 diamant/zriedka netherit,
     8 netherit/diamant; enchant 5: 30 % I, 6: 40 % I–II, 7: 55 % II–III, 8: 70 % III–IV; zbrane 5 kameň/železo/diamant meč, 8 netherite
     meč Sharpness IV, luk Power V; brnenie aj zbraň padnú s 6 % (`SLOT_DROP_CHANCE`, predtým 0). Strecha 4 vaulty + 1 ominous, Tyrant dropne Ominous Trial Key.
@@ -96,10 +96,13 @@
     sadne si späť); Plan na Masona = späť k práci pri truhlici. Meč/luk sa dávajú klikom, pri zdvihnutí Masona sa vrátia hráčovi.
     Test sekcia `masonFighter`. 3. kolo: Plan na cushion viaže najbližšieho vlastného Masona hocijakého levelu – bojovník stráži, ostatní
     to berú ako posteľ (`TuffMason.setBed`, `NapGoal`): v noci (`isDarkOutside`) na ňom sedia do rána, iba keď pracujú a sú doma.
+    Na vankúši sedí o 4 px nižšie (`TuffMason.getVehicleAttachmentPoint`, `CUSHION_SINK` – Lonzi: „levituje nad cushionom“).
   - **Mason výpravy** (`MasonExpedition.java`, 3. kolo, vrstva medzi drevorubačom a diamond hoe): kompas naučí (`MASON_EXPLORER`, ostáva
     po zdvihnutí); bez neho diamond hoe odmietne. Ďalší kompas doma = prepínač: ostane doma a kompas vráti / znova chodí (kompas si vezme).
-    Odchádza pešo s kompasom v ruke, zmizne až mimo dohľadu hráča (48 blokov, 1–2 min), skrytý pri truhlici, 2–5 MC dní, vráti sa 20–28
-    blokov od truhlice (3 zvony), vyloží biome loot (15 kitov + lucky 15 %/deň) do truhlice. Znova ide, keď hráč vyberie ≥ 75 % a prešiel deň.
+    Odchádza pešo s kompasom v ruke, v chate „<Tuff Mason> I'm off on an expedition!“ (`sayToOwner`), 12-21 Lonzi: odíde hneď a zmizne
+    v obláčiku po 20 s alebo 20 blokoch od truhlice, aj keď sa hráč pozerá (predtým 48 blokov mimo dohľadu 1–2 min – „príliš špecifické“);
+    skrytý pri truhlici, 2–5 MC dní (`/time add` posúva hodiny – 120000 = presne 5 dní, čas dňa ostane rovnaký), vráti sa 20–28
+    blokov od truhlice (3 zvony), pri truhlici fanfára + chat „I'm home!“, vyloží biome loot (15 kitov + lucky 15 %/deň) do truhlice. Znova ide, keď hráč vyberie ≥ 75 % a prešiel deň.
     Test `expedition` (hráč ide do spectator – tp ďaleko nechal Masonov chunk mimo simulácie).
   - **Sculk trim** (Lonzi vybral z matice: srdce a žilky × žiara zo srdca): šablóna `sculk_armor_trim_smithing_template` (Battle Tower 7–8,
     Tyrant 50 %, kópia = 7 diamantov + sculk), vzor `trim_pattern/sculk.json`. Vždy sculk farby (nie farba materiálu): `SculkTrimMixin` vráti
@@ -111,7 +114,7 @@
     `assets/wardenheart/{items,models/item,textures/item}/proposal/`, test `pearlClamProposals`, náhľad `grafika/block/pearl_clam_navrhy_d_e_f.png`.
     V hre: `/give @s stick[item_model="wardenheart:proposal/pearl_clam_d"]`. Po výbere zmazať všetko okrem vybraného.
   - **Frozen Cache** 3. kolo: 21 % mapa ku štruktúre (12 máp: loď, dediny snowy/plains/taiga, igloo – vlastný tag `on_igloo_maps`,
-    mansion, zriedka monument, pyramída, jungle temple, trial chambers, ancient city, poklad), ľadové jaskyne 3× (0.402).
+    mansion, zriedka monument, pyramída, jungle temple, trial chambers, ancient city, poklad), ľadové jaskyne – pozri Frozen Cache v ľadových jaskyniach.
   - Mason upgrade na stavbára berie Sulfur (v 26.4 je to blok), Potent Sulfur aj pušný prach. Rosite a rosite ore sú v creative.
   - Knihy: BOOK_VERSION 32 (obrázky receptov U+E01B–E021 (+ amber_block): autodecrafter, amber perla/srdce, 3× amber klony – typ `plus_rows`); Warden probook má na konci „All the guides“ (svätyne, šardy, psy, Pearl Chunk + náramok, prútik, Battle Tower,
     Tyrant, Mason bojovník) – Lonzi: „všetky návody nech sú vo warden probook“. Nový návod pridávaj aj tam.
@@ -135,7 +138,8 @@
     (`vault_[ominous_]common/rare/unique` z `gen_battle_tower.py`, číta vanilla jar → spúšťať s `MC_JAR=…/26.4.1/minecraft-common.jar`:
     smaragdy → echo shardy, emerald block → 6–9 shardov, kuša → Warden Bow, + chiseled soulshale 4–8, + sniffer egg; Warden Heart 3 %) + Amber
     50 % 1–2 / ominous 2–4 (iba nové veže), Sculk Tower 20 % 1–2, domčeky 10 % 1–2 (aj trezor), vanilla abandoned camp (bežná truhlica
-    v stane, `DecraftingLoot`) 80 % presne 1. Battle Tower poschodia 1–3 iba 25 % Amberu. Textúra: jantár s komárom. Loot tabuľky 26.4: pool má `"condition": {…}` (nie `conditions`).
+    v stane, `DecraftingLoot`) 80 % presne 1. Pušný prach 12-21 („kopec“, 3–14 na štruktúru): Sculk Tower truhlica 3–14, domček 2–7
+    na truhlicu/sud (1–3 v domčeku), vanilla tábor a igloo 3–14 navyše (`DecraftingLoot`). Battle Tower poschodia 1–3 iba 25 % Amberu. Textúra: jantár s komárom. Loot tabuľky 26.4: pool má `"condition": {…}` (nie `conditions`).
     Test sekcia `decrafting`. Návrhy ďalších klonov čakajú na Lonziho (v `NAPADY.md`).
 - Test Frozen Cache (sekcia `v156`) na 26.4 padá často a zakaždým inde: raz rieka (`bed=0`), raz zakopané cache (`0 of 4 tries`,
   12-15 3× po sebe). Na main prechádza. Generovanie cache sa 12-15 nemenilo (iba textúry) – OTVORENÉ: zistiť, prečo `place feature`
@@ -411,7 +415,9 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - **Verzia vetvy 1.7.0** (26.4). Novinky iba vo vetve (sú iba v 26.4):
   - **Frozen Cache v ľadových jaskyniach** (biome `ice_caves`): druh `ICE_CAVE`, v stene z packed ice s jaskynným vzduchom z jednej strany,
     obalená Deep Ice. Hustota (Lonzi: „ako v ice spikes, o 25 % menej“): ice spikes majú 1/7 + 1/28 = 0,179 pokusu/chunk → tu
-    `random_chance` 0,134, výška od dna+16 po 256, filter biómu (`placed_feature/frozen_cache_ice_cave.json`).
+    12-21 Lonzi „nespawnujú sa tam vôbec“: náhodná výška (−48..256) + filter biómu v tej výške skoro nikdy netrafili jaskyňu → teraz
+    `random_chance` 0,25 na chunk bez výšky a filtra, `iceCave` prejde celý chunk (y od dna po 160) a vyberie stenu z packed ice s 1 vzduchom,
+    bez oblohy, v bióme ice_caves. Test `iceCaveCache` (`IceCaveCacheTest`, normálny svet so seedom): 10 cache v 81 chunkoch.
   - **Frostbite** (nový studený zombík 26.4): 2 % Frozen Echo Shard, iba keď ho zabije hráč (ako vzácna korisť zombíka) –
     `item/FrostbiteLoot` cez Fabric `LootTableEvents.MODIFY` (pridá pool, vanilla korisť ostane). Pro kniha: strana Ice caves / Frostbite (BOOK_VERSION 27).
   - **Shift + ťahanie myšou** (Lonzi, platí aj pre main): Shift + ľavé tlačidlo a prejsť myšou po veciach = každá sa presunie ako pri Shift+kliku
