@@ -186,6 +186,9 @@ public class TuffMason extends PathfinderMob {
 	private int guard = MasonFighter.WORK;   // the fighter's order: MasonFighter.WORK / FOLLOW / SIT / STAY
 	private @Nullable BlockPos spot;         // where it sits or stays
 	private @Nullable UUID cushion;
+	private final MasonExpedition expedition = new MasonExpedition(this); // 12-20: the compass layer (MasonExpedition)
+	private @Nullable UUID bed;              // 12-20: a cushion it sleeps on at night (a Plan on the cushion)
+	private @Nullable BlockPos bedPos;
 
 	public TuffMason(final EntityType<? extends TuffMason> type, final Level level) {
 		super(type, level);
@@ -210,13 +213,15 @@ public class TuffMason extends PathfinderMob {
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(0, new MasonFighter.FightGoal(this));
+		this.goalSelector.addGoal(0, new NapGoal(this));
+		this.goalSelector.addGoal(1, new MasonExpedition.TripGoal(this));
 		this.goalSelector.addGoal(1, new WorkGoal(this));
 		this.goalSelector.addGoal(1, new MasonFighter.FollowOwnerGoal(this));
 		this.goalSelector.addGoal(1, new MasonFighter.GuardSpotGoal(this));
 		this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6) {
 			@Override
 			public boolean canUse() {
-				return TuffMason.this.guard == MasonFighter.WORK && super.canUse(); // a fighter following or guarding doesn't wander off
+				return TuffMason.this.guard == MasonFighter.WORK && TuffMason.this.expedition.isHome() && super.canUse(); // a fighter following or guarding doesn't wander off
 			}
 		});
 		this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
@@ -227,6 +232,72 @@ public class TuffMason extends PathfinderMob {
 			}
 		});
 		this.targetSelector.addGoal(2, new MasonFighter.FoeTargetGoal(this));
+	}
+
+	public void setBed(final Cushion target) {
+		this.bed = target.getUUID();
+		this.bedPos = target.blockPosition();
+	}
+
+	public @Nullable BlockPos getBedPos() {
+		return this.bedPos;
+	}
+
+	private @Nullable Cushion findBed() {
+		return this.bed != null && this.level() instanceof ServerLevel level && level.getEntity(this.bed) instanceof Cushion c && c.isAlive() ? c : null;
+	}
+
+	public MasonExpedition expedition() {
+		return this.expedition;
+	}
+
+	// Away on an expedition: hidden at its chest. The client only sees it invisible.
+	private boolean isAwayOnTrip() {
+		return this.level().isClientSide() ? this.isInvisible() : this.expedition.isAway();
+	}
+
+	@Override
+	public boolean isPickable() {
+		return !isAwayOnTrip() && super.isPickable();
+	}
+
+	@Override
+	public boolean isPushable() {
+		return !isAwayOnTrip() && super.isPushable();
+	}
+
+	@Override
+	public boolean canBeSeenAsEnemy() {
+		return !isAwayOnTrip() && super.canBeSeenAsEnemy();
+	}
+
+	@Override
+	public boolean isAttackable() {
+		return !isAwayOnTrip() && super.isAttackable();
+	}
+
+	@Override
+	public boolean shouldShowName() {
+		return !isAwayOnTrip() && super.shouldShowName();
+	}
+
+	@Override
+	public void tick() {
+		super.tick();
+		if (this.level() instanceof ServerLevel level) {
+			this.expedition.tick(level); // also while away, when it has no AI
+		}
+	}
+
+	boolean carriesNothing() {
+		return this.carried.isEmpty() && this.harvest.isEmpty();
+	}
+
+	// Back on its leash around the chest.
+	void goHome() {
+		if (this.chest != null) {
+			this.setHomeTo(this.chest, IDLE_RADIUS);
+		}
 	}
 
 	public void setOwner(final UUID owner) {
@@ -365,7 +436,7 @@ public class TuffMason extends PathfinderMob {
 			setActivity(ACT_NONE);
 		}
 		if (this.tickCount % LOAD_UPDATE_TICKS == 0) {
-			int items = this.carried.getCount() + this.harvest.stream().mapToInt(ItemStack::getCount).sum();
+			int items = this.carried.getCount() + this.harvest.stream().mapToInt(ItemStack::getCount).sum() + this.expedition.lootCount();
 			this.entityData.set(DATA_LOAD, items == 0 ? 0 : items < BIG_LOAD_ITEMS ? 1 : 2);
 		}
 	}
@@ -465,9 +536,13 @@ public class TuffMason extends PathfinderMob {
 			upgrade(player, held, TIER_BREEDER);
 		} else if (held.is(Items.COPPER_AXE) && getTier() == TIER_BREEDER) {
 			upgrade(player, held, TIER_LUMBERJACK);
+		} else if (held.is(Items.COMPASS) && getTier() >= TIER_LUMBERJACK) {
+			this.expedition.useCompass(player, held);
+		} else if (held.is(Items.DIAMOND_HOE) && getTier() == TIER_LUMBERJACK && !this.expedition.isExplorer()) {
+			tell(player, Component.translatable("entity.wardenheart.tuff_mason.needs_compass"));
 		} else if (held.is(Items.DIAMOND_HOE) && getTier() == TIER_LUMBERJACK) {
 			upgrade(player, held, TIER_FARMER);
-		} else if (held.is(Items.SULFUR) && getTier() == TIER_FARMER) {
+		} else if ((held.is(Items.SULFUR) || held.is(Items.POTENT_SULFUR) || held.is(Items.GUNPOWDER)) && getTier() == TIER_FARMER) { // the Sulfur block; gunpowder too
 			upgrade(player, held, TIER_BUILDER);
 		} else if (held.is(Items.NETHERITE_PICKAXE) && getTier() == TIER_BUILDER) {
 			upgrade(player, held, TIER_MINER);
@@ -565,7 +640,9 @@ public class TuffMason extends PathfinderMob {
 		ItemStack item = new ItemStack(ModItems.TUFF_MASON);
 		item.set(ModDataComponents.MASON_TIER, getTier());
 		item.set(ModDataComponents.MASON_BELT, getBelt());
+		item.set(ModDataComponents.MASON_EXPLORER, this.expedition.isExplorer());
 		if (this.level() instanceof ServerLevel level) {
+			this.expedition.cancel(level);
 			unmarkChest(level);
 		}
 		player.setItemInHand(hand, item);
@@ -578,13 +655,13 @@ public class TuffMason extends PathfinderMob {
 		this.discard();
 	}
 
-	private static void tell(final Player player, final Component message) {
+	static void tell(final Player player, final Component message) {
 		if (player instanceof ServerPlayer serverPlayer) {
 			serverPlayer.sendOverlayMessage(message);
 		}
 	}
 
-	private void tellOwner(final Component message) {
+	void tellOwner(final Component message) {
 		// "no_blocks", "no_saplings", "no_pickaxe", "pickaxe_broke"...: something is missing -> a barrier above its head.
 		if (message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents key
 				&& (key.getKey().contains(".no_") || key.getKey().endsWith("_broke"))) {
@@ -693,7 +770,7 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	// Walks toward pos, true once within reach. A long time without arriving = hop right next to it.
-	private boolean walkTo(final BlockPos pos, final double reach) {
+	boolean walkTo(final BlockPos pos, final double reach) {
 		Vec3 center = Vec3.atCenterOf(pos);
 		if (this.distanceToSqr(center) <= reach * reach) {
 			this.getNavigation().stop();
@@ -711,7 +788,7 @@ public class TuffMason extends PathfinderMob {
 		return false;
 	}
 
-	private @Nullable Container chestContainer(final ServerLevel level) {
+	@Nullable Container chestContainer(final ServerLevel level) {
 		return this.chest == null ? null : HopperBlockEntity.getContainerAt(level, this.chest);
 	}
 
@@ -1217,6 +1294,7 @@ public class TuffMason extends PathfinderMob {
 
 	@Override
 	protected void dropCustomDeathLoot(final ServerLevel level, final net.minecraft.world.damagesource.DamageSource source, final boolean killedByPlayer) {
+		this.expedition.cancel(level); // first: the sword it stashed for the compass goes back into its hand and drops with it
 		super.dropCustomDeathLoot(level, source, killedByPlayer);
 		dropCarried();
 		unmarkChest(level);
@@ -1249,6 +1327,9 @@ public class TuffMason extends PathfinderMob {
 		output.putInt("Guard", this.guard);
 		output.storeNullable("Spot", BlockPos.CODEC, this.spot);
 		output.storeNullable("Cushion", UUIDUtil.CODEC, this.cushion);
+		this.expedition.save(output);
+		output.storeNullable("Bed", UUIDUtil.CODEC, this.bed);
+		output.storeNullable("BedPos", BlockPos.CODEC, this.bedPos);
 	}
 
 	@Override
@@ -1276,10 +1357,78 @@ public class TuffMason extends PathfinderMob {
 		this.guard = input.getIntOr("Guard", MasonFighter.WORK);
 		this.spot = input.read("Spot", BlockPos.CODEC).orElse(null);
 		this.cushion = input.read("Cushion", UUIDUtil.CODEC).orElse(null);
+		this.expedition.load(input);
+		this.bed = input.read("Bed", UUIDUtil.CODEC).orElse(null);
+		this.bedPos = input.read("BedPos", BlockPos.CODEC).orElse(null);
 		if (this.spot != null) {
 			this.setHomeTo(this.spot, 2);
 		} else if (this.guard == MasonFighter.FOLLOW) {
 			this.clearHome();
+		}
+	}
+
+	// 12-20 Lonzi (3rd round): at night a Mason with a bed (a cushion) walks to it and sleeps on it until morning.
+	private static final class NapGoal extends Goal {
+		private final TuffMason mason;
+		private int repath;
+
+		private NapGoal(final TuffMason mason) {
+			this.mason = mason;
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
+		}
+
+		private boolean sleepy() {
+			return this.mason.bedPos != null && this.mason.guard == MasonFighter.WORK && this.mason.expedition.isHome()
+					&& this.mason.level().isDarkOutside() && this.mason.getTarget() == null
+					&& this.mason.distanceToSqr(Vec3.atBottomCenterOf(this.mason.bedPos)) < 48 * 48;
+		}
+
+		@Override
+		public boolean canUse() {
+			if (!sleepy()) {
+				return false;
+			}
+			if (this.mason.findBed() == null) {
+				this.mason.bed = null;   // the cushion is gone
+				this.mason.bedPos = null;
+				return false;
+			}
+			return true;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return sleepy() && this.mason.findBed() != null;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			Cushion cushion = this.mason.findBed();
+			if (cushion == null || this.mason.getVehicle() == cushion) {
+				return;
+			}
+			if (this.mason.distanceToSqr(cushion) > 1.6 * 1.6) {
+				if (--this.repath <= 0) {
+					this.mason.getNavigation().moveTo(cushion.getX(), cushion.getY(), cushion.getZ(), 0.8);
+					this.repath = 20;
+				}
+			} else if (!cushion.isVehicle()) {
+				this.mason.getNavigation().stop();
+				this.mason.startRiding(cushion);
+				this.mason.playSound(SoundEvents.CUSHION_SIT, 0.8F, 1.3F);
+			}
+		}
+
+		@Override
+		public void stop() {
+			if (this.mason.getVehicle() instanceof Cushion) {
+				this.mason.stopRiding(); // morning
+			}
 		}
 	}
 
@@ -1293,8 +1442,8 @@ public class TuffMason extends PathfinderMob {
 
 		@Override
 		public boolean canUse() {
-			if (this.mason.guard != MasonFighter.WORK) {
-				return false; // a fighter following or guarding doesn't work
+			if (this.mason.guard != MasonFighter.WORK || !this.mason.expedition.isHome()) {
+				return false; // a fighter following or guarding doesn't work, nor one on an expedition
 			}
 			if (this.mason.level() instanceof ServerLevel level && !this.mason.hasWork()) {
 				this.mason.findChores(level);
@@ -1304,7 +1453,7 @@ public class TuffMason extends PathfinderMob {
 
 		@Override
 		public boolean canContinueToUse() {
-			return this.mason.guard == MasonFighter.WORK && this.mason.hasWork();
+			return this.mason.guard == MasonFighter.WORK && this.mason.expedition.isHome() && this.mason.hasWork();
 		}
 
 		@Override

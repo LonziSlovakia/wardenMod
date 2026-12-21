@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AXA",
+    "AAA"
+  ],
+  "key": {
+    "A": "wardenheart:amber",
+    "X": "wardenheart:frozen_echo_shard"
+  },
+  "result": {
+    "id": "wardenheart:frozen_echo_shard",
+    "count": 2
+  }
+}

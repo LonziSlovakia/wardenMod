@@ -3,7 +3,7 @@
     "type": "minecraft:random_spread",
     "salt": 734119052,
     "separation": 16,
-    "spacing": 49,
+    "spacing": 40,
     "exclusion_zone": {
       "other_set": "wardenheart:sculk_tower",
       "chunk_count": 4

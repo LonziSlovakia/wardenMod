@@ -25,6 +25,11 @@ public class ModDataComponents {
 			WardenHeart.id("mason_tier"),
 			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+	public static final DataComponentType<Boolean> MASON_EXPLORER = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			WardenHeart.id("mason_explorer"),
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+
 	public static final DataComponentType<Integer> MASON_BELT = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			WardenHeart.id("mason_belt"),

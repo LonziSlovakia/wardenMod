@@ -172,7 +172,7 @@ def write_json(path, data):
 # face's eye row; frames stacked top to bottom, eye colour per frame from the Warden armor's speck levels.
 EYES = [(2, 4), (5, 4)]
 EYE_PULSE = [(23, 85, 83), (44, 169, 150), (37, 219, 191), (100, 238, 218), (100, 238, 218), (37, 219, 191), (44, 169, 150), (23, 85, 83)]
-EYE_MCMETA = '{\n  "animation": {\n    "frametime": 2,\n    "interpolate": true\n  }\n}\n'
+EYE_MCMETA = '{\n  "animation": {\n    "frametime": 3,\n    "interpolate": true\n  }\n}\n'
 
 
 def pulsing(still):

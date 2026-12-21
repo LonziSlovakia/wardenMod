@@ -761,24 +761,36 @@ def item(name, weight, lo, hi):
     return {"type": "minecraft:item", "name": "minecraft:" + name, "weight": weight, "functions": [count(lo, hi)]}
 
 
-# Chest loot of the plain Sculk Towers. 12-20 Lonzi: their old loot (guaranteed echo shards, diamonds, max-level books, 10 %
-# netherite, 5 % enchanted golden apple, 3 % Warden Heart) belongs to the Battle Tower you have to fight up - it moved to its
-# floors 6-8 (gen_battle_tower.floor_loot). Here only a modest find: a few echo shards, some iron/gold/emeralds, sometimes a
-# normal enchanted book, sculk and cobwebs. (max_levels / caps are no longer used here - kept so main() stays the same.)
+# Chest loot of the plain Sculk Towers. 12-20 Lonzi (3rd round, his list; counts and chances mine): a ruin's chest - always a few
+# echo shards and max-level books (our raised caps weigh double), then junk: rotten flesh, bones, seeds, diorite, andesite and
+# bottles o' enchanting; sculk, cobwebs, a Warden Heart, a netherite ingot. Later the same day: chances and amounts 2x.
 def tower_loot(max_levels, caps):
+    books = [{"type": "minecraft:item", "name": "minecraft:book", "weight": 2 if ench in caps else 1,
+              "functions": [{"function": "minecraft:set_enchantments", "enchantments": {ench: caps.get(ench, top)}}]}
+             for ench, top in sorted(max_levels.items()) if ench not in ENCHANT_SKIP]
+
+    def rare(name, chance):
+        return {"rolls": 1, "bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:random_chance", "chance": chance}],
+                "entries": [{"type": "minecraft:item", "name": name}]}
+    # 12-20 Lonzi (3rd round, later): chances and amounts 2x
     return {
         "type": "minecraft:chest",
         "pools": [
-            {"rolls": 1, "bonus_rolls": 0.0, "entries": [item("echo_shard", 1, 1, 4)]},
-            {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 3}, "bonus_rolls": 0.0, "entries": [
-                item("iron_ingot", 30, 2, 5), item("gold_ingot", 20, 1, 4), item("emerald", 20, 1, 4), item("bone", 15, 2, 6),
-                item("candle", 10, 1, 3), item("diamond", 3, 1, 1)]},
-            {"rolls": 1, "bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.25}],
-             "entries": [{"type": "minecraft:item", "name": "minecraft:book", "functions": [{"function": "minecraft:enchant_randomly"}]}]},
-            {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 3}, "bonus_rolls": 0.0,
-             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.3}], "entries": [item("sculk", 1, 1, 6)]},
+            {"rolls": 1, "bonus_rolls": 0.0, "entries": [item("echo_shard", 1, 2, 8)]},
+            {"rolls": {"type": "minecraft:uniform", "min": 2, "max": 4}, "bonus_rolls": 0.0, "entries": books},
+            {"rolls": {"type": "minecraft:uniform", "min": 4, "max": 8}, "bonus_rolls": 0.0, "entries": [
+                item("rotten_flesh", 25, 4, 12), item("bone", 25, 4, 12), item("diorite", 15, 4, 16), item("andesite", 15, 4, 16),
+                item("experience_bottle", 12, 2, 8), item("wheat_seeds", 8, 4, 10), item("beetroot_seeds", 4, 2, 8),
+                item("pumpkin_seeds", 4, 2, 6), item("melon_seeds", 4, 2, 6)]},
+            {"rolls": {"type": "minecraft:uniform", "min": 2, "max": 6}, "bonus_rolls": 0.0,
+             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.6}], "entries": [item("sculk", 1, 2, 12)]},
             {"rolls": 1, "bonus_rolls": 0.0,
-             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.3}], "entries": [item("cobweb", 1, 1, 2)]},
+             "conditions": [{"condition": "minecraft:random_chance", "chance": 0.6}], "entries": [item("cobweb", 1, 2, 4)]},
+            rare(f"{NS}:warden_heart", 0.06),
+            rare("minecraft:netherite_ingot", 0.04),
+            # 12-21 Lonzi: Amber in 20 % of the Sculk Towers' chests
+            {"rolls": 1, "bonus_rolls": 0.0, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.2}],
+             "entries": [{"type": "minecraft:item", "name": f"{NS}:amber", "functions": [count(1, 2)]}]},
         ],
         "random_sequence": f"{NS}:chests/sculk_tower",
     }

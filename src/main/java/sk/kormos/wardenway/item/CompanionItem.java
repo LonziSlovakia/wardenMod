@@ -46,6 +46,7 @@ public class CompanionItem extends Item {
 			mason.setOwner(player.getUUID());
 			mason.setTier(stack.getOrDefault(ModDataComponents.MASON_TIER, TuffMason.TIER_NONE));
 			mason.setBelt(stack.getOrDefault(ModDataComponents.MASON_BELT, MasonChestLabel.NO_BELT));
+			mason.expedition().setExplorer(stack.getOrDefault(ModDataComponents.MASON_EXPLORER, false));
 		} else if (mob instanceof SculkWisp wisp) {
 			wisp.setOwner(player.getUUID());
 			wisp.setPingsOff(stack.getOrDefault(ModDataComponents.WISP_PINGS_OFF, false));

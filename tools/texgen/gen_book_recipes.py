@@ -51,6 +51,15 @@ RECIPES = [
                                            for gem, charm in (("diamond", "diamond"), ("netherite_scrap", "netherite"), ("emerald", "emerald"))]}),
     ("lantern_charm", "tide_ring_charm_lantern"),  # v1.6.1: the ingredients are listed in grid order, so the 3x3 shows Lonzi's layout
     ("pearl_chunk", "pearl_chunk"),  # 12-20: 9 Pearls, the bracelet needs the chunk
+    # 12-21 Lonzi: the Autodecrafter and the Amber clones (a + Amber = 2 a; the Heart keeps the original, drawn as 2)
+    ("autodecrafter", "autodecrafter"),
+    ("amber_pearl", "amber_pearl"),
+    ("amber_heart", {"type": "minecraft:crafting_shaped", "pattern": ["AAA", "AHA", "AAA"],
+                     "key": {"A": "wardenheart:amber", "H": "wardenheart:warden_heart"}, "result": {"id": "wardenheart:warden_heart", "count": 2}}),
+    ("amber_1", {"type": "plus_rows", "rows": [f"minecraft:{m}" for m in ("iron_ingot", "gold_ingot", "copper_ingot", "coal")]}),
+    ("amber_2", {"type": "plus_rows", "rows": [f"minecraft:{m}" for m in ("diamond", "emerald", "lapis_lazuli", "redstone")]}),
+    ("amber_3", {"type": "plus_rows", "rows": [f"minecraft:{m}" for m in ("quartz", "amethyst_shard", "netherite_scrap")]}),
+    ("amber_block", "amber_block"),
 ]
 
 SLOT = 18
@@ -294,6 +303,16 @@ def rows_picture(recipe):
     return img
 
 
+# Amber clones: one row each - the material + Amber -> 2 of the material.
+def plus_rows_picture(recipe):
+    rows = recipe["rows"]
+    img = new_image(plus_row_width(), len(rows) * SLOT)
+    for r, item in enumerate(rows):
+        plus_row(img, r * SLOT, item, "wardenheart:amber", item)
+        draw_count(img, plus_row_width() - SLOT, r * SLOT, 2)
+    return img
+
+
 # Furnace: the item, the furnace's flame under it, arrow, result.
 def smelting_picture(recipe):
     flame = load_texture("minecraft:gui/sprites/container/furnace/lit_progress")
@@ -323,6 +342,8 @@ def recipe_picture(recipe):
         return brewing_picture(recipe)
     if kind == "rows":
         return rows_picture(recipe)
+    if kind == "plus_rows":
+        return plus_rows_picture(recipe)
     if kind == "minecraft:smelting":
         return smelting_picture(recipe)
     result = recipe["result"]["id"]

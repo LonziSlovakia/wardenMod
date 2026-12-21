@@ -66,6 +66,9 @@ public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderSta
 
 	@Override
 	public void submit(final TuffMasonRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
+		if (state.isInvisible) {
+			return; // away on an expedition (MasonExpedition): not even the compass in its hand
+		}
 		super.submit(state, poseStack, collector, camera);
 		if (state.activityIcon.isEmpty() || state.distanceToCameraSq > ICON_DISTANCE_SQ || state.isInvisible) {
 			return;

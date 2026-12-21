@@ -51,6 +51,7 @@ public class WardenHeartClient implements ClientModInitializer {
 		});
 
 		MenuScreens.register((net.minecraft.core.WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN, ModMenuTypes.SIPHONING_TABLE, SiphoningTableScreen::new);
+		MenuScreens.register((net.minecraft.core.WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN, ModMenuTypes.DECRAFTING_TABLE, sk.kormos.wardenway.client.screen.DecraftingTableScreen::new);
 		MenuScreens.register((net.minecraft.core.WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN, ModMenuTypes.WISH, WishScreen::new);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.WISH_WITCH, WishWitchRenderer::new);
 

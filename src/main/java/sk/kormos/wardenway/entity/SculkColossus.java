@@ -141,7 +141,7 @@ public class SculkColossus extends PathfinderMob implements Enemy {
 	private static final int WANDER_PAUSE_MIN = 120;
 	private static final int WANDER_GIVE_UP = 200;
 	private static final int WANDER_LOOK_FIRST = 25;
-	private static final float MAX_HEAD_TURN = 75.0F; // 12-20 Lonzi: the head turns up to 75 degrees before the body follows
+	private static final float MAX_HEAD_TURN = 60.0F; // 12-20 Lonzi: the head turns up to 60 degrees before the body follows (75 was too much)
 	private static final float LOOK_AROUND_SPEED = 4.0F; // slow, calm head turns when nobody is around
 	private net.minecraft.core.@Nullable BlockPos home;
 	private @Nullable Vec3 wanderTarget;

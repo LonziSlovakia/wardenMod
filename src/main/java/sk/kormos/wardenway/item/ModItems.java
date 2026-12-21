@@ -411,6 +411,16 @@ public class ModItems {
 	public static final Item PEARL_CLAM =
 			register(ModItemIds.PEARL_CLAM, properties -> new BlockItem(ModBlocks.PEARL_CLAM, properties), new Item.Properties());
 
+	// 12-21 Lonzi: Amber (the Cloning Gem) - Amber + a material = 2 of it (recipes), from Battle Tower, dwelling and Sculk Tower chests
+	// and the Battle Tower's vaults. The Decrafting Table from trail ruins (DecraftingLoot), the Autodecrafter = Crafter's recipe with it.
+	public static final Item AMBER = register(ModItemIds.AMBER, Item::new, new Item.Properties().rarity(Rarity.RARE));
+	public static final Item DECRAFTING_TABLE =
+			register(ModItemIds.DECRAFTING_TABLE, properties -> new BlockItem(ModBlocks.DECRAFTING_TABLE, properties), new Item.Properties().rarity(Rarity.RARE));
+	public static final Item AUTODECRAFTER =
+			register(ModItemIds.AUTODECRAFTER, properties -> new BlockItem(ModBlocks.AUTODECRAFTER, properties), new Item.Properties());
+	public static final Item AMBER_BLOCK =
+			register(ModItemIds.AMBER_BLOCK, properties -> new BlockItem(ModBlocks.AMBER_BLOCK, properties), new Item.Properties().rarity(Rarity.RARE));
+
 	public static final Item FROZEN_CACHE = register(ModItemIds.FROZEN_CACHE, properties -> new BlockItem(ModBlocks.FROZEN_CACHE, properties), new Item.Properties());
 
 	public static final Item CLOUD_BOOTS =
@@ -440,20 +450,25 @@ public class ModItems {
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
 			output.insertAfter(Items.GRINDSTONE, SIPHONING_TABLE);
+			output.insertAfter(Items.CRAFTING_TABLE, DECRAFTING_TABLE);
 			output.insertAfter(Items.COMPOSTER, SCULK_DIGESTER);
 			output.insertAfter(Items.PIGLIN_HEAD, WARDEN_SKULL);
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(output -> {
 			output.insertAfter(Items.BLUE_ICE, FROZEN_CACHE);
 			output.insertAfter(Items.SEA_PICKLE, PEARL_CLAM);
+			output.insertAfter(Items.ANCIENT_DEBRIS, ROSITE_ORE); // 12-20 Lonzi: Rosite in creative too
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(output -> output.insertAfter(Items.HONEY_BOTTLE, SPORE_HONEY));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.INGREDIENTS).register(output -> {
-			output.insertAfter(Items.ECHO_SHARD, FROZEN_ECHO_SHARD, WARDEN_HEART, VOID_SHARD, ANCIENT_FLINT);
+			output.insertAfter(Items.ECHO_SHARD, FROZEN_ECHO_SHARD, WARDEN_HEART, VOID_SHARD, ANCIENT_FLINT, ROSITE);
 			output.insertAfter(Items.NAUTILUS_SHELL, PEARL, PEARL_CHUNK);
+			output.insertAfter(Items.AMETHYST_SHARD, AMBER);
 			output.insertAfter(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, WARDEN_UPGRADE_SMITHING_TEMPLATE);
 			output.insertAfter(Items.WARD_ARMOR_TRIM_SMITHING_TEMPLATE, SCULK_ARMOR_TRIM_SMITHING_TEMPLATE);
 		});
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(output -> output.insertAfter(Items.GOLD_BLOCK, AMBER_BLOCK));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> output.insertAfter(Items.CRAFTER, AUTODECRAFTER));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.insertAfter(Items.SALMON_SPAWN_EGG, SCULK_COLOSSUS_SPAWN_EGG, SCULK_TYRANT_SPAWN_EGG));
 	}
 

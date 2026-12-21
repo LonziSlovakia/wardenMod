@@ -61,7 +61,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 29;   // 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
+	private static final int BOOK_VERSION = 32;   // 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -95,6 +95,13 @@ public class GuideBook {
 	private static final String CHARMS_2 = "\uE018";
 	private static final String LANTERN_CHARM = "\uE019";
 	private static final String PEARL_CHUNK = "\uE01A";
+	private static final String AUTODECRAFTER = "\uE01B";
+	private static final String AMBER_PEARL = "\uE01C";
+	private static final String AMBER_HEART = "\uE01D";
+	private static final String AMBER_1 = "\uE01E";
+	private static final String AMBER_2 = "\uE01F";
+	private static final String AMBER_3 = "\uE020";
+	private static final String AMBER_BLOCK = "\uE021";
 	private static final String PLATE_COVER = "\uE040";
 	private static final String PLATE_CHAPTER_1 = "\uE041";
 	private static final String PLATE_CHAPTER_2 = "\uE042";
@@ -109,6 +116,7 @@ public class GuideBook {
 	private static final int SMITHING_LINES = 3; // one row of slots = 18 px = 2 lines, +1 gap
 	private static final int BREWING_LINES = 5;  // two rows = 38 px
 	private static final int FURNACE_LINES = 5;  // slot + flame = 34 px
+	private static final int AMBER_LINES = 9;    // 4 rows of slots = 72 px = 8 lines, +1 gap
 
 	private GuideBook() {
 	}
@@ -197,15 +205,15 @@ public class GuideBook {
 				text("/summon wardenheart:ice_wisp\n\n/give wardenheart:double_claw, rosite, rosite_ore - none are in a creative tab."),
 				text("**Wishing Witch**\n/summon wardenheart:wish_witch\n\nIn half of all swamp huts. She asks for one random item; each player gets one wish ever, and each witch grants only one - then the stone on her hat goes out."),
 				text("**Ice Wisp**\nIn 1 of 5 igloos (40 % of igloo basements), frozen in a block of ice in the basement. Light 3 campfires within 4 blocks: it melts in 3 phases of 50 s, flies to you, laughs and leaves a Frozen Echo Shard (smelt = Echo Shard)."),
-				text("**Frozen Cache**\nIn creative, right-click one with any item: that item is frozen inside instead of the loot.\n\nLoot: 21 % map, 22 % gear, 12 % emeralds, 13 % gold, iron or coal, 11 % ice, 6 % lapis, 5 % diamonds, 5 % horn, 3 % Frozen Echo Shard, 2 % Heart."),
+				text("**Frozen Cache**\nIn creative, right-click one with any item: that item is frozen inside instead of the loot.\n\nLoot: 21 % map to a structure, 22 % gear, 12 % emeralds, 13 % gold, iron or coal, 11 % ice, 6 % lapis, 5 % diamonds, 5 % horn, 3 % Frozen Echo Shard, 2 % Heart."),
 				text("**Rosite bracelet**\nThe bracelet + String + Rosite: +10 damage, but only with a bare fist.\n\n**Frozen Caches**\nIcebergs and icy peaks, under the ice of frozen rivers, buried in cold ground or in cave walls."),
-				text("**Ice caves**\nFrozen Caches hide in their packed ice walls too - a quarter fewer than in ice spikes.\n\n**Frostbite**\nKilled by a player, 2 % of them drop a Frozen Echo Shard."),
+				text("**Ice caves**\nFrozen Caches hide in their packed ice walls too - in many of them.\n\n**Frostbite**\nKilled by a player, 2 % of them drop a Frozen Echo Shard."),
 				text("**Sentinels**\nn of them within 25 blocks: each strikes n^0.25 times less often and weaker, a crowd hits like the square root of n.\n\n**Colossus' charge**\nLeaves a furrow - only sculk and sculk veins, never the portal or the challenges."),
 				text("Cloud Boots: ground jump 0.7 (3 blocks), second jump 1.2 (8 blocks), never any fall damage.\n\n**Colossus**\nRarely it charges: mouth open, straight at where you stood. Afterwards it is dazed for a second."),
 				text("Never Nether Star, Warden Skull or Warden Heart.\n\n**Villagers**\nCartographer (novice): Mason's Plan. Expert cleric: 15 % Netherite Scrap. Master mason: 5 % Tuff Mason. Master leatherworker: 50 % Sponge."),
 
 				// --- 12-20 Lonzi: "všetky návody nech sú vo warden probook" - every how-to in one place, as lists ---
-				text("**All the guides**\nThe rest of this book: every how-to in one place.\n\nShrines\nSherds and effects\nHounds\nPearl Chunk and bracelet\nBuilder's Wand\nBattle Tower"),
+				text("**All the guides**\nThe rest of this book: every how-to in one place.\n\nShrines\nSherds and effects\nHounds\nPearl Chunk and bracelet\nBuilder's Wand\nBattle Tower\nAmber, decrafting"),
 				text("**Shrines**\nA Decorated Pot with the same sherd on all 4 sides. The block under it:\n\nNothing: I, 12 blocks\nIron, Coal, Copper: I, 24\nGold: II, 12\nDiamond, Emerald: II, 24\nNetherite: full, 24"),
 				text("Full = III, IV for Absorption and Health Boost, V for Hero of the Village. One-level effects reach 24 from Iron up.\n\nEffect: 20 minutes, renewed every 4 s in range."),
 				text("Take the block from under the pot and everyone's effect from it drops to the new power at once - keeping its time. A Gold block put there for a moment gives nothing extra."),
@@ -218,7 +226,17 @@ public class GuideBook {
 				text("**Builder's Wand**\nG switches modes:\n\nSingle (first): one off-hand block, refilled from inventory or bundles\nFill: one layer, up to 5x5\nSwap: into the off-hand block\nRotate: turns a block"),
 				text("**Battle Tower**\nOnly in the Sculk Realm. 6 floors (70 %), 7 (25 %) or 8 (5 %).\n\nSpawners: zombie, skeleton, spider, breeze, then armored: chainmail zombies, iron strays, iron and diamond skeletons, diamond zombies and skeletons."),
 				text("Chests: supplies, gold, emeralds, diamonds, books going up; floor 7 max-level books and enchanted diamond gear, floor 8 Netherite, Warden Heart 20 %.\n\nRoof: 4 vaults + an ominous one, the Sculk Tyrant drops its key."),
-				text("**Sculk Tyrant**\n600 HP. Jump when it slams the ground: in the air you fly a third as far. Its roar stuns everyone within 16 blocks for 1 s, nausea 10 s.\n\nDrops the Sculk trim half the time."),
+				text("**Sculk Tyrant**\n600 HP. Jump when it slams the ground: in the air you fly a third as far. Its roar stuns everyone within 16 blocks for 1.5 s, nausea 10 s.\n\nDrops the Sculk trim half the time."),
+				text("**Mason expeditions**\nA compass on a lumberjack. It walks off, 2-5 days later bells ring at its chest: things from far biomes.\n\nIt goes again once you empty the chest. Compass again: stays home."),
+				// 12-21 Lonzi: Amber and the Decrafting Table
+				text("**Amber**\nA resin gem with a mosquito inside. Amber + one of these = 2 of it:\n\nIron, Gold, Copper, Coal, Diamond, Emerald, Lapis, Redstone, Quartz, Amethyst Shard, Netherite Scrap."),
+				text("4 Amber in a cross around a Pearl, Ghast Tear, Prismarine Shard or Crystals = 2. 8 Amber around a Nether Star or Frozen Echo Shard = 2; around a Warden Heart the Heart stays and you get a second one."),
+				text("2 Amber + an Ender Pearl, Blaze Rod or Breeze Rod = 2 of it.\n\n9 Amber = a glowing Block of Amber."),
+				text("**Where to find Amber**\nAbandoned camps: the tent chest almost always has one.\n\nBattle Tower chests (60 %) and vaults, Sculk Tower chests (20 %), dwellings (10 %)."),
+				text("**Decrafting Table**\nBuried in trail ruins: brush their rare suspicious gravel.\n\nAn item in: the grid shows what it is made of. Take anything and it is decrafted. Shift-click repeats."),
+				text("Damaged gear gives back as much as its durability: boots at 50 % = 2 of 4 ingots. Enchantments are lost.\n\nIt takes the recipe's whole count: 4 stairs = 6 planks."),
+				text("It undoes smithing too. Netherite gear: the Diamond piece, the Ingot and the template. Warden gear: the Netherite piece, the Warden Heart and the template.\n\nThe piece keeps its enchantments; worn below half, only the piece comes back."),
+				text("**Autodecrafter**\nThe Crafter's recipe with the Decrafting Table in the middle. Slot 1: what to decraft, the other 8: what comes out.\n\nHoppers fill it from the top or sides and empty it from below. Redstone stops it."),
 				text("**Mason fighter**\nRosite on a miner. It follows you and fights: sword + 10, a fist 11. A bow in its other hand for flyers.\n\nEmpty hand: follow / stay. A Plan on a cushion: it sits there and guards. A Plan on it: back to work."));
 	}
 
@@ -309,7 +327,7 @@ public class GuideBook {
 			text("Just the ingredients - not amounts, not recipes. Keep an eye out for these while you explore and you'll be ready when the time comes.\n\nBone\nResin Clump\nEcho Shard\nNether Star"),
 			text("Reinforced Deepslate\nHeavy Core\nPhantom Membrane\nPrismarine Shard\nPrismarine Crystals\nPrismarine (the block)\nBreeze Rod\nIron Ingot"),
 			text("Bookshelf\nSponge\nNetherite tools & armor, plus a plain Bow\n\nAnd a few things you make along the way become ingredients themselves - Warden Heart, Void Shard, Ancient Flint, and the Template."),
-			text("Goat Horn\nTuff\nCopper Block\nCreaking Heart\nPaper\nGolden Carrot\nCopper Axe\nDiamond Hoe\nSulfur\nNetherite Pickaxe"),
+			text("Goat Horn\nTuff\nCopper Block\nCreaking Heart\nPaper\nGolden Carrot\nCopper Axe\nCompass\nDiamond Hoe\nSulfur\nNetherite Pickaxe"),
 			text("Diamonds, an Emerald\nTorchflower & its Seeds\nPitcher Plant\nRabbit's Foot\nSculk\nCopper Nugget\nSculk Catalyst\nSculk Sensor"),
 			text("Ender Pearl\nHoney Bottle\nSpore Blossom\nThick Potion\nRedstone\nGold Ingot\nFeather\nLeather Boots\nCampfires\nDried Kelp Block\nString, Nuggets\nLanterns, Charcoal"),
 
@@ -357,6 +375,13 @@ public class GuideBook {
 			recipe("Lantern charm", LANTERN_CHARM, GRID_LINES, "The bracelet, 4 String, a Lantern, Copper Lantern, Soul Lantern and Charcoal. Any order."),
 			recipe("Potion of Satiation", SATIATION, BREWING_LINES, "Brewing Stand: Thick Potion + Spore Honey = 4 minutes. Add Redstone = 20 minutes."),
 			recipe("Echo Shard", ECHO_SHARD_SMELTING, FURNACE_LINES, "Furnace: a Frozen Echo Shard melts into a plain Echo Shard."),
+			recipe("Amber copies", AMBER_1, AMBER_LINES, "Any order on the grid."),
+			recipe("Amber copies", AMBER_2, AMBER_LINES, "Any order on the grid."),
+			recipe("Amber copies", AMBER_3, GRID_LINES, "Not Netherite Ingots - only the Scrap."),
+			recipe("Pearl copy", AMBER_PEARL, GRID_LINES, "The same cross: Ghast Tear, Prismarine Shard, Prismarine Crystals"),
+			recipe("Warden Heart copy", AMBER_HEART, GRID_LINES, "The Heart stays in the grid. The same ring: Nether Star, Frozen Echo Shard"),
+			recipe("Block of Amber", AMBER_BLOCK, GRID_LINES, "Glows. Back into 9 Amber on its own"),
+			recipe("Autodecrafter", AUTODECRAFTER, GRID_LINES, "Iron, Decrafting Table, Redstone, Dropper - the Crafter's recipe"),
 
 			// --- Chapter 5: everything, fully spoiled ---
 			plate(PLATE_CHAPTER_5),
@@ -387,10 +412,10 @@ public class GuideBook {
 			text("Single: places the block from your off-hand, one at a time. When the off-hand runs out, the same block jumps in from your inventory or a bundle, so you just keep building."),
 			text("**Warden Horn**\nBlow it and every hostile mob within 16 blocks freezes, shaking, for 2.5 seconds. Bosses don't care.\n\n20 second cooldown."),
 			text("**Tuff Mason**\nA helper tied to one chest. With a Mason's Plan, Shift + right-click the chest, then right-click the Mason.\n\nFresh, it does nothing. Each gift teaches it a job, and it keeps the old ones."),
-			text("In this order:\n\nGolden Carrot: breeds animals\nCopper Axe: cuts trees, bamboo and sugar cane, replants them\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines\nRosite: fights"),
+			text("In this order:\nGolden Carrot: breeds animals\nCopper Axe: cuts trees, bamboo, sugar cane\nCompass: goes on expeditions\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines\nRosite: fights"),
 			text("**The fighter**\nIt follows you like a wolf and attacks what attacks you, what you hit, and monsters near you - not creepers or endermen.\n\nGive it a sword: the sword + 10 damage. Bare fists hit for 11."),
 			text("A bow in its other hand: it shoots blazes, ghasts, skeletons, spiders, phantoms, vexes and anything out of reach.\n\nEmpty hand on it: stay here / follow me."),
-			text("A Plan on a cushion: it sits on it and guards 12 blocks around - a monster comes, it gets up, fights, sits back.\n\nHand it a Plan and it goes back to its jobs."),
+			text("A Plan on a cushion: it sits on it and guards 12 blocks around - a monster comes, it gets up, fights, sits back.\n\nHand it a Plan and it goes back to its jobs.\n\nAny other Mason takes the cushion as its bed and sleeps on it at night."),
 			text("Food, saplings, Bone Meal, blocks and the pickaxe all come from its chest, and what it gathers goes back in.\n\nIt never cuts wood you built with, and a miner digs only what its pickaxe can break."),
 			text("**Mason's Plan**\nPress G to pick a job, then click two blocks to mark a box: an animal pen, a tree farm, a field, a place to build or to dig.\n\nHand it to a Mason that knows the job. Then it does only that job - a new Plan replaces the old one."),
 			text("Without a Plan it works around its chest: 20 blocks for animals and crops, 32 for trees. Building and mining always need a Plan.\n\nWith nothing to do it stays within 10 blocks of the chest."),

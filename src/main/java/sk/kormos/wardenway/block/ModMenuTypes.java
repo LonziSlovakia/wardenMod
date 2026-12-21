@@ -19,6 +19,11 @@ public class ModMenuTypes {
 			WardenHeart.id("wish"),
 			new MenuType<>(WishMenu::new, FeatureFlags.VANILLA_SET));
 
+	public static final MenuType<DecraftingTableMenu> DECRAFTING_TABLE = Registry.register(
+			BuiltInRegistries.MENU,
+			WardenHeart.id("decrafting_table"),
+			new MenuType<>(DecraftingTableMenu::new, FeatureFlags.VANILLA_SET));
+
 	public static void initialize() {
 		// Nothing to do here beyond forcing this class (and SIPHONING_TABLE) to load.
 	}

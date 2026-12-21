@@ -1,0 +1,40 @@
+package sk.kormos.wardenway.item;
+
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+
+/**
+ * 12-21 Lonzi (decided 12-15): the Decrafting Table is buried in trail ruins. One more find in their rare suspicious gravel,
+ * as likely as each of vanilla's 12 (sherds, trims, the Relic disc) - 1 in 13 per brushed rare gravel, so roughly every
+ * 5th ruin has one. Added into vanilla's only pool: a brushed block gives exactly one item.
+ * 12-21 Lonzi: the abandoned camp's tent chest has exactly one Amber 80 % of the time (own pool, 1 roll).
+ */
+public final class DecraftingLoot {
+	public static final ResourceKey<LootTable> TRAIL_RUINS_RARE =
+			ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("archaeology/trail_ruins_rare"));
+	public static final ResourceKey<LootTable> CAMP_CHEST =
+			ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/abandoned_camp_common_chest"));
+	private static final float CAMP_AMBER_CHANCE = 0.8F;
+
+	private DecraftingLoot() {
+	}
+
+	public static void register() {
+		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+			if (key.equals(TRAIL_RUINS_RARE)) {
+				table.modifyPools(pool -> pool.add(LootItem.lootTableItem(ModItems.DECRAFTING_TABLE)));
+			}
+			if (key.equals(CAMP_CHEST)) {
+				table.withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.AMBER))
+						.when(LootItemRandomChanceCondition.randomChance(CAMP_AMBER_CHANCE)));
+			}
+		});
+	}
+}

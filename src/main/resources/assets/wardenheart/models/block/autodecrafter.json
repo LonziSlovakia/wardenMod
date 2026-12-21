@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "wardenheart:block/autodecrafter_front",
+    "north": "wardenheart:block/autodecrafter_front",
+    "south": "wardenheart:block/autodecrafter_side",
+    "east": "wardenheart:block/autodecrafter_side",
+    "west": "wardenheart:block/autodecrafter_side",
+    "up": "wardenheart:block/autodecrafter_top",
+    "down": "wardenheart:block/autodecrafter_bottom"
+  }
+}

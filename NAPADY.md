@@ -22,20 +22,18 @@ Zapísané 2026-12-12, upratané 12-15. Hotové veci sa odtiaľto mažú (popis 
   obtiažnosť rastie od vchodu: bez brnenia → meď → chainmail → diamant → netherit. Poschovávané truhlice, niektoré pasce. Jednorazové (nie trial chambers).
   Odmena: niečo špeciálne (hotové elytry, nether star, hlava kostlivca…) a Amber / Cloning Gem. Pasce v truhliciach: Lonzi súhlasí
   (výbuch, alebo vylezú silverfish / sculk mobi).
-- Amber / Cloning Gem (Lonzi 12-15, rozhodnuté): oranžový jantárový drahokam, funguje IBA na netherite scrap: gem + scrap → 2 scrap.
-  V labyrinte 2–16 kusov rozhádzaných po truhliciach.
+- Amber: HOTOVÝ 12-21 (klony surovín, perla, srdce; loot v Battle Tower / Sculk Tower / domčekoch). Do labyrintu potom tiež 2–16 kusov.
+  12-21 pridané: nether star, Frozen Echo Shard (8), ghast tear, prismarine (4), ender pearl, blaze/breeze rod (2), Block of Amber, tábor 80 %.
+  Nepoužité návrhy: echo shard, heart of the sea, shulker shell, nautilus shell, trial key, sniffer egg.
 
 ## Ďalšie (Lonzi 12-15)
 - Trezor v domčekoch (12-20 druhé kolo): základ je v hre (obraz → rebrík → miestnosť pod izbou). Ďalšie nápady (Claude, neodsúhlasené):
   zámok z pák (správna kombinácia otvorí železné dvere), nastražená truhlica s TNT pod podlahou, sculk senzor pri vchode, ktorý zavolá
   shrieker, ender truhlica s pár vecami, decorated poty so šardmi.
-- Mason výpravy (Lonzi 12-20, brainstorming): poslať Masona po item / zviera / piesok. Návrh Claude: výprava sa simuluje mimo sveta –
-  Mason odíde (zmizne v portáli/za horizontom), časovač podľa vzdialenosti a ťažkosti, vráti sa s lootom podľa biómov okolo
-  (bez držania chunkov). Riziko: môže sa vrátiť zranený alebo s prázdnymi rukami. Ešte nerozhodnuté.
-- Decrafting table (Lonzi 12-15, rozhodnuté): zakopaný v trail ruins (v 1 z 5 ruín), aby sa oplatilo ich hľadať. Vráti toľko percent surovín,
-  koľko percent životnosti vec má, zaokrúhlene (čižmy 4 ingoty na 50 % → 2; nohavice 7 ingotov na 30 % → 2,1 → 2; nová vec → všetko).
-  Autodecrafter = recept vanilla craftera, len s decrafting table namiesto crafting table.
-- Mason: keď dlho nemá robotu, ide si sadnúť na cushion (26.4) a zavrie oči, akoby driemal (Lonzi 12-15; bojovník už na cushion sedí na rozkaz).
+- Mason výpravy: HOTOVÉ 12-20 (kompas, `MasonExpedition`). Ďalej by sa dalo: poslať ho po konkrétnu vec, riziko že sa vráti zranený.
+- Decrafting table + Autodecrafter: HOTOVÉ 12-21, aj obrátenie smithingu (netherite aj Warden výstroj).
+- Mason: keď dlho nemá robotu, ide si sadnúť na cushion (26.4) a zavrie oči, akoby driemal (Lonzi 12-15). Čiastočne hotové 12-21: Plan na cushion
+  = jeho posteľ, v noci na nej sedí. Zatvorené oči (iná textúra tváre) ešte nie.
 - Mapa k ancient city (vanilla ju nemá): u kartografa a ako drop z vaultov trial chambers.
 - Ľadové jaskyne (iba 26.4).
 - Verzie (Lonzi 12-20): ostávame iba na 26.4 (vetva `26.4`), `main` (26.2) sa už neudržiava.

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "APA",
+    " A "
+  ],
+  "key": {
+    "A": "wardenheart:amber",
+    "P": "wardenheart:pearl"
+  },
+  "result": {
+    "id": "wardenheart:pearl",
+    "count": 2
+  }
+}

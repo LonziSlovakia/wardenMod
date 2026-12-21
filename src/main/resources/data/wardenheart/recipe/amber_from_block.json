@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "wardenheart:amber_block"
+  ],
+  "result": {
+    "id": "wardenheart:amber",
+    "count": 9
+  }
+}

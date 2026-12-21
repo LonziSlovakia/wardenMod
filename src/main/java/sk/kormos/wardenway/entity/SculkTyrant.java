@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  * a blue soul fireball (SoulFireball - no block damage). Under half health the fireballs come faster.
  * 12-20 second round (Lonzi): twice the health (600: Warden 500, Ender Dragon 200, Colossus 1024); waking up it first stands and
  * ROARS; a roar attack (jaw wide open, a long roar, every sculk speck flares up to full - client - and every player around is
- * stunned for 1 s and gets Nausea for 10 s); a player in the air when the slam lands is thrown only a third as far (so jump!).
+ * stunned for 1.5 s and gets Nausea for 10 s); a player in the air when the slam lands is thrown only a third as far (so jump!).
  * Model / skin: client SculkTyrantModel, tools/texgen/gen_tyrant.py. Loot: loot_table/entities/sculk_tyrant.
  */
 public class SculkTyrant extends PathfinderMob implements Enemy {
@@ -53,7 +53,7 @@ public class SculkTyrant extends PathfinderMob implements Enemy {
 	public static final int ROAR_HIT_TICK = 12;
 	private static final int ROAR_COOLDOWN = 440;       // 22 s
 	private static final double ROAR_RANGE = 16.0;
-	private static final int ROAR_STUN_TICKS = 20;
+	private static final int ROAR_STUN_TICKS = 30;   // 12-20 Lonzi: 1.5 s
 	private static final int ROAR_NAUSEA_TICKS = 200;
 	private static final double AIRBORNE_KNOCKBACK = 1.0 / 3.0;
 	public static final int SLAM_TICKS = 30;

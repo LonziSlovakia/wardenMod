@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "wardenheart:block/decrafting_table_front",
+    "north": "wardenheart:block/decrafting_table_front",
+    "south": "wardenheart:block/decrafting_table_side",
+    "east": "wardenheart:block/decrafting_table_side",
+    "west": "wardenheart:block/decrafting_table_front",
+    "up": "wardenheart:block/decrafting_table_top",
+    "down": "wardenheart:block/decrafting_table_bottom"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " A ",
+    "AXA",
+    " A "
+  ],
+  "key": {
+    "A": "wardenheart:amber",
+    "X": "minecraft:prismarine_shard"
+  },
+  "result": {
+    "id": "minecraft:prismarine_shard",
+    "count": 2
+  }
+}

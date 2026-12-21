@@ -20,4 +20,7 @@ public class ModBlockIds {
 	public static final ResourceKey<Block> ROSITE_ORE = create("rosite_ore");
 	public static final ResourceKey<Block> PEARL_CLAM = create("pearl_clam");
 	public static final ResourceKey<Block> FROZEN_CACHE = create("frozen_cache");
+	public static final ResourceKey<Block> DECRAFTING_TABLE = create("decrafting_table");
+	public static final ResourceKey<Block> AUTODECRAFTER = create("autodecrafter");
+	public static final ResourceKey<Block> AMBER_BLOCK = create("amber_block");
 }

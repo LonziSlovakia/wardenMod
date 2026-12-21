@@ -92,6 +92,40 @@ public class ModBlocks {
 			sk.kormos.wardenway.WardenHeart.id("frozen_cache"),
 			new net.minecraft.world.level.block.entity.BlockEntityType<>(FrozenCacheBlockEntity::new, java.util.Set.of(FROZEN_CACHE)));
 
+	// 12-21 Lonzi: any crafting recipe backwards (Decrafting). Wood like the crafting table, found in trail ruins.
+	public static final Block DECRAFTING_TABLE = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ModBlockIds.DECRAFTING_TABLE,
+			new DecraftingTableBlock(BlockBehaviour.Properties.of()
+					.setId(ModBlockIds.DECRAFTING_TABLE)
+					.strength(2.5F)
+					.sound(BlockSoundSets.WOOD)));
+
+	// The Crafter's properties (iron-ish, needs a pickaxe).
+	public static final Block AUTODECRAFTER = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ModBlockIds.AUTODECRAFTER,
+			new AutodecrafterBlock(BlockBehaviour.Properties.of()
+					.setId(ModBlockIds.AUTODECRAFTER)
+					.strength(1.5F, 3.5F)
+					.requiresCorrectToolForDrops()));
+
+	// 12-21 Lonzi: 9 Amber, glows (light 10) - looks between a gold block and a honey block.
+	public static final Block AMBER_BLOCK = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ModBlockIds.AMBER_BLOCK,
+			new Block(BlockBehaviour.Properties.of()
+					.setId(ModBlockIds.AMBER_BLOCK)
+					.strength(3.0F, 6.0F)
+					.requiresCorrectToolForDrops()
+					.sound(BlockSoundSets.AMETHYST_BLOCK)
+					.lightLevel(state -> 10)));
+
+	public static final net.minecraft.world.level.block.entity.BlockEntityType<AutodecrafterBlockEntity> AUTODECRAFTER_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			sk.kormos.wardenway.WardenHeart.id("autodecrafter"),
+			new net.minecraft.world.level.block.entity.BlockEntityType<>(AutodecrafterBlockEntity::new, java.util.Set.of(AUTODECRAFTER)));
+
 	public static void initialize() {
 		// Nothing to do here beyond forcing this class (and SIPHONING_TABLE) to load.
 	}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:lapis_lazuli",
+    "wardenheart:amber"
+  ],
+  "result": {
+    "id": "minecraft:lapis_lazuli",
+    "count": 2
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:netherite_scrap",
+    "wardenheart:amber"
+  ],
+  "result": {
+    "id": "minecraft:netherite_scrap",
+    "count": 2
+  }
+}

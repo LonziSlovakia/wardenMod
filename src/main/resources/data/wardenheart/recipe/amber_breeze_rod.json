@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:breeze_rod",
+    "wardenheart:amber",
+    "wardenheart:amber"
+  ],
+  "result": {
+    "id": "minecraft:breeze_rod",
+    "count": 2
+  }
+}

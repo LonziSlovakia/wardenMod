@@ -8,14 +8,15 @@
 # (brackets stepping out with gaps between), holes in the floors from floor 4 up (more each floor), the last 0, 1 or 2 floors
 # (at random) with 3x3 windows (2x1 by the stairs), armor 5-6 chainmail/iron, 7 diamond, 8 netherite with random level I
 # enchantments per piece, and Lonzi's loot lists per floor (1-2 junk, 3-4 basic, 5-6 good, 7 great, 8 mega: 1-2 god items).
-# About 1 per 6 Sculk Towers (spacing 49 = 20 * sqrt 6 chunks), never right next to one (exclusion zone).
+# About 1 per 4 Sculk Towers (spacing 40, was 49 = 20 * sqrt 6 chunks), never right next to one (exclusion zone).
 # Run: python3 tools/worldgen/gen_battle_tower.py  (gen_sculk_realm.py runs it too)
 import random
 
 from gen_sculk_realm import NS, WASTES, Double, state, write_json, write_nbt
 from gen_dwellings import template
 
-SPACING = 49
+SPACING = 40   # 12-20 Lonzi: +50 % towers (49 / sqrt 1.5)
+AMBER_CHANCE = 0.6           # 12-21 Lonzi: Amber in 60 % of the floor chests
 SEPARATION = 16
 EXCLUDE_SCULK_TOWER_CHUNKS = 4
 
@@ -27,6 +28,7 @@ STOREY = 6                   # floor block layer of storey k is k * STOREY; wall
 VARIANTS = {6: 14, 7: 5, 8: 1}  # floors -> pool weight (70 / 25 / 5 %)
 BIG_WINDOWS = (0, 1, 2)      # how many top floors have 3x3 windows - one template per (floors, big), equally likely
 HOLES = {3: 2, 4: 3, 5: 4, 6: 6, 7: 8}  # storey index (floor 4 = 3) -> holes in its floor
+BROKEN_FLOOR = 14  # 12-20 Lonzi (3rd round): the floor of the second-to-top storey is much more broken
 # trial spawner config per floor, easiest at the bottom: vanilla trial chamber ones, then our armored ones (trial_spawner/battle_tower)
 SPAWNERS = ["minecraft:trial_chamber/melee/zombie", "minecraft:trial_chamber/ranged/skeleton", "minecraft:trial_chamber/melee/spider",
             "minecraft:trial_chamber/breeze", f"{NS}:battle_tower/floor_5", f"{NS}:battle_tower/floor_6",
@@ -115,10 +117,10 @@ def build(floors, big=0, seed=5):
     for x in (MID - 4, MID - 2, MID + 2, MID + 4):
         put(x, ARENA + 1, 1, state("vault", facing="south", ominous=False, vault_state="inactive"),
             {"id": "minecraft:vault", "config": {"key_item": {"count": 1, "id": "minecraft:trial_key"},
-                                                 "loot_table": "minecraft:chests/trial_chambers/reward"}})
+                                                 "loot_table": f"{NS}:chests/battle_tower/vault"}})
     put(MID, ARENA + 1, 1, state("vault", facing="south", ominous=True, vault_state="inactive"),
         {"id": "minecraft:vault", "config": {"key_item": {"count": 1, "id": "minecraft:ominous_trial_key"},
-                                             "loot_table": "minecraft:chests/trial_chambers/reward_ominous"}})
+                                             "loot_table": f"{NS}:chests/battle_tower/vault_ominous"}})
 
     # stairs, holes in the floor above them, spawners, light, loot
     for k, f in enumerate(FLOORS):
@@ -130,8 +132,8 @@ def build(floors, big=0, seed=5):
         top = FLOORS[k + 1] if k + 1 < len(FLOORS) else ARENA
         for x, z, _ in cells[1:5]:
             put(x, top, z, state("air"))
-        if k in HOLES:
-            holes(put, rnd, k, f)
+        if k in HOLES or k == len(FLOORS) - 2:
+            holes(put, rnd, k, f, BROKEN_FLOOR if k == len(FLOORS) - 2 else HOLES[k])
         config = SPAWNERS[k]
         put(MID, f + 1, MID, state("trial_spawner", ominous=False, trial_spawner_state="waiting_for_players"),
             {"id": "minecraft:trial_spawner", "normal_config": f"{config}/normal", "ominous_config": f"{config}/ominous"})
@@ -209,11 +211,11 @@ def keep_floor(k):
 
 
 # 12-20 Lonzi: holes in the floors from floor 4 up, more each floor - 1x1 or 1x2, two never side by side.
-def holes(put, rnd, k, f):
+def holes(put, rnd, k, f, count):
     keep = keep_floor(k)
     free = [(x, z) for x in range(IN0, IN1 + 1) for z in range(IN0, IN1 + 1) if (x, z) not in keep]
     made, tries = 0, 0
-    while made < HOLES[k] and tries < 400 and free:
+    while made < count and tries < 600 and free:
         tries += 1
         x, z = rnd.choice(free)
         cells = [(x, z)] + ([(x + 1, z)] if rnd.random() < 0.5 else [(x, z + 1)] if rnd.random() < 0.5 else [])
@@ -395,23 +397,40 @@ def floor_loot(floor, top_books, max_books_vanilla):
         [entry(n, 5) for n in ("cherry_sapling", "pale_oak_sapling", "mangrove_propagule", "azalea", "flowering_azalea")] + \
         [entry(n, 5) for n in ("skeleton_skull", "zombie_head", "creeper_head", "piglin_head")] + \
         [entry(f"music_disc_{d}", 1) for d in DISCS]
+    # 12-20 Lonzi (3rd round): "4x more good stuff" - the good rolls about 4x as likely / as many as before.
     pools = {
-        1: [lpool(junk, 4, 6)],
-        2: [lpool(junk, 5, 7), lpool([entry("iron_ingot", 1, 1, 3)])],
-        3: [lpool(valuables, 1, 2), lpool(junk, 2, 3), lpool(basic, 3, 5), lpool(copper_gear, chance=0.6)],
-        4: [lpool(valuables, 2, 3), lpool(junk, 1, 2), lpool(basic, 4, 6), lpool(copper_gear)],
-        5: [lpool(diamond_gear, chance=0.6), lpool(max_books_vanilla, chance=0.5), lpool(good, 4, 6), lpool(basic, 1, 2),
-            lpool([entry("netherite_scrap", 1)], chance=0.04), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.03)],
-        6: [lpool(diamond_gear), lpool(max_books_vanilla), lpool(good, 5, 7), lpool(basic, 1, 2),
-            lpool([entry("netherite_scrap", 1)], chance=0.07), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.03)],
-        7: [lpool(great_god), lpool(max_books_vanilla, chance=0.6), lpool(great, 6, 9), lpool([entry("netherite_scrap", 1, 1, 2)]),
-            lpool([entry(f"{NS}:warden_heart", 1)], chance=0.07)],
-        8: [lpool(mega_god, 1, 2), lpool(top_books, chance=0.5), lpool(mega, 8, 12),
-            lpool([entry(f"{NS}:warden_heart", 1)], chance=0.20), lpool([entry("totem_of_undying", 1)], chance=0.10),
-            lpool([entry(f"{NS}:frozen_echo_shard", 1)], chance=0.01),
-            lpool([entry(f"{e}_spawn_egg", 1) for e in SPAWN_EGGS], chance=0.25)],  # at most one egg a chest
+        1: [lpool(junk, 4, 6), lpool(valuables, chance=0.3)],
+        2: [lpool(junk, 5, 7), lpool([entry("iron_ingot", 1, 1, 3)]), lpool(valuables, chance=0.5)],
+        3: [lpool(valuables, 2, 4), lpool(junk, 2, 3), lpool(basic, 3, 5), lpool(copper_gear, 1, 2), lpool(diamond_gear, chance=0.15)],
+        4: [lpool(valuables, 3, 5), lpool(junk, 1, 2), lpool(basic, 4, 6), lpool(copper_gear, 1, 2), lpool(diamond_gear, chance=0.3),
+            lpool(max_books_vanilla, chance=0.3)],
+        5: [lpool(diamond_gear, 1, 2), lpool(max_books_vanilla, 1, 2), lpool(good, 4, 6), lpool(basic, 1, 2), lpool(great_god, chance=0.15),
+            lpool([entry("netherite_scrap", 1)], chance=0.16), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.12)],
+        6: [lpool(diamond_gear, 2, 3), lpool(max_books_vanilla, 1, 3), lpool(good, 5, 7), lpool(basic, 1, 2), lpool(great_god, chance=0.3),
+            lpool([entry("netherite_scrap", 1, 1, 2)], chance=0.28), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.12)],
+        7: [lpool(great_god, 2, 4), lpool(max_books_vanilla, 2, 3), lpool(great, 6, 9), lpool([entry("netherite_scrap", 2, 2, 4)]),
+            lpool([entry("netherite_ingot", 1)], chance=0.3), lpool(mega_god, chance=0.25), lpool([entry(f"{NS}:warden_heart", 1)], chance=0.28)],
+        8: [lpool(mega_god, 4, 6), lpool(great_god, 1, 2), lpool(top_books, 1, 3), lpool(mega, 8, 12),
+            lpool([entry(f"{NS}:warden_heart", 1, 1, 2)], chance=0.8), lpool([entry("totem_of_undying", 1)], chance=0.4),
+            lpool([entry("netherite_ingot", 1, 1, 3)], chance=0.5), lpool([entry(f"{NS}:frozen_echo_shard", 1)], chance=0.04),
+            lpool([entry(f"{e}_spawn_egg", 1) for e in SPAWN_EGGS], chance=0.5)],  # at most one egg a chest
     }[floor]
+    # 12-21 Lonzi: Amber in 60 % of the tower's chests (1, from floor 5 up 1-2)
+    pools.append(lpool([entry(f"{NS}:amber", 1, 1, 1 if floor < 5 else 2)], chance=AMBER_CHANCE))
     return {"type": "minecraft:chest", "pools": pools, "random_sequence": f"{NS}:chests/battle_tower/floor_{floor}"}
+
+
+# 12-21 Lonzi ("vieme upraviť loot table vaultov?"): the roof's vaults give vanilla's trial chamber reward (our override with
+# the Ancient City Map) plus Amber - half the normal vaults 1-2, the ominous one always 2-4.
+def vault_loot(ominous):
+    name = "reward_ominous" if ominous else "reward"
+    amber = {"type": "minecraft:item", "name": f"{NS}:amber", "functions": [{"function": "minecraft:set_count",
+             "count": {"type": "minecraft:uniform", "min": 2 if ominous else 1, "max": 4 if ominous else 2}}]}
+    pools = [{"rolls": 1, "entries": [{"type": "minecraft:loot_table", "value": f"minecraft:chests/trial_chambers/{name}"}]},
+             {"rolls": 1, "entries": [amber]}]
+    if not ominous:
+        pools[1]["conditions"] = [{"condition": "minecraft:random_chance", "chance": 0.5}]
+    return {"type": "minecraft:chest", "pools": pools, "random_sequence": f"{NS}:chests/battle_tower/vault{'_ominous' if ominous else ''}"}
 
 
 # --- armored mobs on floors 5-8 (better armor each floor) -------------------------------------------
@@ -496,6 +515,8 @@ def write_all():
     vanilla_books = max_books(vanilla_max, {}, realm.ENCHANT_SKIP)
     for floor in range(1, max(VARIANTS) + 1):
         write_json(f"loot_table/chests/battle_tower/floor_{floor}.json", floor_loot(floor, top_books, vanilla_books))
+    write_json("loot_table/chests/battle_tower/vault.json", vault_loot(False))
+    write_json("loot_table/chests/battle_tower/vault_ominous.json", vault_loot(True))
     for floor, kind in WEAPONS:
         write_json(f"loot_table/equipment/battle_tower/floor_{floor}_{kind}.json", equipment(floor, kind))
     for floor in ARMOR:

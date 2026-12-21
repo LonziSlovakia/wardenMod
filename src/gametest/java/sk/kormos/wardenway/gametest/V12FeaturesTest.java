@@ -112,6 +112,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("masonMines", () -> masonMines(context, world));
 			part("masonPlans", () -> masonPlans(context, world));
 			part("masonFighter", () -> masonFighter(context, world));
+			part("expedition", () -> expedition(context, world));
+			part("decrafting", () -> decrafting(context, world));
 			part("pearlClamProposals", () -> pearlClamProposals(context, world));
 			part("discFive", () -> discFive(context, world));
 			part("digester", () -> digester(context, world));
@@ -141,7 +143,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "expedition", "decrafting", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -484,7 +486,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			return 0.0;
 		});
 		context.waitTicks(5);
-		damage = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true)
+		damage = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), TuffMason::isFighter)
 				.getFirst().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
 		check(damage == 17.0, "fighter Mason with a diamond sword hits for sword 7 + 10 (" + damage + ")");
 		cmd(world, "summon minecraft:zombie 150.5 -60 153.5 {PersistenceRequired:1b,equipment:{head:{id:\"minecraft:leather_helmet\",count:1}}}");
@@ -500,45 +502,307 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			net.minecraft.world.entity.decoration.Cushion cushion = new net.minecraft.world.entity.decoration.Cushion(net.minecraft.world.entity.EntityTypes.CUSHION, level);
 			cushion.setPos(146.5, Y, 148.5);
 			level.addFreshEntity(cushion);
-			level.getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true).getFirst().orderSit(cushion);
+			level.getEntities(EntityTypeTest.forClass(TuffMason.class), TuffMason::isFighter).getFirst().orderSit(cushion);
 		});
 		for (int i = 0; i < 20 && !sat[0]; i++) {
 			context.waitTicks(10);
-			sat[0] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> true)
+			sat[0] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), TuffMason::isFighter)
 					.getFirst().getVehicle() instanceof net.minecraft.world.entity.decoration.Cushion);
 		}
 		context.takeScreenshot("v12_mason_fighter_sits");
 		check(sat[0], "fighter Mason sits down on the cushion");
+		// 12-21 Lonzi: any Mason gets a cushion as its bed - it sleeps on it at night and gets up in the morning
+		cmd(world, "setblock 152 " + Y + " 152 minecraft:chest");
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			TuffMason worker = spawnMason(server, new BlockPos(152, Y, 150), TuffMason.TIER_LUMBERJACK);
+			worker.assignJob(new BlockPos(152, Y, 152), null, null);
+			net.minecraft.world.entity.decoration.Cushion bed = new net.minecraft.world.entity.decoration.Cushion(net.minecraft.world.entity.EntityTypes.CUSHION, level);
+			bed.setPos(156.5, Y, 150.5);
+			level.addFreshEntity(bed);
+			worker.setBed(bed);
+		});
+		cmd(world, "time set night");
+		boolean[] slept = { false, false };
+		for (int i = 0; i < 30 && !slept[0]; i++) {
+			context.waitTicks(10);
+			slept[0] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class),
+					mason -> !mason.isFighter()).getFirst().getVehicle() instanceof net.minecraft.world.entity.decoration.Cushion);
+		}
+		context.takeScreenshot("v12_mason_sleeps_on_cushion");
+		cmd(world, "time set day");
+		context.waitTicks(20);
+		slept[1] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class),
+				mason -> !mason.isFighter()).getFirst().getVehicle() == null);
+		check(slept[0] && slept[1], "a lumberjack Mason sleeps on its cushion at night=" + slept[0] + " and gets up in the morning=" + slept[1]);
 		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
 		cmd(world, "gamemode survival @a");
 	}
 
-	// DOČASNÉ 12-20: the Pearl Clam proposals (tools/texgen/gen_pearl_clam_proposals.py) side by side - the 3D model on the ground,
-	// its item icon floating above, the current Pearl Clam on the right. Screenshots for grafika/block/.
+	// 12-21 Lonzi: the Decrafting Table (any recipe backwards), the Autodecrafter, Amber clones and where Amber / the table drop.
+	private static void decrafting(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		String reversed = world.getServer().computeOnServer(server -> {
+			StringBuilder out = new StringBuilder();
+			ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+			worn.setDamageValue(worn.getMaxDamage() / 2);
+			ItemStack shulker = new ItemStack(Items.SHULKER_BOX);
+			shulker.set(net.minecraft.core.component.DataComponents.CONTAINER,
+					net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND))));
+			for (ItemStack stack : List.of(new ItemStack(Items.IRON_PICKAXE), worn, new ItemStack(Items.OAK_STAIRS, 4), new ItemStack(Items.OAK_STAIRS, 3),
+					new ItemStack(Items.IRON_BLOCK), new ItemStack(Items.IRON_INGOT), new ItemStack(Items.DIAMOND, 2), new ItemStack(Items.CAKE),
+					shulker, new ItemStack(Items.CHEST), new ItemStack(ModItems.AUTODECRAFTER), new ItemStack(Items.NETHERITE_CHESTPLATE),
+					new ItemStack(ModItems.WARDEN_CHESTPLATE), new ItemStack(ModItems.AMBER_BLOCK), new ItemStack(Items.NETHER_STAR))) {
+				sk.kormos.wardenway.block.Decrafting.Result r = sk.kormos.wardenway.block.Decrafting.of(server, stack);
+				out.append(stack.getCount()).append(' ').append(stack.getItem().toString().replace("minecraft:", "")).append(stack.isDamaged() ? "(50%)" : "").append(" -> ");
+				if (r == null) {
+					out.append("no");
+				} else if (r.grid() == null) {
+					out.append("needs ").append(r.needed());
+				} else {
+					java.util.Map<String, Integer> sum = new java.util.TreeMap<>();
+					for (ItemStack cell : r.grid()) {
+						if (!cell.isEmpty()) {
+							sum.merge(cell.getItem().toString().replace("minecraft:", ""), cell.getCount(), Integer::sum);
+						}
+					}
+					out.append(sum);
+				}
+				out.append("; ");
+			}
+			return out.toString();
+		});
+		System.out.println("[wardenheart-test] decrafting: " + reversed);
+		check(reversed.contains("1 iron_pickaxe -> {iron_ingot=3, stick=2}") && reversed.contains("iron_pickaxe(50%) -> {iron_ingot=2, stick=1}")
+				&& reversed.contains("4 oak_stairs -> {oak_planks=6}") && reversed.contains("3 oak_stairs -> needs 4")
+				&& reversed.contains("1 iron_block -> {iron_ingot=9}") && reversed.contains("1 iron_ingot -> {iron_nugget=9}")
+				&& reversed.contains("2 diamond -> needs 9") && reversed.contains("1 cake -> no") && reversed.contains("1 shulker_box -> no")
+				&& reversed.contains("1 chest -> {oak_planks=8}") && reversed.contains("decrafting_table=1")
+				&& reversed.contains("1 netherite_chestplate -> {diamond_chestplate=1, netherite_ingot=1, netherite_upgrade_smithing_template=1}")
+				&& reversed.contains("1 wardenheart:warden_chestplate -> {netherite_chestplate=1, wardenheart:warden_heart=1, wardenheart:warden_upgrade_smithing_template=1}")
+				&& reversed.contains("1 wardenheart:amber_block -> {wardenheart:amber=9}") && reversed.contains("1 nether_star -> no"),
+				"Decrafting turns recipes around (worn gear gives less, never Amber back, nothing from a cake or a full box)");
+
+		// The table's screen: 4 stairs in -> faded preview; taking a plank decrafts and the input is gone.
+		cmd(world, "tp @a 280.5 " + Y + " 283.5 180 30");
+		context.waitTicks(40);   // the chunk must be loaded first, else setblock silently fails
+		cmd(world, "setblock 280 " + Y + " 280 wardenheart:decrafting_table");
+		context.waitTicks(5);
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.openMenu(server.overworld().getBlockState(new BlockPos(280, Y, 280)).getMenuProvider(server.overworld(), new BlockPos(280, Y, 280)));
+			ItemStack worn = new ItemStack(Items.DIAMOND_CHESTPLATE);
+			worn.setDamageValue(worn.getMaxDamage() * 3 / 10);
+			player.containerMenu.getSlot(0).set(worn);
+		});
+		context.waitTicks(10);
+		context.takeScreenshot("v12_decrafting_table_preview");
+		boolean[] menu = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			sk.kormos.wardenway.block.DecraftingTableMenu m = (sk.kormos.wardenway.block.DecraftingTableMenu) player.containerMenu;
+			boolean preview = m.isPreview() && m.getSlot(1).getItem().is(Items.DIAMOND);
+			m.getSlot(0).set(new ItemStack(Items.OAK_STAIRS, 4));
+			boolean planks = m.isPreview() && m.getSlot(1).getItem().is(Items.OAK_PLANKS);
+			m.clicked(1, 0, net.minecraft.world.inventory.ContainerInput.PICKUP, player);
+			boolean took = m.getCarried().is(Items.OAK_PLANKS) && m.getSlot(0).getItem().isEmpty() && !m.isPreview() && m.getSlot(4).getItem().is(Items.OAK_PLANKS);
+			m.setCarried(ItemStack.EMPTY);
+			player.closeContainer();
+			int back = player.getInventory().countItem(Items.OAK_PLANKS);
+			player.getInventory().clearContent();
+			return new boolean[] { preview, planks, took, back == 5 };
+		});
+		check(menu[0] && menu[1] && menu[2] && menu[3], "Decrafting Table: preview of a worn chestplate=" + menu[0] + ", stairs preview=" + menu[1]
+				+ ", taking a plank decrafts=" + menu[2] + ", closing gives the rest back=" + menu[3]);
+
+		// The Autodecrafter with a hopper under it.
+		cmd(world, "setblock 283 " + Y + " 280 minecraft:hopper");
+		cmd(world, "setblock 283 " + (Y + 1) + " 280 wardenheart:autodecrafter");
+		world.getServer().runOnServer(server -> ((net.minecraft.world.Container) server.overworld().getBlockEntity(new BlockPos(283, Y + 1, 280)))
+				.setItem(0, new ItemStack(Items.OAK_STAIRS, 8)));
+		context.waitTicks(140);   // the hopper pulls one item per 8 ticks: 12 planks = 96 ticks
+		int[] auto = world.getServer().computeOnServer(server -> new int[] {
+				((net.minecraft.world.Container) server.overworld().getBlockEntity(new BlockPos(283, Y + 1, 280))).getItem(0).getCount(),
+				((net.minecraft.world.Container) server.overworld().getBlockEntity(new BlockPos(283, Y, 280))).countItem(Items.OAK_PLANKS) });
+		check(auto[0] == 0 && auto[1] == 12, "Autodecrafter: 8 stairs -> 12 planks into the hopper below (left " + auto[0] + ", hopper " + auto[1] + ")");
+		cmd(world, "fill 280 " + Y + " 280 283 " + (Y + 1) + " 280 minecraft:air");
+
+		// Amber recipes: Diamond + Amber = 2, the Heart stays in the grid.
+		String amber = world.getServer().computeOnServer(server -> {
+			var level = server.overworld();
+			var check = net.minecraft.world.item.crafting.RecipeManager.createCheck(net.minecraft.world.item.crafting.RecipeType.CRAFTING);
+			var two = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(new ItemStack(Items.DIAMOND), new ItemStack(ModItems.AMBER)));
+			var a = ModItems.AMBER;
+			var heartGrid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, List.of(new ItemStack(a), new ItemStack(a), new ItemStack(a),
+					new ItemStack(a), new ItemStack(ModItems.WARDEN_HEART), new ItemStack(a), new ItemStack(a), new ItemStack(a), new ItemStack(a)));
+			var diamond = check.getRecipeFor(two, level).map(h -> h.value().assemble(two)).orElse(ItemStack.EMPTY);
+			var three = net.minecraft.world.item.crafting.CraftingInput.of(3, 1, List.of(new ItemStack(ModItems.AMBER), new ItemStack(Items.ENDER_PEARL), new ItemStack(ModItems.AMBER)));
+			var pearl = check.getRecipeFor(three, level).map(h -> h.value().assemble(three)).orElse(ItemStack.EMPTY);
+			var heart = check.getRecipeFor(heartGrid, level).orElse(null);
+			String kept = heart == null ? "-" : heart.value().getRemainingItems(heartGrid).get(4).getItem().toString();
+			return diamond.getCount() + " " + diamond.getItem() + ", " + pearl.getCount() + " " + pearl.getItem() + ", heart " + (heart == null ? "-" : heart.value().assemble(heartGrid).getItem()) + " keeps " + kept;
+		});
+		check(amber.equals("2 minecraft:diamond, 2 minecraft:ender_pearl, heart wardenheart:warden_heart keeps wardenheart:warden_heart"), "Amber: " + amber);
+
+		// Where Amber and the table come from.
+		int[] found = world.getServer().computeOnServer(server -> {
+			int[] result = new int[7];
+			String[] tables = { "chests/battle_tower/floor_3", "chests/sculk_tower", "chests/sculk_dwelling", "chests/battle_tower/vault" };
+			for (int t = 0; t < tables.length; t++) {
+				var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WardenHeart.id(tables[t])));
+				for (int i = 0; i < 1000; i++) {
+					var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+							.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+							.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+					result[t] += table.getRandomItems(params).stream().anyMatch(stack -> stack.is(ModItems.AMBER)) ? 1 : 0;
+				}
+			}
+			var camp = server.reloadableRegistries().getLootTable(sk.kormos.wardenway.item.DecraftingLoot.CAMP_CHEST);
+			for (int i = 0; i < 1000; i++) {
+				var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+						.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+						.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+				int count = table(camp, params);
+				result[5] += count == 1 ? 1 : 0;
+				result[6] = Math.max(result[6], count);
+			}
+			var ruins = server.reloadableRegistries().getLootTable(sk.kormos.wardenway.item.DecraftingLoot.TRAIL_RUINS_RARE);
+			for (int i = 0; i < 1300; i++) {
+				var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+						.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+						.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, player(server))
+						.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, new ItemStack(Items.BRUSH))
+						.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ARCHAEOLOGY);
+				result[4] += ruins.getRandomItems(params).stream().anyMatch(stack -> stack.is(ModItems.DECRAFTING_TABLE)) ? 1 : 0;
+			}
+			return result;
+		});
+		check(found[0] > 540 && found[0] < 660 && found[1] > 160 && found[1] < 240 && found[2] > 70 && found[2] < 130 && found[3] > 440 && found[3] < 560
+				&& found[4] > 70 && found[4] < 130, "Amber in 1000 chests: Battle Tower " + found[0] + " (~600), Sculk Tower " + found[1] + " (~200), dwelling "
+				+ found[2] + " (~100), tower vault " + found[3] + " (~500); Decrafting Table in 1300 trail ruins finds " + found[4] + " (~100)");
+		check(found[5] > 750 && found[5] < 850 && found[6] == 1, "Abandoned camp chest: exactly one Amber in " + found[5] + " of 1000 (~800), most " + found[6]);
+	}
+
+	private static int table(final net.minecraft.world.level.storage.loot.LootTable table, final net.minecraft.world.level.storage.loot.LootParams params) {
+		return table.getRandomItems(params).stream().filter(stack -> stack.is(ModItems.AMBER)).mapToInt(ItemStack::getCount).sum();
+	}
+
+	// DOČASNÉ 12-20: the Pearl Clam proposals (tools/texgen/gen_pearl_clam_proposals.py) side by side. Screenshots for grafika/block/.
 	private static void pearlClamProposals(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "fill 196 " + (Y - 1) + " 196 214 " + (Y + 6) + " 206 minecraft:air");
 		cmd(world, "fill 196 " + (Y - 1) + " 196 214 " + (Y - 1) + " 206 minecraft:sand");
 		cmd(world, "kill @e[type=minecraft:item_display]");
 		cmd(world, "kill @e[type=minecraft:text_display]");
 		cmd(world, "time set noon");
-		String[] names = { "a", "b", "c" };
+		// 12-20 third round: the current clam (left) and d, e, f - the same clam with small improvements - all as 3D items, the same size
+		String[] names = { "teraz", "d", "e", "f" };
 		for (int i = 0; i < names.length; i++) {
-			double x = 207.5 - i * 4;   // the camera looks south: a on the left
-			cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:item_display %.1f %d 201.5 {Rotation:[160f,0f],item_display:\"none\",item:{id:\"minecraft:stick\",count:1,components:{\"minecraft:item_model\":\"wardenheart:proposal/pearl_clam_%s\"}},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,1f,0f],scale:[2f,2f,2f]}}", x, Y, names[i]));
-			cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:item_display %.1f %d.8 201.5 {billboard:\"center\",item_display:\"gui\",item:{id:\"minecraft:stick\",count:1,components:{\"minecraft:item_model\":\"wardenheart:proposal/pearl_clam_%s_icon\"}},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1f,1f,1f]}}", x, Y + 2, names[i]));
-			cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:text_display %.1f %d.7 201.5 {billboard:\"center\",text:\"%s\"}", x, Y + 3, names[i]));
+			double x = 205.0 - i * 2.5;   // the camera looks south: the current one on the left
+			String model = i == 0 ? "wardenheart:pearl_clam" : "wardenheart:proposal/pearl_clam_" + names[i];
+			cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:item_display %.1f %d 201.5 {Rotation:[160f,0f],item_display:\"none\",item:{id:\"minecraft:stick\",count:1,components:{\"minecraft:item_model\":\"%s\"}},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,1.5f,0f],scale:[3f,3f,3f]}}", x, Y, model));
+			cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:text_display %.1f %d.2 201.5 {billboard:\"center\",text:\"%s\"}", x, Y + 2, names[i]));
 		}
-		cmd(world, "setblock 195 " + Y + " 201 wardenheart:pearl_clam");
-		cmd(world, String.format(java.util.Locale.ROOT, "summon minecraft:text_display 195.5 %d.7 201.5 {billboard:\"center\",text:\"teraz\"}", Y + 3));
-		cmd(world, "tp @a 200.5 " + (Y + 3) + " 193.5 0 22");
+		cmd(world, "tp @a 201.25 " + (Y + 3) + " 196.0 0 28");
 		context.waitTicks(40);
 		world.getConnection().waitForChunksRender();
 		context.takeScreenshot("pearl_clam_navrhy");
-		cmd(world, "tp @a 201.5 " + (Y + 5) + " 197.5 0 55");
-		context.waitTicks(20);
-		context.takeScreenshot("pearl_clam_navrhy_zhora");
 		cmd(world, "kill @e[type=minecraft:item_display]");
 		cmd(world, "kill @e[type=minecraft:text_display]");
+	}
+
+	// 12-20 (3rd round): the expedition layer. A diamond hoe needs the compass first; with it the Mason walks off, out of sight it
+	// is gone (hidden at its chest), days later it is back 20-28 blocks out, walks home and fills the chest; then it stays a day.
+	private static void expedition(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 240.5 " + Y + " 235.5 0 15");
+		cmd(world, "gamemode creative @a");
+		context.waitTicks(20);
+		world.getConnection().waitForChunksRender();
+		cmd(world, "fill 225 " + Y + " 225 255 " + (Y + 3) + " 255 minecraft:air");
+		cmd(world, "setblock 240 " + Y + " 240 minecraft:chest");
+		context.waitTicks(5);
+		BlockPos chest = new BlockPos(240, Y, 240);
+		sk.kormos.wardenway.entity.MasonExpedition.fastForTests = true;
+		boolean[] taught = world.getServer().computeOnServer(server -> {
+			TuffMason mason = spawnMason(server, new BlockPos(240, Y, 242), TuffMason.TIER_LUMBERJACK);
+			mason.assignJob(chest, null, null);
+			ServerPlayer player = player(server);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_HOE));
+			mason.interact(player, InteractionHand.MAIN_HAND, mason.position());
+			boolean hoeRefused = mason.getTier() == TuffMason.TIER_LUMBERJACK;
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COMPASS));
+			mason.interact(player, InteractionHand.MAIN_HAND, mason.position());
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			return new boolean[] { hoeRefused, mason.expedition().isExplorer() };
+		});
+		check(taught[0] && taught[1], "expedition: a diamond hoe on a lumberjack without a compass is refused=" + taught[0] + ", the compass teaches it=" + taught[1]);
+		int state = waitForTrip(context, world, sk.kormos.wardenway.entity.MasonExpedition.LEAVING, 300);
+		boolean compass = world.getServer().computeOnServer(server -> mason(server).getMainHandItem().is(Items.COMPASS));
+		context.waitTicks(30);
+		context.takeScreenshot("v12_mason_expedition_leaving");
+		check(state == sk.kormos.wardenway.entity.MasonExpedition.LEAVING && compass, "expedition: it sets off with the compass in its hand (state " + state + ")");
+		// out of sight: a spectator doesn't count (getNearestPlayer skips them) and the chunks stay loaded - a tp 90 blocks away
+		// sometimes left the Mason's chunk outside the simulation distance, frozen
+		cmd(world, "gamemode spectator @a");
+		state = waitForTrip(context, world, sk.kormos.wardenway.entity.MasonExpedition.AWAY, 600);
+		cmd(world, "gamemode creative @a");
+		double[] away = world.getServer().computeOnServer(server -> new double[] { mason(server).isInvisible() ? 1 : 0, Math.sqrt(mason(server).distanceToSqr(Vec3.atCenterOf(chest))) });
+		check(state == sk.kormos.wardenway.entity.MasonExpedition.AWAY && away[0] == 1 && away[1] < 2, "expedition: out of sight it is gone - hidden at its chest (invisible=" + away[0] + ", " + fmt1(away[1]) + " from the chest)");
+		cmd(world, "tp @a 240.5 " + (Y + 6) + " 228.5 0 25");
+		cmd(world, "time add 121000");
+		state = waitForTrip(context, world, sk.kormos.wardenway.entity.MasonExpedition.RETURNING, 100);
+		double back = world.getServer().computeOnServer(server -> Math.sqrt(mason(server).distanceToSqr(Vec3.atCenterOf(chest))));
+		context.waitTicks(40);
+		context.takeScreenshot("v12_mason_expedition_back");
+		check(state == sk.kormos.wardenway.entity.MasonExpedition.RETURNING && back >= 15 && back <= 32, "expedition: 5 days later it is back, " + fmt1(back) + " blocks from its chest");
+		state = waitForTrip(context, world, sk.kormos.wardenway.entity.MasonExpedition.HOME, 1600);
+		String chestText = world.getServer().computeOnServer(server -> {
+			StringBuilder text = new StringBuilder();
+			if (server.overworld().getBlockEntity(chest) instanceof ChestBlockEntity box) {
+				for (int slot = 0; slot < box.getContainerSize(); slot++) {
+					if (!box.getItem(slot).isEmpty()) {
+						text.append(box.getItem(slot).getCount()).append(' ').append(box.getItem(slot).getItem().toString().replace("minecraft:", "")).append(", ");
+					}
+				}
+			}
+			return text.toString();
+		});
+		check(state == sk.kormos.wardenway.entity.MasonExpedition.HOME && !chestText.isEmpty(), "expedition: home, the chest holds " + chestText);
+		context.waitTicks(220);
+		state = world.getServer().computeOnServer(server -> mason(server).expedition().getState());
+		check(state == sk.kormos.wardenway.entity.MasonExpedition.HOME, "expedition: with a full chest and no sleep it stays home");
+		// The loot itself: 2000 trips of 2-5 days.
+		String stats = world.getServer().computeOnServer(server -> {
+			net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(7);
+			java.util.Map<Integer, int[]> byDays = new java.util.TreeMap<>();
+			for (int i = 0; i < 2000; i++) {
+				int days = 2 + i % 4;
+				List<ItemStack> loot = sk.kormos.wardenway.entity.MasonExpedition.rollLoot(days, random);
+				int[] sum = byDays.computeIfAbsent(days, d -> new int[2]);
+				sum[0] += loot.stream().mapToInt(ItemStack::getCount).sum();
+				sum[1] += loot.size();
+			}
+			StringBuilder text = new StringBuilder();
+			byDays.forEach((days, sum) -> text.append(days).append(" days: ").append(sum[0] / 500).append(" items in ").append(fmt1(sum[1] / 500.0)).append(" stacks; "));
+			return text.toString();
+		});
+		check(!stats.isEmpty(), "expedition loot on average: " + stats);
+		sk.kormos.wardenway.entity.MasonExpedition.fastForTests = false;
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "setblock 240 " + Y + " 240 minecraft:air");
+		cmd(world, "gamemode survival @a");
+	}
+
+	private static TuffMason mason(final MinecraftServer server) {
+		return server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), entity -> entity.expedition().isExplorer()).getFirst();
+	}
+
+	// Waits (polling every 10 ticks) until the Mason's trip is in `wanted`, at most `maxTicks`; returns the last state.
+	private static int waitForTrip(final ClientGameTestContext context, final TestSingleplayerContext world, final int wanted, final int maxTicks) {
+		int state = -1;
+		for (int t = 0; t <= maxTicks && state != wanted; t += 10) {
+			context.waitTicks(10);
+			state = world.getServer().computeOnServer(server -> mason(server).expedition().getState());
+		}
+		return state;
 	}
 
 	private static TuffMason spawnMason(final MinecraftServer server, final BlockPos pos, final int tier) {
@@ -574,6 +838,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "kill @e[type=!player]");
 		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
 		cmd(world, "tp @a 110.5 -60 104.5 0 20");
+		context.waitTicks(20);
+		world.getConnection().waitForChunksRender(); // run first, the chunks must be there before the setblocks
 		cmd(world, "setblock 110 " + Y + " 110 minecraft:chest");
 		cmd(world, "fill 112 " + (Y - 1) + " 110 115 " + (Y - 1) + " 112 minecraft:farmland[moisture=7]");
 		cmd(world, "fill 112 " + Y + " 110 115 " + Y + " 112 minecraft:wheat[age=7]");
@@ -1532,7 +1798,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				.filter(pos -> server.overworld().getBlockState(pos).is(sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE)).count());
 		long deepIce = world.getServer().computeOnServer(server -> java.util.stream.StreamSupport.stream(
 				BlockPos.betweenClosed(new BlockPos(2320, -62, 2320), new BlockPos(2335, -38, 2335)).spliterator(), false)
-				.filter(pos -> server.overworld().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.BLUE_ICE)).count());
+				.filter(pos -> server.overworld().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.CHISELED_PACKED_ICE)).count());
 		check(caches == 1 && deepIce > 0, "ice cave wall: the feature placed " + caches + " Frozen Cache wrapped in " + deepIce + " blue ice");
 
 		// Shift + left button swept over three inventory slots: all three go into the chest.
@@ -1895,15 +2161,15 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			int riverMark = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(1810, -62, 1810, 1819, -56, 1819)) {
 				BlockState state = level.getBlockState(pos);
-				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -60 && enclosedIn(level, pos, Blocks.BLUE_ICE) ? 1 : 0;
-				riverMark += state.is(Blocks.BLUE_ICE) && pos.getY() == -57 ? 1 : 0;
+				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -60 && enclosedIn(level, pos, Blocks.CHISELED_PACKED_ICE) ? 1 : 0;
+				riverMark += state.is(Blocks.CHISELED_PACKED_ICE) && pos.getY() == -57 ? 1 : 0;
 			}
 			int ground = 0;
 			int groundDeep = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(1828, -62, 1828, 1880, -47, 1840)) {
 				BlockState state = level.getBlockState(pos);
 				ground += state.is(ModBlocks.FROZEN_CACHE) ? 1 : 0;
-				groundDeep += state.is(Blocks.BLUE_ICE) ? 1 : 0;
+				groundDeep += state.is(Blocks.CHISELED_PACKED_ICE) ? 1 : 0;
 			}
 			return new int[] { riverCache, riverMark, ground, groundDeep };
 		});
@@ -1925,7 +2191,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			for (BlockPos pos : BlockPos.betweenClosed(1860, -61, 1796, 1867, -44, 1803)) {
 				BlockState state = level.getBlockState(pos);
 				cache += state.is(ModBlocks.FROZEN_CACHE) ? 1 : 0;
-				if (state.is(Blocks.BLUE_ICE)) {
+				if (state.is(Blocks.CHISELED_PACKED_ICE)) {
 					for (Direction side : Direction.Plane.HORIZONTAL) {
 						onFace += level.getBlockState(pos.relative(side)).isAir() ? 1 : 0;
 					}
@@ -2885,7 +3151,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		return String.format(java.util.Locale.ROOT, "%.1f", value);
 	}
 
-	// 400 tower chests: the rare extras show up about as often as asked (3 % heart, 10 % sculk, 20 % cobweb).
+	// 400 tower chests: the rare extras show up about as often as asked.
 	private static void towerLoot(final TestSingleplayerContext world) {
 		int[] counts = world.getServer().computeOnServer(server -> {
 			ServerLevel level = server.overworld();
@@ -2893,6 +3159,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			int hearts = 0;
 			int sculk = 0;
 			int webs = 0;
+			int books = 0;
+			int netherite = 0;
 			for (int i = 0; i < 400; i++) {
 				var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
 						.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
@@ -2901,12 +3169,16 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				hearts += items.stream().anyMatch(stack -> stack.is(ModItems.WARDEN_HEART)) ? 1 : 0;
 				sculk += items.stream().anyMatch(stack -> stack.is(Items.SCULK)) ? 1 : 0;
 				webs += items.stream().anyMatch(stack -> stack.is(Items.COBWEB)) ? 1 : 0;
+				books += items.stream().anyMatch(stack -> stack.is(Items.ENCHANTED_BOOK)) ? 1 : 0;
+				netherite += items.stream().anyMatch(stack -> stack.is(Items.NETHERITE_INGOT)) ? 1 : 0;
 			}
-			return new int[] { hearts, sculk, webs };
+			return new int[] { hearts, sculk, webs, books, netherite };
 		});
-		// 12-20 Lonzi: the plain towers' rich loot moved up into the Battle Tower - here no Warden Heart any more, 30 % sculk and cobwebs
-		check(counts[0] == 0 && counts[1] >= 80 && counts[1] <= 160 && counts[2] >= 80 && counts[2] <= 160,
-				"plain tower loot in 400 chests: Warden Heart " + counts[0] + " (0), sculk " + counts[1] + " (~120), cobwebs " + counts[2] + " (~120)");
+		// 12-20 Lonzi (3rd round): a ruin's chest - always max-level books, 6 % Warden Heart, 4 % netherite, 60 % sculk and cobwebs
+		check(counts[0] >= 10 && counts[0] <= 42 && counts[1] >= 200 && counts[1] <= 280 && counts[2] >= 200 && counts[2] <= 280
+				&& counts[3] == 400 && counts[4] >= 5 && counts[4] <= 30,
+				"plain tower loot in 400 chests: Warden Heart " + counts[0] + " (~24), sculk " + counts[1] + " (~240), cobwebs " + counts[2]
+						+ " (~240), max-level book " + counts[3] + " (400), netherite " + counts[4] + " (~16)");
 		// ... and the Battle Tower's top floor (12-20 Lonzi's list): 1-2 god items + 8-12 junk, a Warden Heart in ~20 %, a totem in
 		// ~10 %, never two spawn eggs in one chest
 		int[] mega = world.getServer().computeOnServer(server -> {
@@ -2924,9 +3196,10 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			}
 			return result;
 		});
-		check(mega[0] <= 1 && mega[1] >= 50 && mega[1] <= 115 && mega[2] >= 20 && mega[2] <= 65 && mega[3] >= 9,
-				"Battle Tower floor 8 in 400 chests: at most " + mega[0] + " spawn egg (1), Warden Heart " + mega[1] + " (~80), totem " + mega[2]
-						+ " (~40), at least " + mega[3] + " stacks (9)");
+		// 12-20 (3rd round): 4x the good stuff - a Warden Heart in ~80 %, a totem in ~40 %
+		check(mega[0] <= 1 && mega[1] >= 280 && mega[1] <= 355 && mega[2] >= 125 && mega[2] <= 195 && mega[3] >= 12,
+				"Battle Tower floor 8 in 400 chests: at most " + mega[0] + " spawn egg (1), Warden Heart " + mega[1] + " (~320), totem " + mega[2]
+						+ " (~160), at least " + mega[3] + " stacks (12)");
 
 		// Lonzi 12-15: trial chamber vaults sometimes give an Ancient City Map (5 %, ominous 10 %). This flat world has no city,
 		// so the map stays blank - only its name is counted.
@@ -3066,7 +3339,8 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			}
 			return overflowing;
 		});
-		check(tooLong.isEmpty(), "no page overflows, " + pages.size() + " pages (too long: " + tooLong + ")");
+		check(tooLong.isEmpty(), "no page overflows, " + pages.size() + " pages (too long: " + tooLong
+				+ tooLong.stream().map(i -> " \"" + pages.get(i).getString().substring(0, Math.min(40, pages.get(i).getString().length())) + "\"").toList() + ")");
 		List<Component> proPages = GuideBook.proPages();
 		List<Integer> proTooLong = context.computeOnClient(mc -> {
 			List<Integer> overflowing = new java.util.ArrayList<>();

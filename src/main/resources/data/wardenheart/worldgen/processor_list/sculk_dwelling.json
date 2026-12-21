@@ -46,6 +46,23 @@
             "block": "minecraft:air"
           },
           "output_state": "minecraft:air"
+        },
+        {
+          "input_predicate": {
+            "predicate_type": "minecraft:random_block_match",
+            "block": "minecraft:skeleton_wall_skull",
+            "probability": 0.01
+          },
+          "location_predicate": {
+            "predicate_type": "minecraft:always_true"
+          },
+          "output_state": {
+            "id": "minecraft:dragon_wall_head",
+            "properties": {
+              "facing": "east",
+              "powered": "false"
+            }
+          }
         }
       ]
     }

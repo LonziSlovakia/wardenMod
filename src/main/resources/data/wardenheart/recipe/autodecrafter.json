@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "###",
+    "#C#",
+    "RDR"
+  ],
+  "key": {
+    "#": "minecraft:iron_ingot",
+    "C": "wardenheart:decrafting_table",
+    "R": "minecraft:redstone",
+    "D": "minecraft:dropper"
+  },
+  "result": {
+    "id": "wardenheart:autodecrafter",
+    "count": 1
+  }
+}

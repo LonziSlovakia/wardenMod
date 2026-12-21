@@ -31,7 +31,7 @@
 - **Verzie (Lonzi 12-20 druhé kolo): „ostaňme na 26.4 už“** – pracuje sa iba v tejto vetve, na `main` (26.2) nič neprenášať ani necherry-pickovať.
 - **12-20 (Lonzi: „teraz budem hovoriť len o 26.4.1“) – robené IBA v tejto vetve:**
   - MC **26.4.1** (`gradle.properties`: `minecraft_version=26.4.1`, Fabric API `0.170.0+26.4.1`; `fabric.mod.json` ostáva `~26.4`).
-  - **Deep Ice zrušený** → schránka okolo Frozen Cache je vanilla **blue ice** (Lonzi: vzácny naturálne, aspoň je zábava hádať, či tam cache je).
+  - **Deep Ice zrušený** → schránka okolo Frozen Cache je vanilla **chiseled packed ice** (12-20 2. kolo, predtým blue ice; naturálne sa negeneruje, takže prezradí cache).
     Bez aliasu: v starých svetoch Deep Ice bloky zmiznú. Šance cache (na chunk, druhé kolo podľa Lonziho): ľadovce 1/10, ice spikes 1/20
     (polovica – je ich tam veľa), frozen peaks 2× = 1/5 (vlastný druh `PEAK`: zakopaná v hocijakom kameni pod pásom packed ice, lebo
     „obalená ľadom“ tam skoro nikdy nevyšla), zamrznutá rieka 1/25, zem a steny v snežných biómoch 1/30 (ice spikes 1/60, peaks 1/15), ice caves 13,4 %.
@@ -46,51 +46,91 @@
     (blok pod ním zmizol), efekt sa hneď zníži a čas ostane. Iba v pamäti – po reštarte servera sa zabudne (otvorené, zatiaľ stačí).
   - **Warden brnenie na tele bliká** ako ikony: `EquipmentShimmerMixin` (klient) mení textúru `warden.png` na `warden_shimmer_<0..23>.png`
     (`tools/texgen/gen_warden_worn_shimmer.py`, druhé kolo: 24 snímok po 150 ms, kosínusový prechod – „pomalšie a plynulejšie“).
-  - **Warden Skull**: oči pulzujú ako sculk (8 snímok, `gen_warden_skull.py`, mcmeta frametime 2 – druhé kolo „rýchlejšie“).
+  - **Warden Skull**: oči pulzujú ako sculk (8 snímok, `gen_warden_skull.py`, mcmeta frametime 3 – 3. kolo medzi 5 a 2).
   - **Builder's Wand režim Single** je 1. režim a predvolený (MODE_SINGLE=0, poradie single/fill/swap/rotate): kladie blok z ľavej ruky;
     keď dôjde, doplní rovnaký blok z inventára, potom z bundle. Survival presúva, neduplikuje. Zvuk položenia posiela hráčovi paketom
     (`ClientboundSoundPacket`, inak ho server hráčovi vynechá). Prútik má **Knockback III** (atribút `ATTACK_KNOCKBACK` +3) – na odháňanie mobov.
   - **Battle Tower** (`tools/worldgen/gen_battle_tower.py`): 6/7/8 poschodí (70/25/5 %) × 0/1/2 posledné poschodia s oknami 3x3 (pri schodoch
     ostáva 2x1) = 9 šablón `battle_tower/tower_<poschodia>_<veľké okná>`. Od 4. poschodia pribúdajú diery v podlahe (`HOLES`, nikdy vedľa seba),
     pod strechou krakorcový prechod ako na hradnej veži (`corbels`), strecha s cimburím ostáva. Šírka 17 (aréna o 1 blok väčšia na každú stranu).
-    Truhlice podľa Lonziho zoznamov (1–2 bordel, 3–4 cennosti, 5–6 diamantové veci a knihy, 7 = 1 god item + max knihy, 8 = 1–2 mega god + bordel,
-    Warden Heart 20 %, totem 10 %, max 1 spawn egg na truhlicu). Mobi: 5–6 chainmail/železo, 7 diamant, 8 netherit, každý kus s 35 % enchant I.
-    Strecha 4 vaulty + 1 ominous, Tyrant dropne Ominous Trial Key. Bežné Sculk Towers majú iba skromný loot.
-  - **Sculk Tyrant** (druhé kolo – vlastný dizajn inšpirovaný Monstrosity, nie kópia): väčšie telo (hruď s rebrami a jadrom, pás), ústa
+    Truhlice podľa Lonziho zoznamov (1–2 bordel, 3–4 cennosti, 5–6 diamantové veci a knihy, 7 = god itemy + max knihy, 8 = mega god + bordel),
+    3. kolo „aspoň 4-násobne“: 8. poschodie 4–6 mega god, srdce 80 %, totem 40 %, ingot 50 %; 7. 2–4 great god, mega 25 %; 5–6 great god 15/30 %.
+    Max 1 spawn egg na truhlicu. Predposledné poschodie má 14 dier (`BROKEN_FLOOR`). Spacing 40 (+50 % veží, predtým 49).
+    Mobi: 5–6 chainmail/železo, 7 diamant, 8 netherit, každý kus s 35 % enchant I. Strecha 4 vaulty + 1 ominous, Tyrant dropne Ominous Trial Key.
+  - **Bežná Sculk Tower loot** (`gen_sculk_realm.py` `tower_loot`, 3. kolo 2×): echo 2–8, max knihy 2–4, bordel (zhnité mäso, kosti, diorit,
+    andezit, xp fľašky, semená), sculk 60 %, pavučiny 60 %, Warden Heart 6 %, netherite ingot 4 %. Zapisuj iba `sculk_tower.json` samostatne
+    (celý `main()` prepíše dimenziu do 26.2 formátu – pozri varovanie nižšie).
+  - **Sculk Tyrant** (druhé kolo – vlastný dizajn inšpirovaný Monstrosity, nie kópia; 3. kolo: telo 26×17×16 na textúre (0,64), hlava 10 vysoká
+    = vyššie čelo, rohy ďalej od hlavy, vrchy plameňov prázdne – Lonzi nechcel biele „somarinky“): väčšie telo (hruď s rebrami a jadrom, pás), ústa
     s čeľusťou (otvára pri reve/údere), stredné oko vyššie, mach v strede pästí, animovaný oheň na ramenách (jadro + 4 jazyky), škvrny
     svietia ako Colossovi (8 skupín, vlastná farba, `SculkTyrantRenderer`, textúry `sculk_tyrant_glow_speck<i>.png` z `gen_tyrant.py`).
     Mierka 1.55, hitbox 2.3×3.5, **600 HP** (drak 200, Warden 500, Colossus 1024). Zobudenie: kľačí → vstane → prvý rev. Útok **rev**
-    (bližšie ako 12 blokov, cooldown 22 s): všetci hráči do 16 blokov stun 1 s (`WardenStun`) + nevoľnosť 10 s, škvrny zasvietia naplno.
+    (bližšie ako 12 blokov, cooldown 22 s): všetci hráči do 16 blokov stun 1,5 s (`WardenStun`) + nevoľnosť 10 s, škvrny zasvietia naplno.
     **Úder o zem**: hráč vo vzduchu odletí iba 1/3. Dýchanie: pästi naraz, telo proti nim. Spawn egg `sculk_tyrant_spawn_egg` (`gen_tyrant_egg.py`).
     Drop aj Sculk trim (50 %).
   - **Colossus chôdza**: rozkmit nôh už nezávisí lineárne od rýchlosti (pri prechádzke mal 4°, vyzeral ako figúrka), prechádzka rýchlejšia (0.7).
-    Druhé kolo: pred krokom sa najprv pozrie na cieľ (25 tickov), postojačky sa obzerá – hlava až 75° od tela, potom sa otočí telo.
+    Druhé kolo: pred krokom sa najprv pozrie na cieľ (25 tickov), postojačky sa obzerá – hlava až 60° od tela (75 bolo veľa), potom sa otočí telo.
   - **Domčeky v Realme** (`gen_dwellings.py`, druhé kolo): 2× vzácnejšie (spacing 17), trapdoor zarovno so zemou (`start_height = -GROUND-BASE`;
     šablóny majú podlahu izby na y `BASE`=4, pod ňou je miesto pre trezor), 20 rozložení na vchod, 1–4 náhodné pracovné bloky (aj kovadliny,
-    knižnica, jukebox…), armor stand s 1–2 (zriedka 3) kusmi brnenia (30 %), obrazy v 50 % + druhý 25 % (rozloženie 0 vždy – test),
+    knižnica, jukebox…), armor stand s 1–2 (zriedka 3) kusmi brnenia (65 %, pri hociktorej stene), obrazy v 50 % + druhý 25 % (rozloženie 0
+    vždy – test) + obraz 1x2 v 60 % (aby obraz nad trezorom nebol podozrivý). Obraz: `Pos` musí byť VNÚTRI kotviaceho bloku (1x2 malo y+1.0 →
+    hra ho zavesila o blok vyššie, do stropu, a po 100 tickoch odpadol – Lonziho zničený obraz nad trezorom; test čaká 11 s),
     piestové dvere majú páku aj vnútri (OFF; ktorákoľvek ON = zatvorené). Loot: poškodené nástroje (krompáče, nožnice, echo shears, claw)
     so slabým enchantom, zriedka poškodené brnenie (meď/zlato > železo/chainmail > diamant/netherit).
     **Trezor 5 %** (rozloženie 1): obraz 1x2 na východnej stene zakrýva dvere z dvoch tabuliek (obraz potrebuje „pevný“ blok za sebou – tabuľka
-    je pevná, ale bez kolízie), za ním rebrík dole do miestnosti pod izbou: truhlica `chests/sculk_dwelling_vault`, armor stand v plnom brnení,
-    pozostatky majiteľa (lebka + kosti) s poslednou stranou denníka (môj nápad navyše). Ďalšie nápady na trezor sú v `NAPADY.md`.
+    je pevná, ale bez kolízie), za ním rebrík dole do miestnosti pod izbou: 6 truhlíc `chests/sculk_dwelling_vault` (4 v rade + 2 v rohoch;
+    3. kolo „bomby“: diamanty, netherite scrap/ingoty, enchant gapple, totem, 60 % diamant/netherit vec s enchantom 30–39, 15 % kus Warden brnenia,
+    1–2 knihy 30–39, elytra 5 %, dračie vajce 0,4 %/truhlica), armor stand v plnom brnení, lebka na stene (1 % dračia hlava – processor
+    `random_block_match` v `processor_list/sculk_dwelling.json`, cez `/place template` sa neuplatní), lampáše na zemi (trezor je 2 vysoký,
+    na truhlici lampáš nevydrží), pozostatky majiteľa s poslednou stranou denníka. Spawn na test: `/place template
+    wardenheart:sculk_dwelling/hatch_1 ~ ~-9 ~` (layout 1 každého vchodu má trezor). Ďalšie nápady na trezor sú v `NAPADY.md`.
   - **Tuff Mason – bojovník** (6. level, Rosite na baníka, skin `tuff_mason_t6.png`, `MasonFighter.java`): sleduje majiteľa ako vlk, útočí na to,
     čo útočí na majiteľa, čo majiteľ udrie, a na monštrá v okolí (nie creeper, enderman, zombified piglin, warden, bossovia). Sila: meč v ruke + 10
     (základ ATTACK_DAMAGE 11 + modifikátor meča), päsť 11 (= rosite náramok). Luk v ľavej ruke: strieľa na lietajúce/strieľajúce (blaze, ghast,
     drak, kostlivci, pavúky, vexy, phantomy, witch, breeze, shulker) a na to, kam nedosiahne. 80 HP, majiteľ mu neublíži.
     Rozkazy: prázdna ruka = sleduj / ostaň tu; **Mason's Plan na vanilla cushion** = ide si naň sadnúť a stráži 12 blokov (vstane, bojuje,
     sadne si späť); Plan na Masona = späť k práci pri truhlici. Meč/luk sa dávajú klikom, pri zdvihnutí Masona sa vrátia hráčovi.
-    Test sekcia `masonFighter`.
+    Test sekcia `masonFighter`. 3. kolo: Plan na cushion viaže najbližšieho vlastného Masona hocijakého levelu – bojovník stráži, ostatní
+    to berú ako posteľ (`TuffMason.setBed`, `NapGoal`): v noci (`isDarkOutside`) na ňom sedia do rána, iba keď pracujú a sú doma.
+  - **Mason výpravy** (`MasonExpedition.java`, 3. kolo, vrstva medzi drevorubačom a diamond hoe): kompas naučí (`MASON_EXPLORER`, ostáva
+    po zdvihnutí); bez neho diamond hoe odmietne. Ďalší kompas doma = prepínač: ostane doma a kompas vráti / znova chodí (kompas si vezme).
+    Odchádza pešo s kompasom v ruke, zmizne až mimo dohľadu hráča (48 blokov, 1–2 min), skrytý pri truhlici, 2–5 MC dní, vráti sa 20–28
+    blokov od truhlice (3 zvony), vyloží biome loot (15 kitov + lucky 15 %/deň) do truhlice. Znova ide, keď hráč vyberie ≥ 75 % a prešiel deň.
+    Test `expedition` (hráč ide do spectator – tp ďaleko nechal Masonov chunk mimo simulácie).
   - **Sculk trim** (Lonzi vybral z matice: srdce a žilky × žiara zo srdca): šablóna `sculk_armor_trim_smithing_template` (Battle Tower 7–8,
     Tyrant 50 %, kópia = 7 diamantov + sculk), vzor `trim_pattern/sculk.json`. Vždy sculk farby (nie farba materiálu): `SculkTrimMixin` vráti
     pre tento vzor textúru bez palety a mení ju podľa času (16 snímok po 75 ms = úder srdca 1,2 s). Textúry `textures/trims/entity/
     humanoid(_leggings)/sculk_<i>.png` z `tools/texgen/gen_sculk_trim.py` (berie vzor a animáciu z `gen_sculk_trim_matrix.py`).
     Lonzi to vyskúša a povie, čo zmeniť.
-  - **DOČASNÉ – návrhy Pearl Clam** (a obrovská mušľa, b hrebenatka, c sculk mušľa; model + iná ikonka): `tools/texgen/gen_pearl_clam_proposals.py`,
-    súbory `assets/wardenheart/{items,models/item,textures/item}/proposal/`, test sekcia `pearlClamProposals`, náhľady `grafika/block/pearl_clam_navrhy*.png`.
-    V hre: `/give @s stick[item_model="wardenheart:proposal/pearl_clam_a"]` (alebo `_a_icon`). Po výbere zmazať všetko okrem vybraného.
-  - Knihy: BOOK_VERSION 29; Warden probook má na konci „All the guides“ (svätyne, šardy, psy, Pearl Chunk + náramok, prútik, Battle Tower,
+  - **DOČASNÉ – návrhy Pearl Clam** (3. kolo: Lonzi nechal súčasnú, chcel iba drobné vylepšenia – d rebrá + lesklá perla, e + dúhové vnútro
+    a guľatejšia perla, f + viac otvorené, zúbky, tmavý pánt): `tools/texgen/gen_pearl_clam_proposals.py`, súbory
+    `assets/wardenheart/{items,models/item,textures/item}/proposal/`, test `pearlClamProposals`, náhľad `grafika/block/pearl_clam_navrhy_d_e_f.png`.
+    V hre: `/give @s stick[item_model="wardenheart:proposal/pearl_clam_d"]`. Po výbere zmazať všetko okrem vybraného.
+  - **Frozen Cache** 3. kolo: 21 % mapa ku štruktúre (12 máp: loď, dediny snowy/plains/taiga, igloo – vlastný tag `on_igloo_maps`,
+    mansion, zriedka monument, pyramída, jungle temple, trial chambers, ancient city, poklad), ľadové jaskyne 3× (0.402).
+  - Mason upgrade na stavbára berie Sulfur (v 26.4 je to blok), Potent Sulfur aj pušný prach. Rosite a rosite ore sú v creative.
+  - Knihy: BOOK_VERSION 32 (obrázky receptov U+E01B–E021 (+ amber_block): autodecrafter, amber perla/srdce, 3× amber klony – typ `plus_rows`); Warden probook má na konci „All the guides“ (svätyne, šardy, psy, Pearl Chunk + náramok, prútik, Battle Tower,
     Tyrant, Mason bojovník) – Lonzi: „všetky návody nech sú vo warden probook“. Nový návod pridávaj aj tam.
-  - Pripomenúť Lonzimu: Amber / Cloning Gem a Decrafting table (rozhodnuté, nerobené – `NAPADY.md`).
+  - **Decrafting Table** (12-21, `block/Decrafting.java` + `DecraftingTableMenu` + `client/screen/DecraftingTableScreen`): obráti hocijaký
+    shaped/shapeless recept (aj bloky). Výber receptu: pomenovaný ako item → najmenší výsledok (ingot → 9 nuggetov) → podľa mena. Nikdy:
+    recept s výsledkom medzi surovinami (Amber klony, kópie šablón), surovina so zvyškom v mriežke (koláč – mlieko), špeciálne recepty,
+    plná shulker box / bundle. Poškodené: round(počet × životnosť) z každej suroviny, enchanty sa strácajú. Tag (#planks) → prvý item (dub).
+    Bez crafting receptu obráti aj smithing_transform (Lonzi 12-21): netherite vec → diamantová + ingot + šablóna, Warden vec → netherite
+    + Warden Heart + šablóna (vec si nechá enchanty, meno, trim a podiel životnosti; ingot/srdce/šablóna iba pri ≥ 50 %).
+    GUI: vstup vľavo, mriežka 3×3 = náhľad (vyblednutý), zobratie čohokoľvek = decraft, zvyšok mriežky sa stane skutočným. Textúra GUI
+    z vanilla crafting_table (`tools/texgen/gen_decrafting.py`). Nedá sa craftiť: archeológia v trail ruins (`DecraftingLoot`, +1 položka
+    do `archaeology/trail_ruins_rare`, 1/13 na vzácny štrk ≈ každá 5. ruina).
+  - **Autodecrafter** = recept craftera s Decrafting Table v strede. 9 slotov (1. vstup, 8 výstup), každých 8 tickov jeden decraft, ak sa
+    všetko zmestí; redstone ho zastaví; násypky vkladajú zhora/zboku, berú zospodu. GUI = vanilla 9x1 truhlica.
+  - **Amber** (12-21): Amber + iron/gold/copper ingot, coal, diamond, emerald, lapis, redstone, quartz, amethyst shard, netherite scrap = 2
+    (`recipe/amber_*.json`; netherite ingot NIE). 2 Amber + ender pearl / blaze rod / breeze rod = 2. 4 Amber do kríža: perla, ghast tear,
+    prismarine shard/crystals = 2. 8 Amber dookola: nether star, Frozen Echo Shard = 2. Block of Amber (9 Amber, svieti 10, textúra = zlatý
+    blok v jantárových farbách + med, `gen_decrafting.py`). Warden Heart (stack 1): 8 Amber okolo → vlastný typ receptu
+    `wardenheart:crafting_amber_keep` (`AmberKeepRecipe` – výsledok 1 srdce, pôvodné ostane v mriežke). Loot: Battle Tower truhlice 60 %
+    (1, od 5. poschodia 1–2), vaulty Battle Tower majú vlastné tabuľky `chests/battle_tower/vault(_ominous)` = vanilla reward + Amber
+    50 % 1–2 / ominous 2–4 (iba nové veže), Sculk Tower 20 % 1–2, domčeky 10 % 1–2 (aj trezor), vanilla abandoned camp (bežná truhlica
+    v stane, `DecraftingLoot`) 80 % presne 1. Textúra: jantár s komárom. Loot tabuľky 26.4: pool má `"condition": {…}` (nie `conditions`).
+    Test sekcia `decrafting`. Návrhy ďalších klonov čakajú na Lonziho (v `NAPADY.md`).
 - Test Frozen Cache (sekcia `v156`) na 26.4 padá často a zakaždým inde: raz rieka (`bed=0`), raz zakopané cache (`0 of 4 tries`,
   12-15 3× po sebe). Na main prechádza. Generovanie cache sa 12-15 nemenilo (iba textúry) – OTVORENÉ: zistiť, prečo `place feature`
   na 26.4 občas nič nepostaví (môže to byť aj skutočná chyba vo svete, nielen v teste).
@@ -185,7 +225,7 @@ Hotové a otestované v hre (`V12FeaturesTest`, 63 kontrol):
 - Colossus má **1024 HP** (strop hry) a každý zásah sa škáluje tak, aby vydržal ako pri 1250 (`hurtServer`). V teste použil všetky 4 akcie a šiel po hráčovi.
 - 3× viac divých wispov (`WISP_SPAWN_RARITY` 3→1, skupiny 2–3).
 - Loot veže: 3 % Warden Heart, 10 % 1–3 kôpky 1–6 sculku, 20 % 1–2 pavučiny (v `gen_sculk_realm.py`).
-- **Rosite** (TAJNÉ ako Double Claw: nie je v creative tabe, kniha iba naznačuje „something pink“): `rosite_ore` v sculku 2–5 blokov pod povrchom Realmu, nikdy pri vzduchu,
+- **Rosite** (kniha iba naznačuje „something pink“; 12-20 Lonzi: Rosite a ruda UŽ SÚ v creative, za Ancient Flint / Ancient Debris): `rosite_ore` v sculku 2–5 blokov pod povrchom Realmu, nikdy pri vzduchu,
   1 pokus na 24 chunkov (`ROSITE_CHUNKS`), v tagu `c:ores` → wisp naň ukáže. `item/RositeInfusion.java` + `mixin/AnvilRositeMixin`: Rosite + zbraň/nástroj/spear/luk na kovadline
   (5 levelov, raz na item) = +10 damage a polovičný attack speed. Luk nemá atribút damage, jeho šípy dajú +10 ako druhý zásah; rýchlosť naťahovania ostáva.
 - Kniha (BOOK_VERSION 8): nové strany k masonovi, plánu, houndovi, sentinelovi, digesteru, bossovi; recepty staff/wand/digester; easter egg strana o Disc 5 medzi dvoma
@@ -399,7 +439,7 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
   za koženými, **všetky náramky** (bez šperku + 7 so šperkom, `bracelets()`) za Totem of Undying; Siphoning Table za brúskou, Digester za
   kompostérom, Warden Skull za hlavou piglina (predtým v Ingredients); Deep Ice + Frozen Cache za modrým ľadom, Pearl Clam za morskou uhorkou;
   Spore Honey za medom (Food & Drinks); Heart/Void Shard/Flint/Frozen Echo Shard za echo shardom, Pearl za nautilom, šablóna za netheritovou;
-  Colossus vajce abecedne za lososom. Tajné (Double Claw, Rosite, ruda, rosite náramok) a Lantern Gem v creative nie sú.
+  Colossus vajce abecedne za lososom. Tajné (Double Claw, rosite náramok) a Lantern Gem v creative nie sú; Rosite a ruda áno (12-20).
 - **Lantern charm silnejší** (Lonzi): pri hráčovi 15 (maximum hry, predtým 14), miesto pohľadu s Claw ostáva 14 ako fakľa. `STEPS` {0,3,6,9,12,14,15}.
 - Test `lanternCharm` kontroluje aj creative (8 náramkov za totemom, bez rositu, Echo Shears za nožnicami, Warden meč za netheritovým).
 

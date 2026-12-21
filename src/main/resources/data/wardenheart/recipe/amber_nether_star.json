@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "AXA",
+    "AAA"
+  ],
+  "key": {
+    "A": "wardenheart:amber",
+    "X": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "minecraft:nether_star",
+    "count": 2
+  }
+}

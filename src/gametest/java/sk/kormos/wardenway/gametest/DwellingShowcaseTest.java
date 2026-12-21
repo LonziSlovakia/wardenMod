@@ -114,10 +114,24 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 				int zRoom = Z0 + row * ROW + (row == 0 ? 0 : TRENCH);
 				checkLoot(world, ENTRANCES[row], X0, ground - GROUND, zRoom);
 			}
-			int paintings = world.getServer().computeOnServer(server -> server.getLevel(ModDimensions.POCKET)
-					.getEntitiesOfClass(Painting.class, new AABB(x1, ground - 10, z1, CUTAWAY_X - 4, ground + 10, z2)).size());
+			java.util.List<String> hung = world.getServer().computeOnServer(server -> server.getLevel(ModDimensions.POCKET)
+					.getEntitiesOfClass(Painting.class, new AABB(x1, ground - 10, z1, X0 + 3 * COLUMN, ground + 10, z2)).stream()
+					.map(p -> p.getPos().toShortString() + " " + p.getDirection() + " " + p.getVariant().getRegisteredName()).toList());
+			int paintings = hung.size();
 			check(paintings >= 2 * ENTRANCES.length, "layouts 0 and 1 (vault) of every entrance have their paintings (" + paintings + ")");
+			// 12-20 (3rd round) Lonzi's vault painting was gone: a hanging entity checks every 100 ticks that it still fits - wait for it
+			context.waitTicks(220);
+			java.util.List<String> left = world.getServer().computeOnServer(server -> server.getLevel(ModDimensions.POCKET)
+					.getEntitiesOfClass(Painting.class, new AABB(x1, ground - 10, z1, X0 + 3 * COLUMN, ground + 10, z2)).stream()
+					.map(p -> p.getPos().toShortString() + " " + p.getDirection() + " " + p.getVariant().getRegisteredName()).toList());
+			check(left.size() == paintings, "after 11 s every painting still hangs (" + left.size() + " of " + paintings + "), fell: "
+					+ hung.stream().filter(h -> !left.contains(h)).toList());
+			int stands = world.getServer().computeOnServer(server -> server.getLevel(ModDimensions.POCKET)
+					.getEntitiesOfClass(ArmorStand.class, new AABB(x1, ground - 10, z1, X0 + 3 * COLUMN, ground + 10, z2)).size());
+			check(stands >= ENTRANCES.length + 4, "armor stands are common now: " + stands + " in " + ENTRANCES.length * 3 + " dwellings (" + ENTRANCES.length + " of them in vaults)");
 			vaults(world, ground, x1, z1, z2);
+			// the hatch row's vault (layout 1) from its east end: the row of chests, the stand, the remains
+			shot(context, world, "dwelling_7_vault_inside", fmt("tp @a %.1f %d %.1f 105 12", X0 + COLUMN + 6.3, ground - GROUND - 3, Z0 + 3.5));
 
 			for (int row = 0; row < ENTRANCES.length; row++) {
 				int zRow = Z0 + row * ROW;
@@ -185,14 +199,26 @@ public class DwellingShowcaseTest implements FabricClientGameTest {
 				full += all ? 1 : 0;
 			}
 			int tall = 0;
+			int overSigns = 0;
 			for (Painting painting : realm.getEntitiesOfClass(Painting.class, new AABB(x1, floor, z1, CUTAWAY_X - 4, floor + 3, z2))) {
-				tall += painting.getVariant().value().height() == 2 ? 1 : 0;
+				boolean isTall = painting.getVariant().value().height() == 2;
+				tall += isTall ? 1 : 0;
+				overSigns += isTall && realm.getBlockState(painting.getPos().relative(painting.getDirection().getOpposite()))
+						.getBlock() instanceof net.minecraft.world.level.block.SignBlock ? 1 : 0;
 			}
-			return new int[] { full, tall };
+			int chests = 0;
+			for (int x = x1; x < CUTAWAY_X - 4; x++) {
+				for (int z = z1; z < z2; z++) {
+					chests += realm.getBlockEntity(new net.minecraft.core.BlockPos(x, floor - 3, z)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity ? 1 : 0;
+				}
+			}
+			return new int[] { full, overSigns, tall, chests };
 		});
-		System.out.println("[wardenheart-test] vaults: " + found[0] + " fully armored stands, " + found[1] + " tall paintings");
+		System.out.println("[wardenheart-test] vaults: " + found[0] + " fully armored stands, " + found[2] + " tall paintings in all rooms");
 		check(found[0] == ENTRANCES.length, "every vault has its fully armored stand (" + found[0] + ")");
-		check(found[1] == ENTRANCES.length, "every vault's way in is hidden behind a tall painting (" + found[1] + ")");
+		check(found[1] == ENTRANCES.length && found[2] > 2 * ENTRANCES.length, "every vault's way in is hidden behind a tall painting (" + found[1]
+				+ "), and tall paintings are common in other rooms too (" + found[2] + " in all)");
+		check(found[3] == 6 * ENTRANCES.length, "every vault has 6 chests (" + found[3] + ")");
 	}
 
 	// Uses the trapdoor, the iron door's outside button and the piston door's lever like a player would.

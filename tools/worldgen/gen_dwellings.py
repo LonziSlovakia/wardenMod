@@ -34,9 +34,10 @@ WORKSTATIONS = ["composter", "smoker", "blast_furnace", "cartography_table", "br
                 "jukebox", "note_block", "decorated_pot", "flower_pot", "potted_dead_bush"]
 BED_COLORS = ["red", "brown", "gray", "light_gray", "cyan", "white", "green", "blue"]
 PAINTINGS = ["kebab", "aztec", "alban", "aztec2", "bomb", "plant", "wasteland", "meditative"]   # 1x1
-TALL_PAINTINGS = ["wanderer", "graham", "prairie_ride"]   # 1x2 - over the vault's hidden way in
+TALL_PAINTINGS = ["wanderer", "graham", "prairie_ride"]   # 1x2 - over the vault's hidden way in, and common in rooms too
 PAINTING_CHANCE = 0.5        # besides layout 0 (always, the test counts it) and the vault layout
 SECOND_PAINTING = 0.25
+TALL_PAINTING_CHANCE = 0.6   # 12-20 Lonzi (3rd round): tall paintings are common, so the one over a vault doesn't give it away
 
 # Armor: (item prefix, durability multiplier) - max damage = slot base x multiplier like vanilla; copper a bit lower to be safe.
 ARMOR_SLOTS = [("head", "helmet", 11), ("chest", "chestplate", 16), ("legs", "leggings", 15), ("feet", "boots", 13)]
@@ -47,7 +48,10 @@ ARMOR_ENCHANTS = {"head": ["protection", "blast_protection", "projectile_protect
                   "chest": ["protection", "fire_protection", "blast_protection", "unbreaking"],
                   "legs": ["protection", "projectile_protection", "unbreaking"],
                   "feet": ["protection", "feather_falling", "unbreaking"]}
-STAND_CHANCE = 0.3
+STAND_CHANCE = 0.65          # 12-20 Lonzi (3rd round): "armor standy som moc nevidel" (was 0.3, and only at the north wall)
+VAULT_CHESTS = 6             # a row of chests in the vault
+DRAGON_HEAD = 0.01           # the skull on the vault wall is a dragon head (processor rule)
+AMBER_CHANCE = 0.1           # 12-21 Lonzi: Amber in 10 % of the chests (vault chests too)
 WALLS = [("cobbled_deepslate", 60), ("deepslate_bricks", 20), ("tuff", 10), ("mossy_cobblestone", 10)]
 FLOORS = ["spruce_planks", "dark_oak_planks", "oak_planks"]
 
@@ -147,7 +151,9 @@ def armor_stand(x, y, z, equipment):
 # Facing bytes: 0 south, 1 west, 2 north, 3 east. A 1x2 painting covers y and y + 1.
 def painting(x, y, z, facing, variant, tall=False):
     off = {0: (0, -1), 1: (1, 0), 2: (0, 1), 3: (-1, 0)}[facing]
-    pos = [Double(x + 0.5 + off[0] * 0.46875), Double(y + (1.0 if tall else 0.5)), Double(z + 0.5 + off[1] * 0.46875)]
+    # 12-20 fix: Pos must lie inside the anchor block - the game takes the block it is in as the anchor (a tall one used to get
+    # y + 1.0 = the block above, then hung into the ceiling and broke after a few seconds).
+    pos = [Double(x + 0.5 + off[0] * 0.46875), Double(y + 0.5), Double(z + 0.5 + off[1] * 0.46875)]
     return {"pos": pos, "blockPos": [x, y, z],
             "nbt": {"id": "minecraft:painting", "variant": "minecraft:" + variant, "facing": Byte(facing), "block_pos": IntArray([x, y, z])}}
 
@@ -203,6 +209,14 @@ def build_dwelling(entrance, seed):
         reserved.add((5, 3))      # the tall painting over the vault's way in hangs here
         upper.add((5, 3))
         build_vault(rnd, put, wall, entities, z0, blocks)
+    # A tall painting on a side or the back wall (its cell stays free at both heights).
+    if rnd.random() < TALL_PAINTING_CHANCE:
+        walls = [(1, z, 3) for z in (2, 3, 4)] + [(5, z, 1) for z in (2, 4)] + [(x, 5, 2) for x in (2, 3, 4)]
+        walls = [w for w in walls if (w[0], w[1]) not in reserved]
+        x, z, facing = rnd.choice(walls)
+        reserved.add((x, z))
+        upper.add((x, z))
+        entities.append(painting(x, BASE + 1, z0 + z, facing, rnd.choice(TALL_PAINTINGS), tall=True))
 
     if entrance == "hatch":
         # Ladder on the north wall from the floor through the ceiling, closed trapdoor flush with the ground.
@@ -287,9 +301,9 @@ def build_dwelling(entrance, seed):
             put(x, 2, z, state("soul_wall_torch", facing="east" if x == 1 else "west"))
             upper.add((x, z))
 
-    # Armor stand at the north wall with a piece or two of armor (Lonzi 12-20).
+    # Armor stand by a wall with a piece or two of armor (Lonzi 12-20).
     if rnd.random() < STAND_CHANCE:
-        c = take(lambda c: c[1] == 1 and c[0] != 3 and c not in upper)
+        c = take(lambda c: c not in upper)
         if c:
             same = weighted(rnd, STAND_MATERIALS) if rnd.random() < 0.5 else None
             equipment = {slot: armor_piece(rnd, same or weighted(rnd, STAND_MATERIALS), slot, 0.6, 0.3) for slot in stand_slots(rnd)}
@@ -332,12 +346,18 @@ def build_vault(rnd, put, wall, entities, z0, blocks):
         put(6, y, 3, state("spruce_sign", rotation=12, waterlogged=False))
     entities.append(painting(5, BASE + 1, z0 + 3, 1, rnd.choice(TALL_PAINTINGS), tall=True))
 
-    put(1, -4, 1, state("cobbled_deepslate"))
-    put(2, -3, 1, state("chest", facing="south", type="single", waterlogged=False),
-        {"id": "minecraft:chest", "LootTable": f"{NS}:chests/sculk_dwelling_vault"})
-    put(1, -3, 5, state("barrel", facing="up", open=False), {"id": "minecraft:barrel", "LootTable": f"{NS}:chests/sculk_dwelling"})
-    for x, z in ((1, 1), (6, 5)):
-        put(x, -3, z, state("soul_lantern", hanging=False, waterlogged=False))
+    # 12-20 Lonzi (3rd round): "oveľa viac v tom trezore" - a row of chests along the north wall, two more in the south corners
+    for x in range(1, 1 + VAULT_CHESTS - 2):
+        put(x, -3, 1, state("chest", facing="south", type="single", waterlogged=False),
+            {"id": "minecraft:chest", "LootTable": f"{NS}:chests/sculk_dwelling_vault"})
+    for x in (1, 6):
+        put(x, -3, 5, state("chest", facing="north", type="single", waterlogged=False),
+            {"id": "minecraft:chest", "LootTable": f"{NS}:chests/sculk_dwelling_vault"})
+    put(2, -3, 5, state("barrel", facing="up", open=False), {"id": "minecraft:barrel", "LootTable": f"{NS}:chests/sculk_dwelling"})
+    for x, z in ((5, 1), (1, 4)):                 # on the floor: the vault is only 2 high (a hanging one is in the way) and a chest's
+        put(x, -3, z, state("soul_lantern", hanging=False, waterlogged=False))   # top can't hold one
+    # a trophy on the west wall: a skeleton skull, 1 % a dragon head (processors())
+    put(1, -2, 3, state("skeleton_wall_skull", facing="east"))
     # the remains: a skull on bone blocks in the corner, the last diary page next to him
     put(4, -3, 5, state("bone_block", axis="x"))
     put(5, -3, 5, state("bone_block", axis="y"))
@@ -349,7 +369,7 @@ def build_vault(rnd, put, wall, entities, z0, blocks):
     put(3, -3, 5, state("lectern", facing="north", has_book=True, powered=False), {"id": "minecraft:lectern", "Book": book, "Page": 0})
     material = weighted(rnd, VAULT_MATERIALS)
     equipment = {slot: armor_piece(rnd, material, slot, 0.3, 0.5, max_level=2) for slot, _, _ in ARMOR_SLOTS}
-    entities.append(armor_stand(4, BASE - 3, z0 + 1, equipment))
+    entities.append(armor_stand(6, BASE - 3, z0 + 1, equipment))
 
 
 # Stairs in an open trench north of the room (z -1 = landing in front of the door, steps up to the ground at z -7).
@@ -431,6 +451,11 @@ def processors():
     rules = [{"input_predicate": {"predicate_type": "minecraft:block_match", "block": "minecraft:" + name},
               "location_predicate": {"predicate_type": "minecraft:block_match", "block": "minecraft:air"},
               "output_state": output_state("air")} for name, _ in WALLS]
+    # the vault's wall skull: 1 % a dragon head (only vaults have a skeleton WALL skull)
+    rules.append({"input_predicate": {"predicate_type": "minecraft:random_block_match", "block": "minecraft:skeleton_wall_skull",
+                                      "probability": DRAGON_HEAD},
+                  "location_predicate": {"predicate_type": "minecraft:always_true"},
+                  "output_state": {"id": "minecraft:dragon_wall_head", "properties": {"facing": "east", "powered": "false"}}})
     return {"processors": [{"processor_type": "minecraft:rule", "rules": rules}]}
 
 
@@ -474,6 +499,7 @@ def loot():
         chance(0.18, None) | {"entries": armor},
         chance(0.6, item("poisonous_potato", 1, 1, 3)),
         chance(0.4, item("cobweb", 1, 1, 2)),
+        chance(AMBER_CHANCE, item(f"{NS}:amber", 1, 1, 2)),   # 12-21 Lonzi: Amber in 10 % of the dwellings' chests
         {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 3}, "entries": [
             item("coal", 20, 2, 8), item("raw_iron", 14, 1, 4), item("iron_ingot", 8, 1, 3), item("string", 12, 1, 4), item("bone", 12, 1, 4),
             item("arrow", 8, 3, 10), item("leather", 8, 1, 3), item("paper", 8, 1, 4), item("candle", 6), item("emerald", 4, 1, 2),
@@ -489,7 +515,7 @@ def loot():
     ], "random_sequence": f"{NS}:chests/sculk_dwelling"}
 
 
-# The vault's chest (VAULT_LAYOUT): what the owner hid - always emeralds, good chance of diamonds and a book, sometimes a way home.
+# The vault's chests (VAULT_LAYOUT): what the owner hid - his treasure.
 def vault_loot():
     def item(name, weight, lo=1, hi=1):
         e = {"type": "minecraft:item", "name": name if ":" in name else "minecraft:" + name, "weight": weight}
@@ -500,16 +526,31 @@ def vault_loot():
     def chance(p, entry):
         return {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": p}], "entries": [entry]}
 
-    book = item("book", 1)
-    book["functions"] = [{"function": "minecraft:enchant_randomly"}]
+    def gear(name, weight, lo=30, hi=39):
+        e = item(name, weight)
+        e["functions"] = [{"function": "minecraft:enchant_with_levels", "levels": {"type": "minecraft:uniform", "min": lo, "max": hi}}]
+        return e
+
+    # 12-20 Lonzi (3rd round): "bomby, je to trezor a vzácny" - treasure in every chest, enchanted gear, netherite, Warden armor
+    pieces = ("sword", "pickaxe", "axe", "shovel", "helmet", "chestplate", "leggings", "boots")
     return {"type": "minecraft:chest", "pools": [
-        {"rolls": 1, "entries": [item("emerald", 1, 4, 12)]},
-        {"rolls": {"type": "minecraft:uniform", "min": 2, "max": 4}, "entries": [
-            item("gold_ingot", 10, 2, 7), item("iron_ingot", 10, 3, 9), item("diamond", 5, 1, 3), item("lapis_lazuli", 6, 4, 12),
-            item("experience_bottle", 6, 3, 8), item("golden_apple", 3), item("name_tag", 2), item("echo_shard", 4, 2, 5)]},
-        chance(0.5, book),
-        chance(0.15, item(f"{NS}:echo_pearl", 1)),
-        chance(0.04, item(f"{NS}:warden_heart", 1)),
+        {"rolls": 1, "entries": [item("emerald", 3, 6, 20), item("gold_ingot", 2, 6, 16), item("diamond", 1, 2, 6)]},
+        {"rolls": {"type": "minecraft:uniform", "min": 3, "max": 5}, "entries": [
+            item("diamond", 10, 2, 6), item("netherite_scrap", 6, 1, 3), item("netherite_ingot", 4, 1, 2), item("gold_block", 4),
+            item("emerald_block", 3, 1, 2), item("diamond_block", 2), item("golden_apple", 6, 1, 3), item("enchanted_golden_apple", 2),
+            item("experience_bottle", 8, 4, 12), item("echo_shard", 6, 3, 8), item("name_tag", 3), item("totem_of_undying", 2),
+            item("heart_of_the_sea", 1), item("nautilus_shell", 2, 1, 3), item("amethyst_shard", 4, 4, 12), item("trial_key", 2, 1, 2),
+            item("ominous_trial_key", 1)]},
+        {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.6}],
+         "entries": [gear(f"diamond_{p}", 2) for p in pieces] + [gear(f"netherite_{p}", 1) for p in pieces]},
+        {"rolls": 1, "conditions": [{"condition": "minecraft:random_chance", "chance": 0.15}],
+         "entries": [item(f"{NS}:warden_{p}", 1) for p in pieces]},
+        {"rolls": {"type": "minecraft:uniform", "min": 1, "max": 2}, "entries": [gear("book", 1)]},
+        chance(0.25, item(f"{NS}:echo_pearl", 1)),
+        chance(0.15, item(f"{NS}:warden_heart", 1)),
+        chance(0.05, item("elytra", 1)),
+        chance(0.004, item("dragon_egg", 1)),   # ~2 % a vault (6 chests)
+        chance(AMBER_CHANCE, item(f"{NS}:amber", 1, 1, 2)),
     ], "random_sequence": f"{NS}:chests/sculk_dwelling_vault"}
 
 

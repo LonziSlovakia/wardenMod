@@ -20,8 +20,8 @@ W, H = 256, 128
 
 # (u, v, w, h, d) - must match SculkTyrantModel.createBodyLayer
 BOXES = {
-    "body": (0, 0, 22, 14, 14),
-    "head": (72, 0, 10, 8, 9),
+    "body": (0, 64, 26, 17, 16),     # 12-20 (3rd round) Lonzi: a bigger body (was 22x14x14 at 0,0), the head clearly smaller
+    "head": (72, 0, 10, 10, 9),      # 2 px higher forehead (was 8 high)
     "jaw": (90, 28, 9, 3, 8),
     "chest": (124, 28, 16, 10, 3),
     "waist": (162, 28, 14, 5, 10),
@@ -121,7 +121,8 @@ def bone(img, name, rng, moss_rows=2):
                 px(img, x0 + x, y0 + y, c)
 
 
-# Soul fire: blue at the bottom of each side face, white-cyan tongues licking up; the top face a bright core.
+# Soul fire: blue at the bottom of each side face, white-cyan tongues licking up; the top face stays empty (12-20 Lonzi: no white
+# plates on top of the flames).
 def flame(img, glow, rng, name):
     for face, rect in faces(BOXES[name]).items():
         x0, y0, w, h = rect
@@ -129,7 +130,7 @@ def flame(img, glow, rng, name):
         for y in range(h):
             for x in range(w):
                 if face == "top":
-                    k = 3 if (x - w / 2) ** 2 + (y - h / 2) ** 2 < 6 else 2 + (rng.random() < 0.4)
+                    continue
                 elif face == "bottom":
                     k = 0
                 else:
@@ -174,7 +175,7 @@ def skin():
     # face: three eyes, the middle one higher (12-20 Lonzi), each under its own dark brow; the bottom of the head is the roof of
     # the mouth with the upper teeth along its front edge
     hx, hy, hw, hh = faces(BOXES["head"])["front"]
-    for ex, ey in ((1, 4), (4, 2), (7, 4)):
+    for ex, ey in ((1, 6), (4, 4), (7, 6)):   # 2 px lower than before: the forehead above them is higher
         for dx in range(2):
             px(img, hx + ex + dx, hy + ey - 1, SCULK[0])
             for dy in range(2):

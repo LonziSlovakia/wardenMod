@@ -59,7 +59,7 @@ public final class MasonFighter {
 	private static final double FOLLOW_START = 6.0;
 	private static final double FOLLOW_STOP = 3.0;
 	private static final double TELEPORT_DISTANCE = 24.0;
-	private static final double CALL_RANGE = 32.0;     // how far a Plan on a cushion reaches its fighter
+	private static final double CALL_RANGE = 32.0;     // how far a Plan on a cushion reaches its Mason
 	private static final double BOW_RANGE = 14.0;
 	private static final int MELEE_COOLDOWN = 12;      // a sword swing every 0.6 s, like a player's
 	private static final int BOW_COOLDOWN = 30;
@@ -79,14 +79,19 @@ public final class MasonFighter {
 			if (!(level instanceof ServerLevel serverLevel)) {
 				return InteractionResult.SUCCESS;
 			}
-			TuffMason fighter = serverLevel.getEntitiesOfClass(TuffMason.class, cushion.getBoundingBox().inflate(CALL_RANGE),
-							mason -> mason.isFighter() && player.getUUID().equals(mason.getOwner()))
-					.stream().min(Comparator.comparingDouble(mason -> mason.distanceToSqr(cushion))).orElse(null);
-			if (fighter == null) {
+			// 12-20 Lonzi (3rd round): every Mason, not only the fighter - the nearest one of yours. A fighter sits there and guards,
+			// any other Mason takes it as its bed: it sleeps on it at night.
+			TuffMason mason = serverLevel.getEntitiesOfClass(TuffMason.class, cushion.getBoundingBox().inflate(CALL_RANGE),
+							m -> player.getUUID().equals(m.getOwner()))
+					.stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(cushion))).orElse(null);
+			if (mason == null) {
 				tell(player, Component.translatable("entity.wardenheart.tuff_mason.no_fighter"));
-			} else {
-				fighter.orderSit(cushion);
+			} else if (mason.isFighter()) {
+				mason.orderSit(cushion);
 				tell(player, Component.translatable("entity.wardenheart.tuff_mason.sit"));
+			} else {
+				mason.setBed(cushion);
+				tell(player, Component.translatable("entity.wardenheart.tuff_mason.bed"));
 			}
 			return InteractionResult.SUCCESS;
 		});

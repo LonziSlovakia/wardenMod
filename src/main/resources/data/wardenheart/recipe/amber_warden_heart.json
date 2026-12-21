@@ -1,0 +1,15 @@
+{
+  "type": "wardenheart:crafting_amber_keep",
+  "pattern": [
+    "AAA",
+    "AHA",
+    "AAA"
+  ],
+  "key": {
+    "A": "wardenheart:amber",
+    "H": "wardenheart:warden_heart"
+  },
+  "result": {
+    "id": "wardenheart:warden_heart"
+  }
+}

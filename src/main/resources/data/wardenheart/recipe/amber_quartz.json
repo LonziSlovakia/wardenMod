@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:quartz",
+    "wardenheart:amber"
+  ],
+  "result": {
+    "id": "minecraft:quartz",
+    "count": 2
+  }
+}
