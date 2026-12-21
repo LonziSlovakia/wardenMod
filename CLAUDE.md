@@ -31,7 +31,8 @@
 - **Verzie (Lonzi 12-20 druhé kolo): „ostaňme na 26.4 už“** – pracuje sa iba v tejto vetve, na `main` (26.2) nič neprenášať ani necherry-pickovať.
 - **12-20 (Lonzi: „teraz budem hovoriť len o 26.4.1“) – robené IBA v tejto vetve:**
   - MC **26.4.1** (`gradle.properties`: `minecraft_version=26.4.1`, Fabric API `0.170.0+26.4.1`; `fabric.mod.json` ostáva `~26.4`).
-  - **Deep Ice zrušený** → schránka okolo Frozen Cache je vanilla **chiseled packed ice** (12-20 2. kolo, predtým blue ice; naturálne sa negeneruje, takže prezradí cache).
+  - **Deep Ice zrušený** → schránka okolo Frozen Cache je vždy **blue ice** (12-21 Lonzi: chiseled packed ice okolo bol omyl – chcel ho
+    ako možný obsah cache: `loot_table/frozen_cache.json` 8,3 %, 4–12 kusov).
     Bez aliasu: v starých svetoch Deep Ice bloky zmiznú. Šance cache (na chunk, druhé kolo podľa Lonziho): ľadovce 1/10, ice spikes 1/20
     (polovica – je ich tam veľa), frozen peaks 2× = 1/5 (vlastný druh `PEAK`: zakopaná v hocijakom kameni pod pásom packed ice, lebo
     „obalená ľadom“ tam skoro nikdy nevyšla), zamrznutá rieka 1/25, zem a steny v snežných biómoch 1/30 (ice spikes 1/60, peaks 1/15), ice caves 13,4 %.
@@ -222,7 +223,8 @@ Hotové a otestované v hre (`V12FeaturesTest`, 63 kontrol):
 - Mason, nové poradie tierov: 0 nič (tuff čiapka) → 1 Golden Carrot zvieratá (zlato) → 2 Copper Axe stromy (meď) → 3 Diamond Hoe farma (diamant)
   → 4 Sulfur stavanie (sulfur) → 5 Netherite Pickaxe kopanie (netherite). Kopanie: box z plánu, od prvého rohu, zhora, 2 bloky naraz, iba čo zvládne krumpáč z chestky.
   Plán má módy cez G (animals/trees/farm/build/mine, index = tier − 1), ikona plánu naklonená s mini ikonou módu. Oblasť z plánu nahrádza „okolo chestky“ (max 48 blokov strana).
-  Dosahy bez plánu: zvieratá a plodiny 20, stromy 32, túlanie 10. Vrecúško na chrbte rastie s nákladom (synced `DATA_LOAD`).
+  Dosahy bez plánu: zvieratá a plodiny 20, túlanie 10. Stromy iba v lese označenom plánom (12-21 Lonzi: „rúbe aj bez plánu“; bez neho
+    nič nerúbe, pri pláne stromov bez zóny ukáže `no_tree_area`). Vrecúško na chrbte rastie s nákladom (synced `DATA_LOAD`).
 - Easter egg Disc 5 (`block/DiscFiveSecret.java` + `JukeboxBlockEntityMixin`): kým je Disc 5 v jukeboxe, slot sa plní modrým pásikom, po 2 MC dňoch vypadne ender perla + blaze powder.
 - **Sculk Digester** (`block/SculkDigesterBlock.java`): zožerie itemy hodené do otvoru, za každých 10 dá 1 XP. Recept 8× sculk + copper nugget hore v strede.
 - **Echo Sentinel** (`entity/EchoSentinel.java`): hráč položí sculk sensor na sculk catalyst (`BlockItemMixin`). 60 HP, nehybný, dosah kocka 30, raz za 3 s uberie hostile mobovi 10 % max života, bossov ignoruje.
@@ -416,8 +418,8 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
   - **Frozen Cache v ľadových jaskyniach** (biome `ice_caves`): druh `ICE_CAVE`, v stene z packed ice s jaskynným vzduchom z jednej strany,
     obalená Deep Ice. Hustota (Lonzi: „ako v ice spikes, o 25 % menej“): ice spikes majú 1/7 + 1/28 = 0,179 pokusu/chunk → tu
     12-21 Lonzi „nespawnujú sa tam vôbec“: náhodná výška (−48..256) + filter biómu v tej výške skoro nikdy netrafili jaskyňu → teraz
-    `random_chance` 0,25 na chunk bez výšky a filtra, `iceCave` prejde celý chunk (y od dna po 160) a vyberie stenu z packed ice s 1 vzduchom,
-    bez oblohy, v bióme ice_caves. Test `iceCaveCache` (`IceCaveCacheTest`, normálny svet so seedom): 10 cache v 81 chunkoch.
+    `random_chance` 0,375 (12-21 1,5×) na chunk bez výšky a filtra, `iceCave` prejde celý chunk (y od dna po 160) a vyberie stenu z packed ice s 1 vzduchom,
+    bez oblohy, v bióme ice_caves. Test `iceCaveCache` (`IceCaveCacheTest`, normálny svet so seedom): 15 cache v 81 chunkoch.
   - **Frostbite** (nový studený zombík 26.4): 2 % Frozen Echo Shard, iba keď ho zabije hráč (ako vzácna korisť zombíka) –
     `item/FrostbiteLoot` cez Fabric `LootTableEvents.MODIFY` (pridá pool, vanilla korisť ostane). Pro kniha: strana Ice caves / Frostbite (BOOK_VERSION 27).
   - **Shift + ťahanie myšou** (Lonzi, platí aj pre main): Shift + ľavé tlačidlo a prejsť myšou po veciach = každá sa presunie ako pri Shift+kliku
@@ -750,7 +752,7 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
   4 (Netherite Axe) rúbe stromy a sadí sapling **iba tam, kde strom stál** (najprv saplingy z jeho listov, potom z chestky).
   Strom spozná `entity/MasonTrees.java`: známy druh dreva na hline, 1–4 korene, aspoň 6 *prirodzených* listov (hráčom položené sú persistent a nerátajú sa),
   a nič postavené sa ho nedotýka (dosky, schody, fakle, block entity…). Listy: každý list patrí najbližšiemu kmeňu (BFS cez listy), remízu dostane sused.
-  Dosahy od chestky (Lonziho obava „aby nevybehol na lúku“): plodiny a zvieratá 16, stromy 32, nečinný sa túla max 10 (`setHomeTo`). 50 sme zamietli: väčšinu práce má pri dome.
+  Dosahy od chestky (Lonziho obava „aby nevybehol na lúku“): plodiny a zvieratá 16, stromy iba v zóne z plánu, nečinný sa túla max 10 (`setHomeTo`). 50 sme zamietli: väčšinu práce má pri dome.
   Pokrývka hlavy podľa tieru (meď / zlato / diamant / netherite, synced). Dye = farebný opasok (vrstva `MasonBeltLayer`, tónovaná ako obojok vlka), nožnice ho zložia.
   Chestka v titulku ukáže „Chest (Mason, Red)“ šedo: attachment `mason_chest` na block entity, dopĺňa `mixin/ServerPlayerMixin` (WrapOperation na getDisplayName v openMenu).
   40 HP (2× hráč), lieči sa +0,5 srdca za 5 s. Shift + prázdna ruka = item (tier aj opasok ostávajú, chestka nie).

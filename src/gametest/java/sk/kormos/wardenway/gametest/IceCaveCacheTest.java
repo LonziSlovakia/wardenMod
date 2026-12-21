@@ -28,7 +28,7 @@ public class IceCaveCacheTest implements FabricClientGameTest {
 	}
 
 	// 12-21 Lonzi ("blúdim po ice caves a nenachádzam žiadne frozen cache"): the nearest ice caves, 9x9 chunks generated around
-	// them, count the caches in their packed ice walls (25 % of the ice cave chunks).
+	// them, count the caches in their packed ice walls (37.5 % of the ice cave chunks).
 	private static void run(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		BlockPos cave = world.getServer().computeOnServer(server -> {
 			var found = server.overworld().findClosestBiome3d(biome -> biome.is(net.minecraft.world.level.biome.Biomes.ICE_CAVES),

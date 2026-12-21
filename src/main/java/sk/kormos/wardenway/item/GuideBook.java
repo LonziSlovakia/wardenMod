@@ -61,7 +61,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 32;   // 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
+	private static final int BOOK_VERSION = 33;   // 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -412,7 +412,7 @@ public class GuideBook {
 			text("Single: places the block from your off-hand, one at a time. When the off-hand runs out, the same block jumps in from your inventory or a bundle, so you just keep building."),
 			text("**Warden Horn**\nBlow it and every hostile mob within 16 blocks freezes, shaking, for 2.5 seconds. Bosses don't care.\n\n20 second cooldown."),
 			text("**Tuff Mason**\nA helper tied to one chest. With a Mason's Plan, Shift + right-click the chest, then right-click the Mason.\n\nFresh, it does nothing. Each gift teaches it a job, and it keeps the old ones."),
-			text("In this order:\nGolden Carrot: breeds animals\nCopper Axe: cuts trees, bamboo, sugar cane\nCompass: goes on expeditions\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines\nRosite: fights"),
+			text("In this order:\nGolden Carrot: breeds animals\nCopper Axe: cuts trees in its tree farm (Plan)\nCompass: goes on expeditions\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines\nRosite: fights"),
 			text("**The fighter**\nIt follows you like a wolf and attacks what attacks you, what you hit, and monsters near you - not creepers or endermen.\n\nGive it a sword: the sword + 10 damage. Bare fists hit for 11."),
 			text("A bow in its other hand: it shoots blazes, ghasts, skeletons, spiders, phantoms, vexes and anything out of reach.\n\nEmpty hand on it: stay here / follow me."),
 			text("A Plan on a cushion: it sits on it and guards 12 blocks around - a monster comes, it gets up, fights, sits back.\n\nHand it a Plan and it goes back to its jobs.\n\nAny other Mason takes the cushion as its bed and sleeps on it at night."),

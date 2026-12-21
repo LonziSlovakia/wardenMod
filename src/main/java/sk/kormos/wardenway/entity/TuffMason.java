@@ -777,8 +777,12 @@ public class TuffMason extends PathfinderMob {
 		}
 		if (doesJob(PLAN_TREES) && !hasWork() && ++this.treeChoreRound >= TREE_CHORE_ROUNDS) {
 			this.treeChoreRound = 0;
-			MasonArea area = this.treeArea != null ? this.treeArea : MasonArea.around(this.chest, TREE_RADIUS);
-			MasonTrees.findNearest(level, area.from(TREE_HEIGHT_RANGE), area.to(TREE_HEIGHT_RANGE), this.blockPosition()).ifPresent(this::startTree);
+			// 12-21 Lonzi: it cuts only in the forest marked with a Plan (trees mode) - no more "32 blocks around the chest"
+			if (this.treeArea != null) {
+				MasonTrees.findNearest(level, this.treeArea.from(TREE_HEIGHT_RANGE), this.treeArea.to(TREE_HEIGHT_RANGE), this.blockPosition()).ifPresent(this::startTree);
+			} else if (this.planMode == PLAN_TREES) {
+				tellOwner(Component.translatable("entity.wardenheart.tuff_mason.no_tree_area"));
+			}
 		}
 	}
 

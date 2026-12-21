@@ -108,7 +108,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 						int toward = dx * out.getStepX() + dz * out.getStepZ(); // how far toward the face
 						float distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
 						if (toward <= 2 && fadeKeeps(distance, random) && isIce(level.getBlockState(at))) {
-							level.setBlock(at, Blocks.CHISELED_PACKED_ICE.defaultBlockState(), 2); // stops at the face: flat outside
+							level.setBlock(at, Blocks.BLUE_ICE.defaultBlockState(), 2); // stops at the face: flat outside
 						}
 					}
 					level.setBlock(center, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
@@ -159,7 +159,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			wrap(level, cache, random, waterOrBed);
 			for (Direction side : Direction.values()) {
 				if (waterOrBed.test(level.getBlockState(cache.relative(side)))) {
-					level.setBlock(cache.relative(side), Blocks.CHISELED_PACKED_ICE.defaultBlockState(), 2); // always closed all round
+					level.setBlock(cache.relative(side), Blocks.BLUE_ICE.defaultBlockState(), 2); // always closed all round
 				}
 			}
 			level.setBlock(cache, ModBlocks.FROZEN_CACHE.defaultBlockState(), 2);
@@ -247,7 +247,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			int dy = pos.getY() - center.getY();
 			int dz = pos.getZ() - center.getZ();
 			if (fadeKeeps((float) Math.sqrt(dx * dx + dy * dy + dz * dz), random) && kind.test(level.getBlockState(pos))) {
-				level.setBlock(pos, Blocks.CHISELED_PACKED_ICE.defaultBlockState(), 2);
+				level.setBlock(pos, Blocks.BLUE_ICE.defaultBlockState(), 2);
 			}
 		}
 	}
@@ -267,17 +267,17 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 		BlockPos pos = center;
 		for (int step = 0; step < MAX_TRAIL; step++) {
 			BlockPos next = random.nextInt(3) == 0 ? pos.relative(Direction.Plane.HORIZONTAL.getRandomDirection(random)) : pos.above();
-			if (!kind.test(level.getBlockState(next)) && !level.getBlockState(next).is(Blocks.CHISELED_PACKED_ICE)) {
+			if (!kind.test(level.getBlockState(next)) && !level.getBlockState(next).is(Blocks.BLUE_ICE)) {
 				next = pos.above();
-				if (!kind.test(level.getBlockState(next)) && !level.getBlockState(next).is(Blocks.CHISELED_PACKED_ICE)) {
+				if (!kind.test(level.getBlockState(next)) && !level.getBlockState(next).is(Blocks.BLUE_ICE)) {
 					return pos; // the surface is right above
 				}
 			}
 			pos = next;
-			level.setBlock(pos, Blocks.CHISELED_PACKED_ICE.defaultBlockState(), 2);
+			level.setBlock(pos, Blocks.BLUE_ICE.defaultBlockState(), 2);
 			BlockPos side = pos.relative(Direction.getRandom(random));
 			if (random.nextBoolean() && kind.test(level.getBlockState(side))) {
-				level.setBlock(side, Blocks.CHISELED_PACKED_ICE.defaultBlockState(), 2);
+				level.setBlock(side, Blocks.BLUE_ICE.defaultBlockState(), 2);
 			}
 		}
 		return pos;
@@ -289,7 +289,7 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			int dx = pos.getX() - exit.getX();
 			int dz = pos.getZ() - exit.getZ();
 			if (dx * dx + dz * dz <= 1 + random.nextFloat() * 3.5F && kind.test(level.getBlockState(pos)) && touchesOpen(level, pos)) {
-				level.setBlock(pos, Blocks.CHISELED_PACKED_ICE.defaultBlockState(), 2);
+				level.setBlock(pos, Blocks.BLUE_ICE.defaultBlockState(), 2);
 			}
 		}
 	}

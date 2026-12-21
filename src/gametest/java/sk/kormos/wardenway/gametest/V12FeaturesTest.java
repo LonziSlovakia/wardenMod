@@ -1175,6 +1175,11 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(refused[0] && refused[1] && refused[2], "only the real tree counts (wall refused=" + refused[0] + ", post by planks refused=" + refused[1] + ", tree found=" + refused[2] + ")");
 
 		world.getServer().runOnServer(server -> spawnMason(server, new BlockPos(241, Y, 241), TuffMason.TIER_LUMBERJACK).assignJob(new BlockPos(240, Y, 240), null, null));
+		// 12-21 Lonzi: without a forest marked by a Plan it cuts nothing
+		context.waitTicks(300);
+		boolean untouched = world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(246, Y, 240)).is(Blocks.OAK_LOG));
+		check(untouched, "a lumberjack without a forest marked by a Plan leaves the tree alone");
+		world.getServer().runOnServer(server -> anyMason(server).assignArea(TuffMason.PLAN_TREES, new BlockPos(228, Y, 228), new BlockPos(254, Y, 254)));
 		context.waitTicks(40);
 		context.takeScreenshot("v12_lumberjack_before");
 		boolean planted = false;
@@ -1847,13 +1852,14 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// an ice cave wall: packed ice with a cave gap through it - the feature puts a cache into the wall
 		cmd(world, "fill 2320 -50 2320 2335 -41 2335 minecraft:packed_ice");
 		cmd(world, "fill 2320 -46 2320 2335 -46 2335 minecraft:cave_air");
+		cmd(world, "fillbiome 2320 -64 2320 2335 0 2335 minecraft:ice_caves");   // 12-21: the cache checks the wall's biome itself
 		cmd(world, "place feature wardenheart:frozen_cache_ice_cave 2320 -50 2320");
 		long caches = world.getServer().computeOnServer(server -> java.util.stream.StreamSupport.stream(
 				BlockPos.betweenClosed(new BlockPos(2320, -62, 2320), new BlockPos(2335, -38, 2335)).spliterator(), false)
 				.filter(pos -> server.overworld().getBlockState(pos).is(sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE)).count());
 		long deepIce = world.getServer().computeOnServer(server -> java.util.stream.StreamSupport.stream(
 				BlockPos.betweenClosed(new BlockPos(2320, -62, 2320), new BlockPos(2335, -38, 2335)).spliterator(), false)
-				.filter(pos -> server.overworld().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.CHISELED_PACKED_ICE)).count());
+				.filter(pos -> server.overworld().getBlockState(pos).is(net.minecraft.world.level.block.Blocks.BLUE_ICE)).count());
 		check(caches == 1 && deepIce > 0, "ice cave wall: the feature placed " + caches + " Frozen Cache wrapped in " + deepIce + " blue ice");
 
 		// Shift + left button swept over three inventory slots: all three go into the chest.
@@ -2216,15 +2222,15 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			int riverMark = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(1810, -62, 1810, 1819, -56, 1819)) {
 				BlockState state = level.getBlockState(pos);
-				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -60 && enclosedIn(level, pos, Blocks.CHISELED_PACKED_ICE) ? 1 : 0;
-				riverMark += state.is(Blocks.CHISELED_PACKED_ICE) && pos.getY() == -57 ? 1 : 0;
+				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -60 && enclosedIn(level, pos, Blocks.BLUE_ICE) ? 1 : 0;
+				riverMark += state.is(Blocks.BLUE_ICE) && pos.getY() == -57 ? 1 : 0;
 			}
 			int ground = 0;
 			int groundDeep = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(1828, -62, 1828, 1880, -47, 1840)) {
 				BlockState state = level.getBlockState(pos);
 				ground += state.is(ModBlocks.FROZEN_CACHE) ? 1 : 0;
-				groundDeep += state.is(Blocks.CHISELED_PACKED_ICE) ? 1 : 0;
+				groundDeep += state.is(Blocks.BLUE_ICE) ? 1 : 0;
 			}
 			return new int[] { riverCache, riverMark, ground, groundDeep };
 		});
@@ -2246,7 +2252,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			for (BlockPos pos : BlockPos.betweenClosed(1860, -61, 1796, 1867, -44, 1803)) {
 				BlockState state = level.getBlockState(pos);
 				cache += state.is(ModBlocks.FROZEN_CACHE) ? 1 : 0;
-				if (state.is(Blocks.CHISELED_PACKED_ICE)) {
+				if (state.is(Blocks.BLUE_ICE)) {
 					for (Direction side : Direction.Plane.HORIZONTAL) {
 						onFace += level.getBlockState(pos.relative(side)).isAir() ? 1 : 0;
 					}
