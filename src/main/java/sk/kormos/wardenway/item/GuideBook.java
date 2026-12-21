@@ -61,7 +61,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 33;   // 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
+	private static final int BOOK_VERSION = 34;   // 34 = 12-21: pickaxe 3x3 R upright/flat; 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -392,7 +392,7 @@ public class GuideBook {
 			text("**Warden Boots**\nComplete immunity to fall damage."),
 			text("**Full Warden Armor Set**\nWear all four pieces together and Sculk Sensors and Shriekers stop noticing you exist at all - and you become immune to the Darkness effect. Total stealth from the deep dark."),
 			text("**Warden Sword**\nA solid hit at full swing strength heals you for part of the damage you just dealt. Spam-clicking won't trigger it - has to be a real, fully-charged swing."),
-			text("**Warden Pickaxe, Axe, Shovel, Hoe**\nEach has multiple mining or farming modes you can cycle through - single block, an area, a whole vein, a whole tree, depending on the tool. The Pickaxe is also the only tool that can mine Reinforced Deepslate at all."),
+			text("**Warden Pickaxe, Axe, Shovel, Hoe**\nEach has multiple mining or farming modes you can cycle through - single block, an area, a whole vein, a whole tree, depending on the tool. The Pickaxe's 3x3: R flips it upright or flat. It is also the only tool that can mine Reinforced Deepslate."),
 			text("**Warden Bow**\nAlways fires Spectral Arrows, and hits harder than a normal bow: +2 damage flat, plus up to another +2.5 hearts the further the arrow actually flew before hitting (capped at 100 blocks). Point-blank spam won't get that bonus - a real long shot will."),
 			text("**Warden Bow, continued**\nHas a second mode too, on a cooldown, that unleashes a Sonic Boom instead of firing an arrow at all - real damage and knockback in an area, no ammo required."),
 			text("**Warden Spear**\nA proper thrown weapon in its own right, tougher and harder-hitting than any netherite gear."),

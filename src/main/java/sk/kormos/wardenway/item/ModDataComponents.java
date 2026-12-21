@@ -20,6 +20,12 @@ public class ModDataComponents {
 			WardenHeart.id("tool_mode"),
 			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+	// 12-21 Lonzi: the Warden Pickaxe's 3x3 lies upright (0, across where you face) or flat (1, a floor / ceiling); R flips it
+	public static final DataComponentType<Integer> TOOL_PLANE = Registry.register(
+			BuiltInRegistries.DATA_COMPONENT_TYPE,
+			WardenHeart.id("tool_plane"),
+			DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
 	public static final DataComponentType<Integer> MASON_TIER = Registry.register(
 			BuiltInRegistries.DATA_COMPONENT_TYPE,
 			WardenHeart.id("mason_tier"),

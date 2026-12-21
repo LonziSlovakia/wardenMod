@@ -65,7 +65,8 @@
     (celý `main()` prepíše dimenziu do 26.2 formátu – pozri varovanie nižšie).
   - **Sculk Tyrant** (druhé kolo – vlastný dizajn inšpirovaný Monstrosity, nie kópia; 3. kolo: telo 26×17×16 na textúre (0,64), hlava 10 vysoká
     = vyššie čelo, vrchy plameňov prázdne – Lonzi nechcel biele „somarinky“; 12-21: ústa stúpajú v strede ako obrátené V (ako Warden); 12-21 neskôr podľa Lonziho obrázka zeleno-sivá hlava (`HEAD`), svetlý hrebeň Λ
-    na čele až k obočiu (`CREST`), sivý ňufák pod očami, malé ústa so zárezom hore, sánka sculk (`gen_tyrant.head`, vlastné rng – zvyšok skinu sa nemení),
+    na čele až k obočiu (`CREST`), sivý ňufák pod očami, malé ústa so zárezom hore, sánka sculk (`gen_tyrant.head`, vlastné rng – zvyšok skinu sa nemení). Podklady na ručnú úpravu: `grafika/entity/tyrant/`
+    (skin, glow, `sculk_tyrant_uv.png` mapa častí, `casti.txt` súradnice). Keď ho Lonzi upraví, skopírovať do assets a `gen_tyrant.py` už nespúšťať (prepísal by to),
     rohy prirastené k hlave a oba diely spojené, trup o 3 px vyššie (BODY_Y 9, FIST_Y 3), pod ním užší tmavý pás 14×7×12 so svietiacou líniou, nohy 8 vysoké od LEG_Y 16): väčšie telo (hruď s rebrami a jadrom, pás), ústa
     s čeľusťou (otvára pri reve/údere), stredné oko vyššie, mach v strede pästí, animovaný oheň na ramenách (jadro + 4 jazyky), škvrny
     svietia ako Colossovi (8 skupín, vlastná farba, `SculkTyrantRenderer`, textúry `sculk_tyrant_glow_speck<i>.png` z `gen_tyrant.py`).
@@ -102,8 +103,9 @@
     Keď spí, má zatvorené oči: v modeli časť `eyelids` (dve ploché 2×2 viečka pred očami, textúra 56,56 v `tuff_mason_t*.png`,
     `gen_v12_art.py` `EYELID_U/V`), viditeľné pri `asleep` = sedí na vankúši a nie je bojovník (bojovník na vankúši stráži s otvorenými očami).
   - **Chýbajúci plán iba pri pohľade** (12-21 Lonzi: „nech to nezavadzá v hre“): `DATA_MISSING_PLANS` (bit = `PLAN_*`, job, ktorý robí,
-    ale nemá preň box), klient `MasonHints` – keď sa hráč pozerá na Masona do 16 blokov (nie cez stenu), v action bare „Mark with a Plan:
-    animal pen, forest, field, building site, mine“. Ohrada a pole bez plánu stále fungujú okolo truhlice (20), stromy/stavba/baňa nie.
+    ale nemá preň box; bit 5 `HINT_CHEST` = ešte nemá truhlicu – Lonzi to inak pred prvým plánom nevidel;
+    počíta sa v `tick`, nie v AI), klient `MasonHints` – keď sa hráč pozerá na Masona do 16 blokov (nie cez stenu), v action bare „Mark with a Plan:
+    its chest, animal pen, forest, field, building site, mine“. Ohrada a pole bez plánu stále fungujú okolo truhlice (20), stromy/stavba/baňa nie.
   - **Mason výpravy** (`MasonExpedition.java`, 3. kolo, vrstva medzi drevorubačom a diamond hoe): kompas naučí (`MASON_EXPLORER`, ostáva
     po zdvihnutí); bez neho diamond hoe odmietne. Ďalší kompas doma = prepínač: ostane doma a kompas vráti / znova chodí (kompas si vezme).
     Odchádza pešo s kompasom v ruke, v chate „<Tuff Mason> I'm off on an expedition!“ (`sayToOwner`), 12-21 Lonzi: odíde hneď a zmizne
@@ -820,3 +822,6 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
 - `gradlew.bat runClientGameTest` – spustí hru, postaví scénu (`src/gametest/.../VisualShowcaseTest.java`), overí `/enchant` stropy
   a lebku = helmu (pri chybe test spadne) a uloží 7 screenshotov (scéna + Siphoning UI)
   do `build/run/clientGameTest/screenshots`. Nastavené v `build.gradle` (`fabricApi.configureTests`), test mod nie je v jar-e.
+- **Warden Pickaxe 3x3 – kláves R** (12-21 Lonzi): v režime 3x3 R prepne stojaté (stena naprieč smerom, kam hráč stojí – aj keď sa pozerá
+  dole) ↔ ležaté (vrstva podlahy/stropu). Uložené na nástroji `ModDataComponents.TOOL_PLANE` (0/1), `ToggleToolPlanePayload`,
+  `ToolModes.flipPlane`; v inom režime alebo s iným nástrojom R nerobí nič. Predtým sa rovina hádala podľa smeru pohľadu. Test `pickaxePlane`.

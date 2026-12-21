@@ -41,7 +41,7 @@ public final class MasonHints {
 	}
 
 	// The Mason under the crosshair up to 16 blocks away, not through a wall.
-	private static TuffMason lookedAt(final LocalPlayer player) {
+	public static TuffMason lookedAt(final LocalPlayer player) {
 		HitResult block = player.pick(LOOK_RANGE, 1.0F, false);
 		double reach = block.getType() == HitResult.Type.MISS ? LOOK_RANGE : block.getLocation().distanceTo(player.getEyePosition());
 		Vec3 eye = player.getEyePosition();
@@ -55,10 +55,11 @@ public final class MasonHints {
 	private static Component jobs(final int missing) {
 		MutableComponent list = Component.empty();
 		boolean first = true;
-		for (int mode = TuffMason.PLAN_ANIMALS; mode <= TuffMason.PLAN_MINE; mode++) {
-			if ((missing & 1 << mode) != 0) {
+		for (int bit : new int[] { TuffMason.HINT_CHEST, TuffMason.PLAN_ANIMALS, TuffMason.PLAN_TREES, TuffMason.PLAN_FARM,
+				TuffMason.PLAN_BUILD, TuffMason.PLAN_MINE }) {   // its chest first
+			if ((missing & 1 << bit) != 0) {
 				list.append(first ? Component.empty() : Component.literal(", "))
-						.append(Component.translatable("entity.wardenheart.tuff_mason.missing_plan." + mode));
+						.append(Component.translatable("entity.wardenheart.tuff_mason.missing_plan." + bit));
 				first = false;
 			}
 		}

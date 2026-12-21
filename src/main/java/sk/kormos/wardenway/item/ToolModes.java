@@ -109,6 +109,8 @@ public class ToolModes {
 		// Fabric guarantees this handler runs on the server thread already, so it can safely
 		// touch the world/inventory directly - no manual scheduling needed.
 		ServerPlayNetworking.registerGlobalReceiver(ToggleToolModePayload.TYPE, (payload, context) -> cycleMode(context.player()));
+		PayloadTypeRegistry.serverboundPlay().register(ToggleToolPlanePayload.TYPE, ToggleToolPlanePayload.CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(ToggleToolPlanePayload.TYPE, (payload, context) -> flipPlane(context.player()));
 		PlayerBlockBreakEvents.AFTER.register(ToolModes::onBlockBroken);
 		ServerTickEvents.END_SERVER_TICK.register(ToolModes::onServerTick);
 		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> lastHeldItem.remove(listener.player.getUUID()));
@@ -123,7 +125,19 @@ public class ToolModes {
 
 		int next = (held.getOrDefault(ModDataComponents.TOOL_MODE, 0) + 1) % modes.size();
 		held.set(ModDataComponents.TOOL_MODE, next);
-		announceMode(player, modes, next);
+		announceMode(player, held, modes, next);
+	}
+
+	// 12-21 Lonzi: R with the Warden Pickaxe in its 3x3 mode - upright <-> flat. In any other mode (or tool) R does nothing.
+	public static void flipPlane(ServerPlayer player) {
+		ItemStack held = player.getMainHandItem();
+		List<String> modes = MODES.get(held.getItem());
+		int index = held.getOrDefault(ModDataComponents.TOOL_MODE, 0);
+		if (modes == null || !"area_3x3".equals(modes.get(index))) {
+			return;
+		}
+		held.set(ModDataComponents.TOOL_PLANE, 1 - held.getOrDefault(ModDataComponents.TOOL_PLANE, 0));
+		announceMode(player, held, modes, index);
 	}
 
 	// Reminds the player which mode is active whenever a warden tool WITH modes newly becomes
@@ -143,7 +157,7 @@ public class ToolModes {
 
 			List<String> modes = MODES.get(current);
 			if (modes != null) {
-				announceMode(player, modes, held.getOrDefault(ModDataComponents.TOOL_MODE, 0));
+				announceMode(player, held, modes, held.getOrDefault(ModDataComponents.TOOL_MODE, 0));
 			} else if (previous != null && MODES.containsKey(previous)) {
 				// Switched AWAY from a mode tool to something without modes - clear the toast
 				// immediately (an empty overlay message renders nothing) instead of leaving the
@@ -153,8 +167,12 @@ public class ToolModes {
 		}
 	}
 
-	private static void announceMode(ServerPlayer player, List<String> modes, int index) {
-		player.sendOverlayMessage(Component.translatable("wardenheart.tool_mode." + modes.get(index)));
+	private static void announceMode(ServerPlayer player, ItemStack held, List<String> modes, int index) {
+		String mode = modes.get(index);
+		if (mode.equals("area_3x3")) {   // "Mode: 3x3 upright (R: flat)"
+			mode += held.getOrDefault(ModDataComponents.TOOL_PLANE, 0) == 1 ? "_flat" : "_upright";
+		}
+		player.sendOverlayMessage(Component.translatable("wardenheart.tool_mode." + mode));
 	}
 
 	/**
@@ -174,7 +192,7 @@ public class ToolModes {
 
 		String mode = modes.get(held.getOrDefault(ModDataComponents.TOOL_MODE, 0));
 		return switch (mode) {
-			case "area_3x3" -> planePositions(player, origin);
+			case "area_3x3" -> planePositions(player, origin, held.getOrDefault(ModDataComponents.TOOL_PLANE, 0) == 1);
 			case "area_soft" -> layerPositions(level, player, origin, originState);
 			case "vein" -> originState.is(ORES) ? connectedPositions(level, origin, originState, VEIN_LIMIT) : List.of();
 			case "tree_capitator" -> originState.is(BlockTags.LOGS) ? connectedPositions(level, origin, originState, TREE_LIMIT) : List.of();
@@ -210,13 +228,10 @@ public class ToolModes {
 
 	// The 8 positions around pos lying in the plane perpendicular to the direction the player
 	// approached from (i.e. mining straight into a wall gives a 3x3 in that wall's plane).
-	private static List<BlockPos> planePositions(Player player, BlockPos pos) {
-		Direction drillAxis = Direction.getNearest(
-				(int) Math.round((pos.getX() + 0.5 - player.getX()) * 100.0),
-				(int) Math.round((pos.getY() + 0.5 - player.getEyeY()) * 100.0),
-				(int) Math.round((pos.getZ() + 0.5 - player.getZ()) * 100.0),
-				Direction.UP);
-		Direction.Axis axis = drillAxis.getAxis();
+	// 12-21 Lonzi: no longer guessed from where you look - flat = a floor / ceiling layer, upright = a wall across the way you face
+	// (also when you look down at the floor: then it cuts a slice down into it). R flips it (flipPlane).
+	private static List<BlockPos> planePositions(Player player, BlockPos pos, boolean flat) {
+		Direction.Axis axis = flat ? Direction.Axis.Y : player.getDirection().getAxis();
 
 		List<BlockPos> positions = new ArrayList<>(8);
 		for (int a = -1; a <= 1; a++) {

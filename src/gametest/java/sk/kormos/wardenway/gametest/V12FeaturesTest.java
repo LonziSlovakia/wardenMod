@@ -114,6 +114,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("masonFighter", () -> masonFighter(context, world));
 			part("expedition", () -> expedition(context, world));
 			part("decrafting", () -> decrafting(context, world));
+			part("pickaxePlane", () -> pickaxePlane(world));
 			part("pearlClamProposals", () -> pearlClamProposals(context, world));
 			part("discFive", () -> discFive(context, world));
 			part("digester", () -> digester(context, world));
@@ -143,7 +144,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "expedition", "decrafting", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "expedition", "decrafting", "pickaxePlane", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -547,6 +548,32 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(slept[0] && slept[1], "a lumberjack Mason sleeps on its cushion at night=" + slept[0] + " and gets up in the morning=" + slept[1]);
 		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
 		cmd(world, "gamemode survival @a");
+	}
+
+	// 12-21 Lonzi: R flips the Warden Pickaxe's 3x3 upright (across where you face) <-> flat; in other modes R does nothing.
+	private static void pickaxePlane(final TestSingleplayerContext world) {
+		cmd(world, "tp @a 60.5 " + Y + " 60.5 180 0");   // facing north: upright = the x/y wall at one z
+		cmd(world, "item replace entity @a weapon.mainhand with wardenheart:warden_pickaxe");
+		int[] r = world.getServer().computeOnServer(server -> {
+			ServerPlayer p = player(server);
+			ItemStack pick = p.getMainHandItem();
+			pick.set(ModDataComponents.TOOL_MODE, 1);   // single, area_3x3, vein
+			BlockPos origin = new BlockPos(60, Y + 1, 57);
+			BlockState stone = Blocks.STONE.defaultBlockState();
+			List<BlockPos> upright = sk.kormos.wardenway.item.ToolModes.computePatternPositions(server.overworld(), p, origin, stone);
+			sk.kormos.wardenway.item.ToolModes.flipPlane(p);
+			List<BlockPos> flat = sk.kormos.wardenway.item.ToolModes.computePatternPositions(server.overworld(), p, origin, stone);
+			sk.kormos.wardenway.item.ToolModes.flipPlane(p);
+			int back = pick.getOrDefault(ModDataComponents.TOOL_PLANE, 0);
+			pick.set(ModDataComponents.TOOL_MODE, 0);
+			sk.kormos.wardenway.item.ToolModes.flipPlane(p);   // single mode: R does nothing
+			int single = pick.getOrDefault(ModDataComponents.TOOL_PLANE, 0);
+			return new int[] { (int) upright.stream().filter(b -> b.getZ() == 57).count(), (int) flat.stream().filter(b -> b.getY() == Y + 1).count(),
+					back, single, upright.size(), flat.size() };
+		});
+		cmd(world, "clear @a");
+		check(r[0] == 8 && r[4] == 8 && r[1] == 8 && r[5] == 8 && r[2] == 0 && r[3] == 0, "Warden Pickaxe 3x3: upright " + r[0] + "/" + r[4]
+				+ " in the wall, after R flat " + r[1] + "/" + r[5] + " in the layer, R again upright=" + (r[2] == 0) + ", R in single mode ignored=" + (r[3] == 0));
 	}
 
 	// 12-21 Lonzi: the Decrafting Table (any recipe backwards), the Autodecrafter, Amber clones and where Amber / the table drop.
@@ -1189,6 +1216,23 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.waitTicks(300);
 		boolean untouched = world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(246, Y, 240)).is(Blocks.OAK_LOG));
 		int missingBefore = world.getServer().computeOnServer(server -> anyMason(server).getMissingPlans());
+		// 12-21 Lonzi ("ukázalo mi až keď som klikol plánom"): a Mason not tied to a chest yet asks for its chest too
+		world.getServer().runOnServer(server -> {
+			TuffMason idle = spawnMason(server, new BlockPos(236, Y, 236), TuffMason.TIER_LUMBERJACK);
+			idle.addTag("no_chest");
+			idle.setNoAi(true);   // stays under the crosshair for the look check below
+			idle.snapTo(236.5, Y, 236.5, 0.0F, 0.0F);
+		});
+		context.waitTicks(25);
+		int chestless = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class),
+				m -> m.entityTags().contains("no_chest")).getFirst().getMissingPlans());
+		cmd(world, "tp @a 236.5 " + Y + " 239.5 180 18");   // looking at it: the hint above the hotbar (MasonHints)
+		context.waitTicks(25);
+		context.takeScreenshot("v12_mason_hint_look");
+		boolean seen = context.computeOnClient(client -> client.player != null && sk.kormos.wardenway.client.MasonHints.lookedAt(client.player) != null);
+		check(seen, "looking at the Mason finds it under the crosshair (MasonHints, the hint above the hotbar)");
+		cmd(world, "kill @e[tag=no_chest]");
+		check(chestless == (1 << TuffMason.HINT_CHEST | 3), "a Mason without a chest shows its chest + pen + forest as missing (" + chestless + ")");
 		world.getServer().runOnServer(server -> anyMason(server).assignArea(TuffMason.PLAN_TREES, new BlockPos(228, Y, 228), new BlockPos(254, Y, 254)));
 		context.waitTicks(40);
 		int missingAfter = world.getServer().computeOnServer(server -> anyMason(server).getMissingPlans());

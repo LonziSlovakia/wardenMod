@@ -41,12 +41,18 @@ public class WardenHeartClient implements ClientModInitializer {
 	// item decides what its own modes mean, per the roadmap's "one keybind, not one per tool" call.
 	private static final KeyMapping TOGGLE_TOOL_MODE = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping("key.wardenheart.toggle_tool_mode", InputConstants.KEY_G, KeyMapping.Category.MISC));
+	// 12-21 Lonzi: R flips the Warden Pickaxe's 3x3 upright <-> flat (vanilla has nothing on R)
+	private static final KeyMapping TOGGLE_TOOL_PLANE = KeyMappingHelper.registerKeyMapping(
+			new KeyMapping("key.wardenheart.toggle_tool_plane", InputConstants.KEY_R, KeyMapping.Category.MISC));
 
 	@Override
 	public void onInitializeClient() {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (TOGGLE_TOOL_MODE.consumeClick()) {
 				ClientPlayNetworking.send(new ToggleToolModePayload());
+			}
+			while (TOGGLE_TOOL_PLANE.consumeClick()) {
+				ClientPlayNetworking.send(new sk.kormos.wardenway.item.ToggleToolPlanePayload());
 			}
 		});
 

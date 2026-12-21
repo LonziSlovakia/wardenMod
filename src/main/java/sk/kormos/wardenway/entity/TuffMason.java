@@ -106,6 +106,7 @@ public class TuffMason extends PathfinderMob {
 	public static final int PLAN_FARM = 2;
 	public static final int PLAN_BUILD = 3;
 	public static final int PLAN_MINE = 4;
+	public static final int HINT_CHEST = 5;   // a bit in getMissingPlans: not tied to a chest yet
 
 	// How far from its chest it may work, by job (Lonzi's worry: running out onto the meadow). Crops and
 	// animals belong to one farm, trees need more room. IDLE_RADIUS keeps it home when there is nothing to do.
@@ -289,6 +290,9 @@ public class TuffMason extends PathfinderMob {
 		super.tick();
 		if (this.level() instanceof ServerLevel level) {
 			this.expedition.tick(level); // also while away, when it has no AI
+			if (this.tickCount % LOAD_UPDATE_TICKS == 0) {
+				this.entityData.set(DATA_MISSING_PLANS, missingPlans());   // here, not in the AI step: also a Mason with NoAI shows it
+			}
 		}
 	}
 
@@ -407,11 +411,11 @@ public class TuffMason extends PathfinderMob {
 
 	// Bit PLAN_x set = it does job x (knows it, and the last Plan didn't pick another one) but has no box for it.
 	private int missingPlans() {
-		if (this.guard != MasonFighter.WORK || this.chest == null || !this.expedition.isHome()) {
+		if (this.guard != MasonFighter.WORK || !this.expedition.isHome()) {
 			return 0;
 		}
 		boolean[] has = { this.animalArea != null, this.treeArea != null, this.farmArea != null, hasBuildJob(), hasMineJob() };
-		int missing = 0;
+		int missing = this.chest == null ? 1 << HINT_CHEST : 0;   // 12-21 Lonzi: also before the first Plan, when it has no chest yet
 		for (int mode = PLAN_ANIMALS; mode <= PLAN_MINE; mode++) {
 			missing |= doesJob(mode) && !has[mode] ? 1 << mode : 0;
 		}
@@ -466,7 +470,6 @@ public class TuffMason extends PathfinderMob {
 		if (this.tickCount % LOAD_UPDATE_TICKS == 0) {
 			int items = this.carried.getCount() + this.harvest.stream().mapToInt(ItemStack::getCount).sum() + this.expedition.lootCount();
 			this.entityData.set(DATA_LOAD, items == 0 ? 0 : items < BIG_LOAD_ITEMS ? 1 : 2);
-			this.entityData.set(DATA_MISSING_PLANS, missingPlans());
 		}
 	}
 
