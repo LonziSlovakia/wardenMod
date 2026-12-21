@@ -10,6 +10,7 @@ public class TuffMasonRenderState extends ArmedEntityRenderState {  // armed: th
 	public int tier;
 	public int load;
 	public boolean sitting;   // on a cushion
+	public boolean asleep;    // on its bed cushion at night: eyes closed (a fighter sits on its cushion awake, guarding)
 	public @Nullable DyeColor beltColor;
 	public final ItemStackRenderState activityIcon = new ItemStackRenderState();
 }

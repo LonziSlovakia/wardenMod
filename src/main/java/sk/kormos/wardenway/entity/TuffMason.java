@@ -139,6 +139,8 @@ public class TuffMason extends PathfinderMob {
 	private static final EntityDataAccessor<Integer> DATA_TIER = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_BELT = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_LOAD = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
+	// 12-21 Lonzi: the jobs it knows but has no Plan box for (bit = PLAN_*), shown only while the player looks at it (MasonHints)
+	private static final EntityDataAccessor<Integer> DATA_MISSING_PLANS = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
 	// What it is doing right now, shown as a small item above its head (TuffMasonRenderer). PROBLEM = it
 	// told its owner something is missing (no blocks, saplings, pickaxe...) - shown for PROBLEM_TICKS.
 	private static final EntityDataAccessor<Integer> DATA_ACTIVITY = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
@@ -399,6 +401,23 @@ public class TuffMason extends PathfinderMob {
 		return this.entityData.get(DATA_LOAD);
 	}
 
+	public int getMissingPlans() {
+		return this.entityData.get(DATA_MISSING_PLANS);
+	}
+
+	// Bit PLAN_x set = it does job x (knows it, and the last Plan didn't pick another one) but has no box for it.
+	private int missingPlans() {
+		if (this.guard != MasonFighter.WORK || this.chest == null || !this.expedition.isHome()) {
+			return 0;
+		}
+		boolean[] has = { this.animalArea != null, this.treeArea != null, this.farmArea != null, hasBuildJob(), hasMineJob() };
+		int missing = 0;
+		for (int mode = PLAN_ANIMALS; mode <= PLAN_MINE; mode++) {
+			missing |= doesJob(mode) && !has[mode] ? 1 << mode : 0;
+		}
+		return missing;
+	}
+
 	// Belt color id, MasonChestLabel.NO_BELT without one.
 	public int getBelt() {
 		return this.entityData.get(DATA_BELT);
@@ -416,6 +435,7 @@ public class TuffMason extends PathfinderMob {
 		super.defineSynchedData(entityData);
 		entityData.define(DATA_TIER, TIER_NONE); // synced: the head cover shows the tier on the client
 		entityData.define(DATA_LOAD, 0);
+		entityData.define(DATA_MISSING_PLANS, 0);
 		entityData.define(DATA_ACTIVITY, ACT_NONE);
 		entityData.define(DATA_BELT, MasonChestLabel.NO_BELT);
 	}
@@ -446,6 +466,7 @@ public class TuffMason extends PathfinderMob {
 		if (this.tickCount % LOAD_UPDATE_TICKS == 0) {
 			int items = this.carried.getCount() + this.harvest.stream().mapToInt(ItemStack::getCount).sum() + this.expedition.lootCount();
 			this.entityData.set(DATA_LOAD, items == 0 ? 0 : items < BIG_LOAD_ITEMS ? 1 : 2);
+			this.entityData.set(DATA_MISSING_PLANS, missingPlans());
 		}
 	}
 
@@ -778,10 +799,8 @@ public class TuffMason extends PathfinderMob {
 		if (doesJob(PLAN_TREES) && !hasWork() && ++this.treeChoreRound >= TREE_CHORE_ROUNDS) {
 			this.treeChoreRound = 0;
 			// 12-21 Lonzi: it cuts only in the forest marked with a Plan (trees mode) - no more "32 blocks around the chest"
-			if (this.treeArea != null) {
+			if (this.treeArea != null) {   // no forest: a hint only while you look at it (MasonHints), not in your way
 				MasonTrees.findNearest(level, this.treeArea.from(TREE_HEIGHT_RANGE), this.treeArea.to(TREE_HEIGHT_RANGE), this.blockPosition()).ifPresent(this::startTree);
-			} else if (this.planMode == PLAN_TREES) {
-				tellOwner(Component.translatable("entity.wardenheart.tuff_mason.no_tree_area"));
 			}
 		}
 	}

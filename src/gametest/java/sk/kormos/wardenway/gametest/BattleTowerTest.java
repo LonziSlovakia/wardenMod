@@ -91,6 +91,9 @@ public class BattleTowerTest implements FabricClientGameTest {
 			}
 		});
 		shot(context, world, "warden_battle_tower_1_outside", "tp @a 32 -40 36 141 4");
+		// 12-21 Lonzi: the top floor has 3x3 windows on all four sides, the stairs' one too (east) - seen level with it, not from below
+		shot(context, world, "warden_battle_tower_1b_top_east", "tp @a 21.5 -29.6 8.5 90 0");
+		shot(context, world, "warden_battle_tower_1c_top_south", "tp @a 8.5 -29.6 21.5 180 0");
 		shot(context, world, "warden_battle_tower_2_floor", "tp @a 4.5 -58.4 10.5 -135 18");
 		shot(context, world, "warden_battle_tower_3_stairs", "tp @a 5 -57.6 6 -100 -5");
 		shot(context, world, "warden_battle_tower_4_arena", "tp @a 1.5 -21.5 13.5 -135 22");

@@ -12,7 +12,7 @@
 import os
 import random
 
-from png import new_image, put, write_png
+from png import get, new_image, put, write_png
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 OUT = os.path.join(ROOT, "src/main/resources/assets/wardenheart/textures/entity")
@@ -47,6 +47,9 @@ EYE_EDGE = (120, 200, 255)
 FIRE = [(20, 120, 170), (40, 190, 230), (120, 235, 255), (220, 252, 255)]
 MOUTH = [(10, 4, 8), (26, 10, 18)]
 CORE = [(40, 200, 230), (190, 250, 255)]
+# 12-21 Lonzi (a picture): a green-grey head, a lighter warm-grey crest on the forehead, a grey snout under the eyes, a sculk jaw
+HEAD = [(36, 52, 50), (48, 68, 64), (62, 84, 78), (78, 100, 92)]
+CREST = [(112, 106, 92), (138, 130, 110)]
 
 
 def faces(box):
@@ -144,12 +147,48 @@ def flame(img, glow, rng, name):
                 px(glow, x0 + x, y0 + y, c)
 
 
+# 12-21 Lonzi's picture: the head repainted green-grey (its specks stay, except on the face), a light crest like an upside-down V
+# from the top of the forehead down to the eyes' brows (and along the top), and a grey snout under the eyes - under the middle eye
+# between the other two, then the full width at the bottom. The eyes and the mouth are drawn over it in skin().
+def head(img, rng):
+    rects = faces(BOXES["head"])
+    for face, (x0, y0, w, h) in rects.items():
+        for y in range(h):
+            for x in range(w):
+                lit = any(get(layer, x0 + x, y0 + y)[3] for layer in SPECK_LAYERS)
+                if lit and face == "front":
+                    for layer in SPECK_LAYERS:
+                        put(layer, x0 + x, y0 + y, (0, 0, 0, 0))
+                elif lit:
+                    continue
+                r = rng.random()
+                i = 2 if r < 0.2 else 0 if r < 0.36 else 1
+                px(img, x0 + x, y0 + y, HEAD[max(0, i - 1) if x in (0, w - 1) or y in (0, h - 1) else i])
+    hx, hy, hw, hh = rects["front"]
+    for x, y in ((4, 0), (5, 0), (4, 1), (5, 1), (3, 2), (4, 2), (5, 2), (6, 2), (3, 3), (6, 3), (2, 4), (7, 4)):
+        px(img, hx + x, hy + y, CREST[(x + y) % 2 if y > 1 else 1])
+    tx, ty, tw, td = rects["top"]
+    for y in range(td - 5, td):   # the crest runs back over the top of the head, fading
+        for x in (4, 5):
+            if rng.random() < 0.5 + (y - td + 5) * 0.12:
+                px(img, tx + x, ty + y, CREST[0])
+    snout = [(x, y) for y in (6, 7) for x in range(3, 7)] + [(x, y) for y in (8, 9) for x in range(hw)]
+    for x, y in snout:
+        px(img, hx + x, hy + y, STONE[1 + (rng.random() < 0.3)] if 0 < x < hw - 1 else STONE[0])
+    for face, near in (("right", lambda w: range(w - 3, w)), ("left", lambda w: range(3))):   # the snout wraps round the sides
+        x0, y0, w, h = rects[face]
+        for y in (h - 2, h - 1):
+            for x in near(w):
+                px(img, x0 + x, y0 + y, STONE[0 + (rng.random() < 0.4)])
+
+
 def skin():
     rng = random.Random(20)
     img, glow = new_image(W, H), new_image(W, H)
     SPECK_LAYERS[:] = [new_image(W, H) for _ in range(SPECK_GROUPS)]
     paint(img, glow, "body", SCULK, rng, speck_every=18, stone=(STONE, 3, 3.2))
-    paint(img, glow, "head", SCULK, rng, speck_every=30)
+    paint(img, glow, "head", SCULK, rng, speck_every=30)   # kept: the rest of the skin keeps its random pattern
+    head(img, random.Random(21))
     paint(img, glow, "jaw", SCULK, rng, speck_every=40)
     paint(img, glow, "chest", SCULK, rng, speck_every=14)
     paint(img, glow, "waist", SCULK, rng)
@@ -188,10 +227,9 @@ def skin():
                 c = EYE if dy == 0 else EYE_EDGE
                 px(img, hx + ex + dx, hy + ey + dy, c)
                 px(glow, hx + ex + dx, hy + ey + dy, c)
-    # 12-21 Lonzi: the mouth rises in the middle (like a Warden's) - an upside-down V from the bottom edge up between the eyes
-    for x, top in enumerate((9, 9, 8, 8, 7, 7, 8, 8, 9, 9)):
-        for y in range(top, hh):
-            px(img, hx + x, hy + y, MOUTH[(x + y) % 2])
+    # 12-21 Lonzi: the mouth rises in the middle (like a Warden's) - now a small one in the grey snout: the bottom row, a notch up
+    for x, y in [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
+        px(img, hx + x, hy + y, MOUTH[(x + y) % 2])
     for x in (2, 7):
         px(img, hx + x, hy + hh - 1, BONE[3])   # two fangs at the corners
     mx, my, mw, mh = faces(BOXES["head"])["bottom"]

@@ -29,6 +29,7 @@ public class TuffMasonModel extends EntityModel<TuffMasonRenderState> implements
 	private final ModelPart leftLeg;
 	private final ModelPart rightLeg;
 	private final ModelPart pouch;
+	private final ModelPart eyelids;
 
 	public TuffMasonModel(final ModelPart root) {
 		super(root);
@@ -38,15 +39,21 @@ public class TuffMasonModel extends EntityModel<TuffMasonRenderState> implements
 		this.leftLeg = root.getChild("left_leg");
 		this.rightLeg = root.getChild("right_leg");
 		this.pouch = root.getChild("pouch");
+		this.eyelids = this.head.getChild("eyelids");
 	}
 
 	public static LayerDefinition createBodyLayer() {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
-		root.addOrReplaceChild("head", CubeListBuilder.create()
+		PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
 						.texOffs(0, 0).addBox(-4.0F, -6.0F, -3.0F, 8.0F, 6.0F, 6.0F)
 						.texOffs(0, 28).addBox(-4.5F, -6.5F, -3.5F, 9.0F, 2.0F, 7.0F),
 				PartPose.offset(0.0F, 14.0F, 0.0F));
+		// 12-21 Lonzi ("nech zavrie oči keď spí"): two flat 2x2 lids just in front of the eyes (skin 56,56: stone + a closed-eye line)
+		head.addOrReplaceChild("eyelids", CubeListBuilder.create()
+						.texOffs(56, 56).addBox(-3.0F, -4.0F, -3.02F, 2.0F, 2.0F, 0.0F)
+						.texOffs(56, 56).addBox(1.0F, -4.0F, -3.02F, 2.0F, 2.0F, 0.0F),
+				PartPose.ZERO);
 		root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 14).addBox(-4.0F, 0.0F, -2.5F, 8.0F, 6.0F, 5.0F),
 				PartPose.offset(0.0F, 14.0F, 0.0F));
 		CubeListBuilder arm = CubeListBuilder.create().texOffs(30, 0).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 7.0F, 2.0F);
@@ -87,6 +94,7 @@ public class TuffMasonModel extends EntityModel<TuffMasonRenderState> implements
 		} else {
 			this.rightArm.zRot = 0.0F;
 		}
+		this.eyelids.visible = state.asleep;
 		if (state.sitting) {   // on a cushion: legs straight forward
 			this.leftLeg.xRot = -1.4F;
 			this.rightLeg.xRot = -1.4F;

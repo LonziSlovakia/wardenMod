@@ -69,6 +69,7 @@ public class WardenHeartClient implements ClientModInitializer {
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.FROST_HOUND, FrostHoundRenderer::new);
 		WardenHints.register();
 		WandSparkles.register();
+		MasonHints.register();
 		ModelLayerRegistry.registerModelLayer(sk.kormos.wardenway.client.entity.BraceletLayer.LAYER, sk.kormos.wardenway.client.entity.BraceletLayer::createLayer);
 		ModelLayerRegistry.registerModelLayer(sk.kormos.wardenway.client.entity.CloudWingsLayer.LAYER, sk.kormos.wardenway.client.entity.CloudWingsLayer::createLayer);
 		sk.kormos.wardenway.client.entity.BraceletLayer.registerClient();

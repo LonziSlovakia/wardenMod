@@ -530,6 +530,16 @@ public class V12FeaturesTest implements FabricClientGameTest {
 					mason -> !mason.isFighter()).getFirst().getVehicle() instanceof net.minecraft.world.entity.decoration.Cushion);
 		}
 		context.takeScreenshot("v12_mason_sleeps_on_cushion");
+		// 12-21: a close look at its face - the eyes are closed while it sleeps
+		world.getServer().runOnServer(server -> {
+			TuffMason sleeper = server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), mason -> !mason.isFighter()).getFirst();
+			sleeper.setYRot(0.0F);
+			sleeper.setYHeadRot(0.0F);
+			sleeper.yBodyRot = 0.0F;
+		});
+		cmd(world, "tp @a 156.5 " + Y + " 152.2 180 35");
+		context.waitTicks(10);
+		context.takeScreenshot("v12_mason_sleeps_eyes_closed");
 		cmd(world, "time set day");
 		context.waitTicks(20);
 		slept[1] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class),
@@ -1178,9 +1188,13 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// 12-21 Lonzi: without a forest marked by a Plan it cuts nothing
 		context.waitTicks(300);
 		boolean untouched = world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(246, Y, 240)).is(Blocks.OAK_LOG));
-		check(untouched, "a lumberjack without a forest marked by a Plan leaves the tree alone");
+		int missingBefore = world.getServer().computeOnServer(server -> anyMason(server).getMissingPlans());
 		world.getServer().runOnServer(server -> anyMason(server).assignArea(TuffMason.PLAN_TREES, new BlockPos(228, Y, 228), new BlockPos(254, Y, 254)));
 		context.waitTicks(40);
+		int missingAfter = world.getServer().computeOnServer(server -> anyMason(server).getMissingPlans());
+		// the hint while you look at it (MasonHints): without Plans it lacks a pen and a forest (bits 0 + 1 = 3), with a forest Plan nothing
+		check(untouched && missingBefore == 3 && missingAfter == 0, "a lumberjack without a forest marked by a Plan leaves the tree alone="
+				+ untouched + ", missing Plans before " + missingBefore + " (3 = pen + forest), after the forest Plan " + missingAfter);
 		context.takeScreenshot("v12_lumberjack_before");
 		boolean planted = false;
 		for (int i = 0; i < 60 && !planted; i++) {

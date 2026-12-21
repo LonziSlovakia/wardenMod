@@ -91,6 +91,7 @@ public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderSta
 		state.tier = entity.getTier();
 		state.load = entity.getLoad();
 		state.sitting = entity.isPassenger();
+		state.asleep = entity.getVehicle() instanceof net.minecraft.world.entity.decoration.Cushion && entity.getTier() < TuffMason.TIER_FIGHTER;
 		ArmedEntityRenderState.extractArmedEntityRenderState(entity, state, this.itemModelResolver, partialTicks);
 		state.beltColor = entity.getBelt() == MasonChestLabel.NO_BELT ? null : DyeColor.byId(entity.getBelt());
 	}

@@ -52,7 +52,7 @@
     keď dôjde, doplní rovnaký blok z inventára, potom z bundle. Survival presúva, neduplikuje. Zvuk položenia posiela hráčovi paketom
     (`ClientboundSoundPacket`, inak ho server hráčovi vynechá). Prútik má **Knockback III** (atribút `ATTACK_KNOCKBACK` +3) – na odháňanie mobov.
   - **Battle Tower** (`tools/worldgen/gen_battle_tower.py`): 6/7/8 poschodí (70/25/5 %) × 0/1/2 posledné poschodia s oknami 3x3 (pri schodoch
-    ostáva 2x1) = 9 šablón `battle_tower/tower_<poschodia>_<veľké okná>`. Od 4. poschodia pribúdajú diery v podlahe (`HOLES`, nikdy vedľa seba),
+    ostáva 2x1, najvyššie poschodie má 3x3 aj pri schodoch – 12-21 Lonzi; zospodu ich skrýva previs ochodze, test `1b/1c_top_*`) = 9 šablón `battle_tower/tower_<poschodia>_<veľké okná>`. Od 4. poschodia pribúdajú diery v podlahe (`HOLES`, nikdy vedľa seba),
     pod strechou krakorcový prechod ako na hradnej veži (`corbels`), strecha s cimburím ostáva. Šírka 17 (aréna o 1 blok väčšia na každú stranu).
     Truhlice podľa Lonziho zoznamov (1–2 bordel, 3–4 cennosti, 5–6 diamantové veci a knihy, 7 = god itemy + max knihy, 8 = mega god + bordel),
     3. kolo „aspoň 4-násobne“: 8. poschodie 4–6 mega god, srdce 80 %, totem 40 %, ingot 50 %; 7. 2–4 great god, mega 25 %; 5–6 great god 15/30 %.
@@ -64,7 +64,8 @@
     andezit, xp fľašky, semená), sculk 60 %, pavučiny 60 %, Warden Heart 6 %, netherite ingot 4 %. Zapisuj iba `sculk_tower.json` samostatne
     (celý `main()` prepíše dimenziu do 26.2 formátu – pozri varovanie nižšie).
   - **Sculk Tyrant** (druhé kolo – vlastný dizajn inšpirovaný Monstrosity, nie kópia; 3. kolo: telo 26×17×16 na textúre (0,64), hlava 10 vysoká
-    = vyššie čelo, vrchy plameňov prázdne – Lonzi nechcel biele „somarinky“; 12-21: ústa stúpajú v strede ako obrátené V (ako Warden),
+    = vyššie čelo, vrchy plameňov prázdne – Lonzi nechcel biele „somarinky“; 12-21: ústa stúpajú v strede ako obrátené V (ako Warden); 12-21 neskôr podľa Lonziho obrázka zeleno-sivá hlava (`HEAD`), svetlý hrebeň Λ
+    na čele až k obočiu (`CREST`), sivý ňufák pod očami, malé ústa so zárezom hore, sánka sculk (`gen_tyrant.head`, vlastné rng – zvyšok skinu sa nemení),
     rohy prirastené k hlave a oba diely spojené, trup o 3 px vyššie (BODY_Y 9, FIST_Y 3), pod ním užší tmavý pás 14×7×12 so svietiacou líniou, nohy 8 vysoké od LEG_Y 16): väčšie telo (hruď s rebrami a jadrom, pás), ústa
     s čeľusťou (otvára pri reve/údere), stredné oko vyššie, mach v strede pästí, animovaný oheň na ramenách (jadro + 4 jazyky), škvrny
     svietia ako Colossovi (8 skupín, vlastná farba, `SculkTyrantRenderer`, textúry `sculk_tyrant_glow_speck<i>.png` z `gen_tyrant.py`).
@@ -98,6 +99,11 @@
     Test sekcia `masonFighter`. 3. kolo: Plan na cushion viaže najbližšieho vlastného Masona hocijakého levelu – bojovník stráži, ostatní
     to berú ako posteľ (`TuffMason.setBed`, `NapGoal`): v noci (`isDarkOutside`) na ňom sedia do rána, iba keď pracujú a sú doma.
     Na vankúši sedí o 4 px nižšie (`TuffMason.getVehicleAttachmentPoint`, `CUSHION_SINK` – Lonzi: „levituje nad cushionom“).
+    Keď spí, má zatvorené oči: v modeli časť `eyelids` (dve ploché 2×2 viečka pred očami, textúra 56,56 v `tuff_mason_t*.png`,
+    `gen_v12_art.py` `EYELID_U/V`), viditeľné pri `asleep` = sedí na vankúši a nie je bojovník (bojovník na vankúši stráži s otvorenými očami).
+  - **Chýbajúci plán iba pri pohľade** (12-21 Lonzi: „nech to nezavadzá v hre“): `DATA_MISSING_PLANS` (bit = `PLAN_*`, job, ktorý robí,
+    ale nemá preň box), klient `MasonHints` – keď sa hráč pozerá na Masona do 16 blokov (nie cez stenu), v action bare „Mark with a Plan:
+    animal pen, forest, field, building site, mine“. Ohrada a pole bez plánu stále fungujú okolo truhlice (20), stromy/stavba/baňa nie.
   - **Mason výpravy** (`MasonExpedition.java`, 3. kolo, vrstva medzi drevorubačom a diamond hoe): kompas naučí (`MASON_EXPLORER`, ostáva
     po zdvihnutí); bez neho diamond hoe odmietne. Ďalší kompas doma = prepínač: ostane doma a kompas vráti / znova chodí (kompas si vezme).
     Odchádza pešo s kompasom v ruke, v chate „<Tuff Mason> I'm off on an expedition!“ (`sayToOwner`), 12-21 Lonzi: odíde hneď a zmizne
@@ -224,7 +230,7 @@ Hotové a otestované v hre (`V12FeaturesTest`, 63 kontrol):
   → 4 Sulfur stavanie (sulfur) → 5 Netherite Pickaxe kopanie (netherite). Kopanie: box z plánu, od prvého rohu, zhora, 2 bloky naraz, iba čo zvládne krumpáč z chestky.
   Plán má módy cez G (animals/trees/farm/build/mine, index = tier − 1), ikona plánu naklonená s mini ikonou módu. Oblasť z plánu nahrádza „okolo chestky“ (max 48 blokov strana).
   Dosahy bez plánu: zvieratá a plodiny 20, túlanie 10. Stromy iba v lese označenom plánom (12-21 Lonzi: „rúbe aj bez plánu“; bez neho
-    nič nerúbe, pri pláne stromov bez zóny ukáže `no_tree_area`). Vrecúško na chrbte rastie s nákladom (synced `DATA_LOAD`).
+    nič nerúbe, chýbajúci les ukáže iba pri pohľade naňho – `MasonHints`). Vrecúško na chrbte rastie s nákladom (synced `DATA_LOAD`).
 - Easter egg Disc 5 (`block/DiscFiveSecret.java` + `JukeboxBlockEntityMixin`): kým je Disc 5 v jukeboxe, slot sa plní modrým pásikom, po 2 MC dňoch vypadne ender perla + blaze powder.
 - **Sculk Digester** (`block/SculkDigesterBlock.java`): zožerie itemy hodené do otvoru, za každých 10 dá 1 XP. Recept 8× sculk + copper nugget hore v strede.
 - **Echo Sentinel** (`entity/EchoSentinel.java`): hráč položí sculk sensor na sculk catalyst (`BlockItemMixin`). 60 HP, nehybný, dosah kocka 30, raz za 3 s uberie hostile mobovi 10 % max života, bossov ignoruje.

@@ -303,6 +303,9 @@ def mason_belt_texture():
     return img
 
 
+EYELID_U, EYELID_V = 56, 56   # a free corner of the 64x64 Mason skin
+
+
 # Tuff Mason skin: vanilla tuff stone, head cover in the tier's colors, glowing cyan eyes and a stitched mouth.
 def tuff_mason_texture(tuff, cap):
     img = new_image(64, 64)
@@ -322,6 +325,11 @@ def tuff_mason_texture(tuff, cap):
             put(img, fx + ex + dx, fy + 3, (*PALETTE["t"], 255))
     for mx in range(2, 6):
         put(img, fx + mx, fy + 5, (*PALETTE["h"], 255))
+    # 12-21 Lonzi ("nech zavrie oči keď spí"): the eyelids (TuffMasonModel "eyelids", 2x2 planes over the eyes, shown asleep):
+    # stone over a dark closed-eye line
+    for x in (EYELID_U, EYELID_U + 1):
+        put(img, x, EYELID_V, stone(fx + 1, fy + 2))
+        put(img, x, EYELID_V + 1, (*PALETTE["H"], 255))
     return img
 
 

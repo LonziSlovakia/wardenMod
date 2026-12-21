@@ -72,7 +72,7 @@ def build(floors, big=0, seed=5):
         if storey < floors - big or not 2 <= dy <= 4:
             return False
         stairs_wall = BODY1 if storey % 2 == 0 else BODY0
-        if x == stairs_wall:
+        if x == stairs_wall and storey < floors - 1:   # 12-21 Lonzi: the top floor has 3x3 on all four sides, by the stairs too
             return False
         return (x in (BODY0, BODY1) and MID - 1 <= z <= MID + 1) or (z in (BODY0, BODY1) and MID - 1 <= x <= MID + 1)
 
