@@ -837,4 +837,6 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
   hlavy + 2 riadky sánky, boky = horný riadok sánky) – `FACE` v `gen_tyrant.py`; V má tvár ako I–III.
   VIII (Lonzi 12-22) = IV s nepárnymi šírkami, aby stredné oko mohlo byť 3 px: hlava 15, sánka 13, trup 27, hruď a pás 15,
   ústa 11 (1 1 1 3 3 3 3 3 1 1 1); hrebeň, ňufák a jadro hrude okolo stredného pixela (`FACE["odd"]`, `Variant.EIGHT`, textúra
-  `sculk_tyrant_8*`). VI a VII zatiaľ nie sú (Lonzi to pomenoval 8).
+  `sculk_tyrant_8*`).
+  VI a VII (Lonzi 12-22, kresba na VIII) = telo VIII, iná tvár: ústa sú 1 px pás, stred (5 stĺpcov) o riadok vyššie v hlave,
+  boky v hornom riadku sánky (`FACE["mouth_cols"]`); VI má bočné oči o 1 px bližšie k stredu (`eye_inset`), VII ich má pri boku ako VIII.

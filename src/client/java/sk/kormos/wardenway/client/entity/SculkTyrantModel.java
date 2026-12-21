@@ -37,19 +37,22 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 		FIVE("sculk_tyrant_5", "sculk_tyrant_5", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true, true),
 		// 12-22 Lonzi: VIII = IV with odd widths (a 3-wide middle eye needs a middle pixel): head 15, jaw 13, torso 27, chest and
 		// waist 15 (gen_tyrant.py writes sculk_tyrant_8 with the same UV origins)
-		EIGHT("sculk_tyrant_8", "sculk_tyrant_8", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true);
+		EIGHT("sculk_tyrant_8", "sculk_tyrant_8", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),
+		// 12-22 Lonzi (a drawing on VIII): VI = VIII's body, another face (only the texture differs)
+		SIX("sculk_tyrant_6", "sculk_tyrant_6", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),
+		SEVEN("sculk_tyrant_7", "sculk_tyrant_7", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true);   // VI, side eyes 1 px out
 
 		public final ModelLayerLocation layer;
 		public final String texture;   // textures/entity/<texture>.png + _glow + _glow_speck<i> (gen_tyrant.py); Tyrant 2 wears Tyrant 1's
 		final float bodyHalf, shoulderX, pillarX, legX, fistX, fistY, fistZ;
 		final boolean arms;
 		final boolean wideHead;   // head / jaw UV moved: gen_tyrant.py WIDE_HEAD (110, 64), WIDE_JAW (160, 64)
-		final boolean odd;   // VIII: head 15, jaw 13, chest and waist 15
+		final boolean odd;   // VI, VII, VIII: head 15, jaw 13, chest and waist 15
 
 		Variant(final String name, final String texture, final float bodyHalf, final float shoulderX, final float pillarX, final float legX,
 				final float fistX, final float fistY, final float fistZ, final boolean arms, final boolean wideHead) {
 			this.wideHead = wideHead;
-			this.odd = name.endsWith("_8");
+			this.odd = name.endsWith("_6") || name.endsWith("_7") || name.endsWith("_8");
 			this.layer = new ModelLayerLocation(WardenHeart.id(name), "main");
 			this.texture = texture;
 			this.bodyHalf = bodyHalf;

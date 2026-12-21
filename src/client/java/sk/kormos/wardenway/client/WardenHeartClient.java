@@ -68,7 +68,8 @@ public class WardenHeartClient implements ClientModInitializer {
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_COLOSSUS, SculkColossusRenderer::new);
 		ModelLayerRegistry.registerModelLayer(SculkTyrantModel.LAYER, SculkTyrantModel::createBodyLayer);
 		for (SculkTyrantModel.Variant variant : new SculkTyrantModel.Variant[] { SculkTyrantModel.Variant.TWO, SculkTyrantModel.Variant.THREE, SculkTyrantModel.Variant.FOUR, SculkTyrantModel.Variant.FIVE,
-				SculkTyrantModel.Variant.EIGHT }) {
+				SculkTyrantModel.Variant.EIGHT, SculkTyrantModel.Variant.SIX,
+				SculkTyrantModel.Variant.SEVEN }) {
 			ModelLayerRegistry.registerModelLayer(variant.layer, () -> SculkTyrantModel.createBodyLayer(variant));
 		}
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT_2,
@@ -81,6 +82,10 @@ public class WardenHeartClient implements ClientModInitializer {
 				context -> new SculkTyrantRenderer(context, SculkTyrantModel.Variant.FIVE));
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT_8,
 				context -> new SculkTyrantRenderer(context, SculkTyrantModel.Variant.EIGHT));
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT_6,
+				context -> new SculkTyrantRenderer(context, SculkTyrantModel.Variant.SIX));
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT_7,
+				context -> new SculkTyrantRenderer(context, SculkTyrantModel.Variant.SEVEN));
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT, SculkTyrantRenderer::new);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SOUL_FIREBALL, net.minecraft.client.renderer.entity.NoopRenderer::new); // all particles
 		ModelLayerRegistry.registerModelLayer(EchoSentinelModel.LAYER, EchoSentinelModel::createBodyLayer);

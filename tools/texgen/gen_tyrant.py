@@ -228,7 +228,8 @@ def skin():
     s = FACE["eye_spread"]
     c = hw // 2
     # (x, y, width): 2 px lower than before - the forehead above them is higher; Tyrant VIII (odd head): the middle eye 3 wide
-    eyes = ((c - 6, 6, 2), (c - 1, 4, 3), (c + 5, 6, 2)) if FACE["odd"] else \
+    i = FACE["eye_inset"]   # Tyrant VI: the side eyes 1 px closer to the middle
+    eyes = ((c - 6 + i, 6, 2), (c - 1, 4, 3), (c + 5 - i, 6, 2)) if FACE["odd"] else \
         tuple((x + (hw - 10) // 2, y, 2) for x, y in ((1 - s, 6), (4, 4), (7 + s, 6)))
     for ex, ey, ew in eyes:
         for dx in range(ew):
@@ -238,7 +239,7 @@ def skin():
                 px(img, hx + ex + dx, hy + ey + dy, c)
                 px(glow, hx + ex + dx, hy + ey + dy, c)
     # 12-21 Lonzi: the mouth rises in the middle (like a Warden's) - now a small one in the grey snout: the bottom row, a notch up
-    for x, y in [] if FACE["flat_mouth"] else [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
+    for x, y in [] if FACE["flat_mouth"] or FACE["mouth_cols"] else [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
         px(img, hx + (hw - 10) // 2 + x, hy + y, MOUTH[(x + y) % 2])
     # 12-21 Lonzi ("daj preč zuby"): no teeth anywhere - no fangs, no upper teeth, no lower teeth
     mx, my, mw, mh = faces(BOXES["head"])["bottom"]
@@ -266,7 +267,7 @@ def skin():
     fx, fy, fw, fh = faces(BOXES["jaw"])["front"]
     # 12-21 Lonzi (a drawing): the mouth is a stepped band - in the middle it is the notch in the head, at the sides it drops into
     # the top two rows of the jaw, between them one row; the jaw's middle rises into the notch like a bump of plain sculk.
-    if FACE["flat_mouth"]:
+    if FACE["flat_mouth"] or FACE["mouth_cols"]:
         flat_mouth(img, fx, fy, fw)
     else:
         c = fw // 2   # the bump's middle; 9 wide: rows 2 2 1 0 0 0 1 2 2 (a wider jaw: longer sides)
@@ -314,21 +315,24 @@ def skin():
 # 12-22 Lonzi (Tyrant IV): the mouth in only two heights, no steps - column heights FACE["flat_mouth"] (1 1 1 3 3 3 3 1 1 1),
 # centred in the jaw's front; the tall middle runs from the head's bottom row over the seam into the jaw (1 + 2 rows), the low
 # sides are the jaw's top row. The head's front (for that bottom row) is one face-height above the jaw's front in the UV.
+# Every column is (rows in the head's bottom, rows in the jaw's top): a height 3 = (1, 2), 1 = (0, 1); FACE["mouth_cols"] gives the
+# pairs straight (Tyrant VI: a 1 px band that steps up into the head in the middle - (1, 0) - and runs along the jaw at the sides).
 def flat_mouth(img, fx, fy, fw):
-    heights = FACE["flat_mouth"]
+    cols = FACE["mouth_cols"] or [(1, 2) if h >= 3 else (0, 1) for h in FACE["flat_mouth"]]
     hx, hy, hw, hh = faces(BOXES["head"])["front"]
-    x0 = (fw - len(heights)) // 2
-    for i, h in enumerate(heights):
+    x0 = (fw - len(cols)) // 2
+    for i, (up, down) in enumerate(cols):
         x = x0 + i
-        if h >= 3:
+        if up:
             px(img, hx + (hw - fw) // 2 + x, hy + hh - 1, MOUTH[(x + 1) % 2])
-        for y in range(min(h, 2) if h >= 3 else 1):
+        for y in range(down):
             px(img, fx + x, fy + y, MOUTH[(x + y) % 2])
 
 
 # face settings per variant: eye_spread = side eyes that many px further out, flat_mouth = column heights (None = the stepped band)
 # odd = an odd-wide head (Tyrant VIII): the crest, snout and a 3-wide middle eye around the middle pixel
-FACE = {"eye_spread": 0, "flat_mouth": None, "odd": False}
+# eye_inset = (odd heads) side eyes that many px closer in, mouth_cols = see flat_mouth
+FACE = {"eye_spread": 0, "flat_mouth": None, "odd": False, "eye_inset": 0, "mouth_cols": None}
 
 
 def write(name):
@@ -367,6 +371,12 @@ def main():
                  chest=(124, 28, 15, 10, 3), waist=(162, 28, 15, 7, 12))
     FACE.update(eye_spread=0, flat_mouth=(1, 1, 1, 3, 3, 3, 3, 3, 1, 1, 1), odd=True)
     write("sculk_tyrant_8")
+    # 12-22 Lonzi (a drawing on VIII): VI = VIII with the side eyes 1 px in and the mouth a 1 px band, its middle 5 one row up
+    FACE.update(flat_mouth=None, eye_inset=1, mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3)
+    write("sculk_tyrant_6")
+    # 12-22 Lonzi: VII = VI with the side eyes 1 px further out (where VIII has them)
+    FACE.update(eye_inset=0)
+    write("sculk_tyrant_7")
 
 
 if __name__ == "__main__":
