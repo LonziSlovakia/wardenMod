@@ -20,59 +20,29 @@ import sk.kormos.wardenway.entity.SculkTyrant;
  * 12-20 second round (Lonzi): more body (a chest under the head and a waist over the legs - it looked like only a head), a jaw that
  * opens (roar, wake-up), the fire in tongues that flicker, the fists float together and the body sinks a little as they rise
  * (breathing), a wake-up (stands up from kneeling, then roars) and a roar attack.
+ * v2.0 (12-22, Lonzi picked variant "X" of ten trials): the fists hang from the shoulders on sculk forearms and rest on the
+ * ground, odd widths (torso 27, head 13) for a 3-wide middle eye - see the constants below.
  * Asleep it kneels with the fists on the floor. Texture and UV layout: tools/texgen/gen_tyrant.py (box sizes / UV origins must match).
  */
 public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 	private static final float FIST_FLOOR = 14.5F;   // fist on the ground (its claws touch the floor)
 
-	// 12-22 Lonzi: Tyrant 2 and 3 (spawn eggs only, same fight as the Battle Tower boss) after his pictures - arms that hang from
-	// the shoulders (a sculk forearm down to the fist, which rests on the ground on its claws), and Tyrant 3 the same but wider.
-	// bodyHalf: half the torso's width; shoulderX / pillarX / legX / fistX: how far out those sit; fistY/Z: the fist at rest.
-	public enum Variant {
-		ONE("sculk_tyrant", "sculk_tyrant", 13.0F, 15.5F, 7.0F, 6.5F, 21.5F, 3.0F, -6.0F, false, false),   // fists floating beside the hips (12-21: 3 up with the body)
-		TWO("sculk_tyrant_2", "sculk_tyrant", 13.0F, 15.5F, 7.0F, 6.5F, 16.5F, FIST_FLOOR, -4.0F, true, false),
-		THREE("sculk_tyrant_3", "sculk_tyrant_3", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true, false),
-		// 12-22 Lonzi: IV = II and V = III with a wider head (14 instead of 10, the jaw 13, the horns 2 further out)
-		FOUR("sculk_tyrant_4", "sculk_tyrant_4", 13.0F, 15.5F, 7.0F, 6.5F, 16.5F, FIST_FLOOR, -4.0F, true, true),
-		FIVE("sculk_tyrant_5", "sculk_tyrant_5", 17.0F, 19.5F, 9.0F, 8.5F, 21.0F, FIST_FLOOR, -4.0F, true, true),
-		// 12-22 Lonzi: VIII = IV with odd widths (a 3-wide middle eye needs a middle pixel): head 15, jaw 13, torso 27, chest and
-		// waist 15 (gen_tyrant.py writes sculk_tyrant_8 with the same UV origins)
-		EIGHT("sculk_tyrant_8", "sculk_tyrant_8", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),
-		// 12-22 Lonzi (a drawing on VIII): VI = VIII's body, another face (only the texture differs)
-		SIX("sculk_tyrant_6", "sculk_tyrant_6", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),
-		SEVEN("sculk_tyrant_7", "sculk_tyrant_7", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),   // VI, side eyes 1 px out
-		// 12-22 Lonzi: X = VI with the head 13 and the jaw 11 (1 px off each side; the texture cut out of VI's - gen_tyrant.narrow_copy)
-		TEN("sculk_tyrant_10", "sculk_tyrant_10", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),
-		// 12-22 Lonzi: IX = X with the mouth's raised middle 3 wide (only the texture differs)
-		NINE("sculk_tyrant_9", "sculk_tyrant_9", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true);
-
-		public final ModelLayerLocation layer;
-		public final String texture;   // textures/entity/<texture>.png + _glow + _glow_speck<i> (gen_tyrant.py); Tyrant 2 wears Tyrant 1's
-		final float bodyHalf, shoulderX, pillarX, legX, fistX, fistY, fistZ;
-		final boolean arms;
-		final boolean wideHead;   // head / jaw UV moved: gen_tyrant.py WIDE_HEAD (110, 64), WIDE_JAW (160, 64)
-		final boolean odd;   // VI, VII, VIII: head 15, jaw 13, chest and waist 15
-		final boolean narrow;   // IX, X: head 13, jaw 11
-
-		Variant(final String name, final String texture, final float bodyHalf, final float shoulderX, final float pillarX, final float legX,
-				final float fistX, final float fistY, final float fistZ, final boolean arms, final boolean wideHead) {
-			this.wideHead = wideHead;
-			this.odd = name.endsWith("_6") || name.endsWith("_7") || name.endsWith("_8") || name.endsWith("_9") || name.endsWith("_10");
-			this.narrow = name.endsWith("_9") || name.endsWith("_10");
-			this.layer = new ModelLayerLocation(WardenHeart.id(name), "main");
-			this.texture = texture;
-			this.bodyHalf = bodyHalf;
-			this.shoulderX = shoulderX;
-			this.pillarX = pillarX;
-			this.legX = legX;
-			this.fistX = fistX;
-			this.fistY = fistY;
-			this.fistZ = fistZ;
-			this.arms = arms;
-		}
-	}
-
-	public static final ModelLayerLocation LAYER = Variant.ONE.layer;
+	public static final ModelLayerLocation LAYER = new ModelLayerLocation(WardenHeart.id("sculk_tyrant"), "main");
+	// 12-22 Lonzi (v2.0, after ten trial variants he picked "X"): arms hang from the shoulders - a sculk forearm down to the fist,
+	// which rests on the ground on its claws (the fists floated before); odd widths so the 3-wide middle eye has a middle pixel:
+	// torso 27, head 13, jaw 11, chest and waist 15
+	private static final float BODY_HALF = 13.5F;
+	private static final float SHOULDER_X = 16.0F;
+	private static final float PILLAR_X = 7.0F;
+	private static final float LEG_X = 6.5F;
+	private static final float HEAD_HALF = 6.5F;
+	private static final float JAW_HALF = 5.5F;
+	private static final float CHEST_HALF = 7.5F;
+	private static final float WAIST_HALF = 7.5F;
+	// fist rest position (model pixels): under the shoulder, on the ground
+	private static final float FIST_X = 17.0F;
+	private static final float FIST_Y = FIST_FLOOR;
+	private static final float FIST_Z = -4.0F;
 	private static final float BODY_Y = 9.0F;   // 12-21 Lonzi: the torso 3 higher, the thin waist shows under it
 	private static final float LEG_Y = 16.0F;
 	private static final float HEAD_Y = -15.0F;
@@ -88,21 +58,9 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 	private final ModelPart leftFist;
 	private final ModelPart rightFist;
 	private final ModelPart[] flames = new ModelPart[2 * (TONGUES + 1)];
-	private final Variant variant;
-	private final float FIST_X;
-	private final float FIST_Y;
-	private final float FIST_Z;
 
 	public SculkTyrantModel(final ModelPart root) {
-		this(root, Variant.ONE);
-	}
-
-	public SculkTyrantModel(final ModelPart root, final Variant variant) {
 		super(root);
-		this.variant = variant;
-		this.FIST_X = variant.fistX;
-		this.FIST_Y = variant.fistY;
-		this.FIST_Z = variant.fistZ;
 		this.body = root.getChild("body");
 		this.head = this.body.getChild("head");
 		this.jaw = this.head.getChild("jaw");
@@ -121,30 +79,22 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 	}
 
 	public static LayerDefinition createBodyLayer() {
-		return createBodyLayer(Variant.ONE);
-	}
-
-	public static LayerDefinition createBodyLayer(final Variant v) {
 		MeshDefinition mesh = new MeshDefinition();
 		PartDefinition root = mesh.getRoot();
-		float headHalf = v.narrow ? 6.5F : v.odd ? 7.5F : v.wideHead ? 7.0F : 5.0F;
-		float jawHalf = v.odd ? headHalf - 1.0F : headHalf - 0.5F;
-		float chestHalf = v.odd ? 7.5F : 8.0F;
-		float waistHalf = v.odd ? 7.5F : 7.0F;
 		// 12-20 (3rd round) Lonzi: a bigger body (was 22x14x14), the head stays - it was almost as big as the body
-		PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 64).addBox(-v.bodyHalf, -17.0F, -8.0F, 2 * v.bodyHalf, 17.0F, 16.0F)
+		PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 64).addBox(-BODY_HALF, -17.0F, -8.0F, 2 * BODY_HALF, 17.0F, 16.0F)
 				// the chest under the head: a sculk plate with bone ribs and the glowing core
-				.texOffs(124, 28).addBox(-chestHalf, -13.0F, -10.0F, 2 * chestHalf, 10.0F, 3.0F),
+				.texOffs(124, 28).addBox(-CHEST_HALF, -13.0F, -10.0F, 2 * CHEST_HALF, 10.0F, 3.0F),
 				PartPose.offset(0.0F, BODY_Y, 0.0F));
 		// the waist between the torso and the legs - 12-21 Lonzi: a thin band (legs, a thin band, then the torso), legs 4 shorter
-		root.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(162, 28).addBox(-waistHalf, 0.0F, -6.0F, 2 * waistHalf, 7.0F, 12.0F),   // the top 2 px hide under the hunched torso
+		root.addOrReplaceChild("waist", CubeListBuilder.create().texOffs(162, 28).addBox(-WAIST_HALF, 0.0F, -6.0F, 2 * WAIST_HALF, 7.0F, 12.0F),   // the top 2 px hide under the hunched torso
 				PartPose.offset(0.0F, BODY_Y, 0.0F));
-		float hornOut = headHalf - 5.0F;
-		PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(v.wideHead ? 110 : 72, v.wideHead ? 64 : 0)
-						.addBox(-headHalf, -10.0F, -9.0F, 2 * headHalf, 10.0F, 9.0F),
+		float hornOut = HEAD_HALF - 5.0F;   // the horns sit on the head's sides (they were placed for a 10 wide head)
+		PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(110, 64)
+						.addBox(-HEAD_HALF, -10.0F, -9.0F, 2 * HEAD_HALF, 10.0F, 9.0F),
 				PartPose.offset(0.0F, HEAD_Y, -5.0F));   // 10 high: a higher forehead over the eyes
 		// the jaw hangs from the back of the head: opening it shows the dark mouth with its teeth
-		head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(v.wideHead ? 160 : 90, v.wideHead ? 64 : 28).addBox(-jawHalf, 0.0F, -8.0F, 2 * jawHalf, 3.0F, 8.0F),
+		head.addOrReplaceChild("jaw", CubeListBuilder.create().texOffs(160, 64).addBox(-JAW_HALF, 0.0F, -8.0F, 2 * JAW_HALF, 3.0F, 8.0F),
 				PartPose.offset(0.0F, 0.0F, -0.5F));
 		for (int side = -1; side <= 1; side += 2) {
 			String name = side < 0 ? "right" : "left";
@@ -157,11 +107,11 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 					PartPose.offsetAndRotation(side * (8.8F + hornOut), -6.0F, -5.0F, -0.08F, 0.0F, 0.0F));
 			// dark sculk pillars on the back
 			body.addOrReplaceChild(name + "_pillar", mirror(CubeListBuilder.create().texOffs(138, 0), side).addBox(-2.5F, -10.0F, -2.5F, 5.0F, 13.0F, 5.0F),
-					PartPose.offsetAndRotation(side * v.pillarX, -17.0F, 3.0F, -0.2F, 0.0F, side * 0.08F));
+					PartPose.offsetAndRotation(side * PILLAR_X, -17.0F, 3.0F, -0.2F, 0.0F, side * 0.08F));
 			// stone shoulders with soul fire on top: a tall core and four tongues around it (each flickers on its own)
 			PartDefinition shoulder = body.addOrReplaceChild(name + "_shoulder",
 					mirror(CubeListBuilder.create().texOffs(158, 0), side).addBox(-4.5F, -4.5F, -4.5F, 9.0F, 9.0F, 9.0F),
-					PartPose.offset(side * v.shoulderX, -13.5F, -1.0F));
+					PartPose.offset(side * SHOULDER_X, -13.5F, -1.0F));
 			shoulder.addOrReplaceChild(name + "_flame_core", CubeListBuilder.create().texOffs(194, 0).addBox(-2.5F, -10.0F, -2.5F, 5.0F, 10.0F, 5.0F),
 					PartPose.offset(0.0F, -4.5F, 0.0F));
 			for (int t = 0; t < TONGUES; t++) {
@@ -170,14 +120,13 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 						PartPose.offset(at[0], -4.5F, at[1]));
 			}
 			root.addOrReplaceChild(name + "_leg", mirror(CubeListBuilder.create().texOffs(110, 0), side).addBox(-3.5F, 0.0F, -3.5F, 7.0F, 8.0F, 7.0F),
-					PartPose.offset(side * v.legX, LEG_Y, 0.0F));
+					PartPose.offset(side * LEG_X, LEG_Y, 0.0F));
 			PartDefinition fist = root.addOrReplaceChild(name + "_fist",
 					mirror(CubeListBuilder.create().texOffs(0, 28), side).addBox(-6.0F, -4.5F, -6.0F, 12.0F, 9.0F, 12.0F),
-					PartPose.offset(side * v.fistX, v.fistY, v.fistZ));
-			if (v.arms) {   // Tyrant 2 / 3: a sculk forearm from the fist up into the shoulder (moves with the fist; UV = the pillar's)
-				fist.addOrReplaceChild(name + "_forearm", mirror(CubeListBuilder.create().texOffs(138, 0), side).addBox(-2.5F, -10.5F, -2.5F, 5.0F, 10.5F, 5.0F),
-						PartPose.offset(side * (v.shoulderX - v.fistX), -4.5F, 0.0F));
-			}
+					PartPose.offset(side * FIST_X, FIST_Y, FIST_Z));
+			// a sculk forearm from the fist up into the shoulder (moves with the fist; UV = the pillar's)
+			fist.addOrReplaceChild(name + "_forearm", mirror(CubeListBuilder.create().texOffs(138, 0), side).addBox(-2.5F, -10.5F, -2.5F, 5.0F, 10.5F, 5.0F),
+					PartPose.offset(side * (SHOULDER_X - FIST_X), -4.5F, 0.0F));
 			for (int c = 0; c < 3; c++) {   // three bone claws hanging under the front of the fist
 				fist.addOrReplaceChild(name + "_claw" + c, CubeListBuilder.create().texOffs(82, 28).addBox(-1.0F, 0.0F, -1.0F, 2.0F, 5.0F, 2.0F),
 						PartPose.offsetAndRotation((c - 1) * 4.0F, 4.5F, -3.5F, 0.25F, 0.0F, 0.0F));
@@ -210,9 +159,8 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 		this.body.xScale = 1.0F + breath * 0.015F;
 		this.body.zScale = 1.0F + breath * 0.02F;
 		this.jaw.xRot += (breath + 1.0F) * 0.04F;
-		float lift = this.variant.arms ? 0.0F : breath * 1.5F;   // fists on the ground stay down
-		setFist(this.leftFist, FIST_X, FIST_Y - lift, FIST_Z, 0.0F);
-		setFist(this.rightFist, -FIST_X, FIST_Y - lift, FIST_Z, 0.0F);
+		setFist(this.leftFist, FIST_X, FIST_Y, FIST_Z, 0.0F);   // the fists rest on the ground (v2.0: they don't float any more)
+		setFist(this.rightFist, -FIST_X, FIST_Y, FIST_Z, 0.0F);
 		flicker(t, state.awake ? 1.0F : 0.0F);
 
 		float a = state.actionTime;
@@ -263,12 +211,12 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 				// right fist pulled back, then thrown forward (the fireball comes out of it)
 				float fire = SculkTyrant.CAST_FIRE_TICK;
 				float z = a < fire ? Mth.lerp(ease(a / fire), FIST_Z, 8.0F) : Mth.lerp(Math.min(1.0F, (a - fire) / 2.0F), 8.0F, -20.0F);
-				setFist(this.rightFist, this.variant.arms ? -FIST_X : -13.0F, -4.0F, z, 0.0F);
+				setFist(this.rightFist, -FIST_X, -4.0F, z, 0.0F);
 			}
 			case SculkTyrant.PUNCH -> {
 				float hit = SculkTyrant.PUNCH_HIT_TICK;
 				float z = a < hit ? Mth.lerp(ease(a / hit), FIST_Z, 5.0F) : Mth.lerp(Math.min(1.0F, (a - hit) / 2.0F), 5.0F, -20.0F);
-				float x = this.variant.arms ? FIST_X : 11.0F;   // arms from the shoulders punch straight from there
+				float x = FIST_X;   // the arm punches straight out from its shoulder
 				if (state.punchLeft) {
 					setFist(this.leftFist, x, -2.0F, z, 0.0F);
 				} else {

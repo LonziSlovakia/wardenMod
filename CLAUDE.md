@@ -63,7 +63,7 @@
   - **Bežná Sculk Tower loot** (`gen_sculk_realm.py` `tower_loot`, 3. kolo 2×): echo 2–8, max knihy 2–4, bordel (zhnité mäso, kosti, diorit,
     andezit, xp fľašky, semená), sculk 60 %, pavučiny 60 %, Warden Heart 6 %, netherite ingot 4 %. Zapisuj iba `sculk_tower.json` samostatne
     (celý `main()` prepíše dimenziu do 26.2 formátu – pozri varovanie nižšie).
-  - **Sculk Tyrant** (druhé kolo – vlastný dizajn inšpirovaný Monstrosity, nie kópia; 3. kolo: telo 26×17×16 na textúre (0,64), hlava 10 vysoká
+  - **Sculk Tyrant** (v2.0: vzhľad podľa „Sculk Tyrant – vzhľad v2.0“ nižšie, popisy tváre a vznášajúcich sa pästí tu sú staré; druhé kolo – vlastný dizajn inšpirovaný Monstrosity, nie kópia; 3. kolo: telo 26×17×16 na textúre (0,64), hlava 10 vysoká
     = vyššie čelo, vrchy plameňov prázdne – Lonzi nechcel biele „somarinky“; 12-21: ústa stúpajú v strede ako obrátené V (ako Warden); 12-21 neskôr podľa Lonziho obrázka zeleno-sivá hlava (`HEAD`), svetlý hrebeň Λ
     na čele až k obočiu (`CREST`), sivý ňufák pod očami, ústa = tmavý stupňovitý pás (v strede zárez v hlave, po bokoch 2 riadky sánky, stred sánky hrbček
     – Lonziho kresba), sánka sivá ako ňufák, bez zubov (Lonzi: „daj preč zuby“) (`gen_tyrant.head`, vlastné rng – zvyšok skinu sa nemení). Podklady na ručnú úpravu: `grafika/entity/tyrant/`
@@ -194,10 +194,10 @@ cmd.exe /c 'set "JAVA_HOME=C:\Users\lonzi\.jdks\openjdk-26.0.2.1" && gradlew.bat
    `build/distributions/WardenHeart-vX.Y/` (starý jar zmaž), v `INSTALL.txt` názov jaru.
 8. **Na konci**: spusti **jedno** okno hry (`runClient` na pozadí) a povedz, čo je overené testom a čo nie.
 
-## AKTUÁLNY STAV (2026-11-13) – začni tu
-- Verzia **1.6.0** (2026-11-27, Lonzi „nastav to na 1.6“) = hlavná verzia, balík `build/distributions/WardenHeart-v1.6/`. Predtým 1.5.8 (balík `WardenHeart-v1.5/`).
-- Git: **pracuje sa na `main`** (2026-11-26 Lonzi: v1.2 fast-forward mergnutá do main, obsahuje všetko po v1.5.12). Staré vetvy `v1.1`, `v1.2` ostali, sú v main. **Nepushnuté**:
-  remote nie je nastavený, GitHub repo neexistuje (Lonzi 2026-11-26: „zatiaľ nepushovať“). Keď áno, odporúčané súkromné (textúry z vanilla).
+## AKTUÁLNY STAV (2026-12-22) – začni tu
+- Verzia **2.0.0** (2026-12-22, Lonzi „uzavri verziu na wardenheart v2.0“) = hlavná verzia pre MC 26.4.1, balík
+  `build/distributions/WardenHeart-v2.0/` + `WardenHeart-v2.0.zip` (kópia zipu aj v `C:\Users\lonzi\Downloads`). Git tag `v2.0`.
+- Git: vetva **`26.4`** na GitHube `LonziSlovakia/wardenMod` (verejné), pushuje sa hneď po otestovaní. `main` = staré 26.2 (balík v1.6), neudržiava sa.
 - Ručne v hre Lonzi veľa vecí ešte neotestoval – zoznam v `CHECKLIST.md` (podľa verzií). Keď niečo otestuje, odškrtni / zmaž.
 - Otvorené nápady: `NAPADY.md`.
 - Podrobnosti každej verzie: sekcie „Verzia v1.3“ … „v1.5.8“ nižšie (najnovšie hore v bloku v1.5.x).
@@ -396,6 +396,14 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v2.0.0 (2026-12-22) – hlavná verzia, balík `build/distributions/WardenHeart-v2.0/`
+- Sculk Tyrant má finálny vzhľad (variant „X“, pozri „Sculk Tyrant – vzhľad v2.0“); skúšobné varianty II–X a ich vajíčka sú zmazané.
+- Oprava: Frozen Cache s mapou v loote ostávala prázdna – v 26.4 vráti loot tabuľka mapu bez štruktúry ako prázdny item v zozname
+  (predtým vypadla); `FrozenCacheBlockEntity.rollLoot` prázdne preskočí a hádže znova. Našiel to celý beh testov.
+- Testy: kontrola „Silk Touch vykope Frozen Cache“ prepísaná na „nerozbitná aj so Silk Touch“ (Lonziho rozhodnutie 12-20).
+  Celý beh: Sentinel (`sentinel`) občas zle načasuje 2. zásah pri dlhom behu a `v156` (rieka/zakopaná skrýša) závisí od náhody sveta –
+  obe samostatne prešli. Všetky ostatné sekcie + `battleTower` prešli.
 
 ## Vetva `26.4` – port na Minecraft 26.4 (pre-2 2026-11-28, finálna 26.4 2026-12-09; vetva sa predtým volala `mc-26.4`)
 - `main` ostáva na 26.2 (hrá sa z neho, balík v1.6). Vetva `26.4`: `minecraft_version=26.4` (finálna), Loader 0.20.1, Fabric API 0.169.3+26.4,
@@ -826,23 +834,11 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
 - **Warden Pickaxe 3x3 – kláves R** (12-21 Lonzi): v režime 3x3 R prepne stojaté (stena naprieč smerom, kam hráč stojí – aj keď sa pozerá
   dole) ↔ ležaté (vrstva podlahy/stropu). Uložené na nástroji `ModDataComponents.TOOL_PLANE` (0/1), `ToggleToolPlanePayload`,
   `ToolModes.flipPlane`; v inom režime alebo s iným nástrojom R nerobí nič. Predtým sa rovina hádala podľa smeru pohľadu. Test `pickaxePlane`.
-- **Sculk Tyrant II a III** (12-22 Lonzi, iba spawn vajíčka, pôvodný Tyrant v Battle Tower ostáva): rovnaká trieda `SculkTyrant` (boj,
-  loot – kópie `entities/sculk_tyrant_2/3.json`, boss bar má názov typu), iný model cez `SculkTyrantModel.Variant` (ONE/TWO/THREE):
-  II = ruky z ramien – päsť stojí na zemi na pazúroch, predlaktie 5×10,5×5 (UV stĺpa) ide z päste hore do ramena a hýbe sa s ňou;
-  III = to isté, trup 34 široký (ramená, stĺpy, nohy, päste ďalej od stredu), hitbox 3,0 široký, vlastná textúra `sculk_tyrant_3*`
-  (`gen_tyrant.py` `WIDE_BODY`). II nosí textúru I. Vajíčka majú rovnaký obrázok ako I. Test so screenshotmi: `-Ptests=tyrants`.
-  IV = II a V = III so širšou hlavou (14 namiesto 10, sánka 13, rohy o 2 von) – vlastné textúry `sculk_tyrant_4/5*`, hlava a sánka
-  majú v nich UV (110,64) / (160,64) (`WIDE_HEAD`, `WIDE_JAW`); tvár sa kreslí vycentrovaná podľa šírky hlavy.
-  Iba IV (Lonzi 12-22): bočné oči o 2 px von a ústa bez schodíkov, výšky stĺpcov 1 1 1 3 3 3 3 1 1 1 (stred = spodný riadok
-  hlavy + 2 riadky sánky, boky = horný riadok sánky) – `FACE` v `gen_tyrant.py`; V má tvár ako I–III.
-  VIII (Lonzi 12-22) = IV s nepárnymi šírkami, aby stredné oko mohlo byť 3 px: hlava 15, sánka 13, trup 27, hruď a pás 15,
-  ústa 11 (1 1 1 3 3 3 3 3 1 1 1); hrebeň, ňufák a jadro hrude okolo stredného pixela (`FACE["odd"]`, `Variant.EIGHT`, textúra
-  `sculk_tyrant_8*`).
-  VI a VII (Lonzi 12-22, kresba na VIII) = telo VIII, iná tvár: ústa sú 1 px pás, stred (5 stĺpcov) o riadok vyššie v hlave,
-  boky v hornom riadku sánky (`FACE["mouth_cols"]`); VI má bočné oči o 1 px bližšie k stredu (`eye_inset`), VII ich má pri boku ako VIII.
-  VI má navyše oči nižšie (`eye_drop`): stredné o 2 px, bočné o 1 px (Lonzi: stredné o 1 nižšie, potom všetky o 1).
-  X (Lonzi 12-22) = VI s hlavou 13 a sánkou 11 (ústa 9). Lonzi chcel zachovať farby aj otvor úst, preto sa X nekreslí nanovo
-  (nová veľkosť boxu = nové náhodné pixely), ale `narrow_copy` ho vystrihne z hotových súborov VI: z predných, zadných, horných
-  a spodných stien hlavy aj sánky vypadne 2. stĺpec od každého okraja, tmavý okraj ostane. Pri ďalších úpravách to rob rovnako.
-  IX (Lonzi 12-22, kresba na X) = X, ale vyvýšený stred úst má 3 px (nie 5) a boky sú o 1 dlhšie: nakreslí sa ako široká VI s takými
-  ústami (dočasné `sculk_tyrant_9_wide*`, hneď zmazané) a zúži sa ako X – farby rovnaké, pod starým stredom sivý ňufák.
+- **Sculk Tyrant – vzhľad v2.0** (12-22 Lonzi skúšal 10 variantov zo spawn vajíčok a vybral „X“; ostatné sú zmazané, je iba jeden Tyrant):
+  päste visia z ramien na sculk predlaktí (5×10,5×5, UV stĺpa) a stoja na zemi na pazúroch (predtým sa vznášali; dýchanie ich už nedvíha),
+  nepárne šírky, aby stredné oko (3 px) malo stredný pixel: trup 27, hruď a pás 15, hlava 13 (UV 110,64), sánka 11 (UV 160,64).
+  Tvár: bočné oči o 1 px bližšie k stredu, stredné oko o 2 px a bočné o 1 px nižšie, ústa 1 px pás – stred (5) o riadok vyššie v hlave,
+  boky v hornom riadku sánky. Konštanty v `SculkTyrantModel` (BODY_HALF…, FIST_X 17, FIST_Y = FIST_FLOOR).
+  **Textúra**: `gen_tyrant.py` nakreslí hlavu 15 a sánku 13 a `narrow_copy` z nich vystrihne 2. stĺpec od každého okraja (13 / 11) – tak ju
+  Lonzi videl a schválil („zachovaj jej farby aj otvor“); nakresliť rovno 13 by hodilo iné náhodné pixely. Rovnako pri ďalších úpravách
+  tvaru: meniť hotové pixely, nie prekresľovať. `gen_tyrant.py` zapíše aj `grafika/entity/tyrant/` (skin, glow, mapa častí, `casti.txt`).

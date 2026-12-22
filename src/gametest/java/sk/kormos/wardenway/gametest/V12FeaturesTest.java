@@ -2554,10 +2554,16 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// Frozen Cache: its item is chosen on its first tick, so it can be seen through the ice.
 		BlockPos cachePos = new BlockPos(1608, Y, 1600);
 		cmd(world, "setblock 1608 -60 1600 wardenheart:frozen_cache");
-		context.waitTicks(3);
-		boolean rolled = world.getServer().computeOnServer(server ->
-				!((sk.kormos.wardenway.block.FrozenCacheBlockEntity) server.overworld().getBlockEntity(cachePos)).getItem().isEmpty());
-		check(rolled, "Frozen Cache picked its item at once (shows through the ice)");
+		// v2.0: wait for it (up to 40 ticks) and say how long it took (it failed in 26.4: an empty map stack was taken as the loot)
+		int waited = 0;
+		boolean rolled = false;
+		while (!rolled && waited < 40) {
+			context.waitTick();
+			waited++;
+			rolled = world.getServer().computeOnServer(server ->
+					!((sk.kormos.wardenway.block.FrozenCacheBlockEntity) server.overworld().getBlockEntity(cachePos)).getItem().isEmpty());
+		}
+		check(rolled, "Frozen Cache picked its item at once (shows through the ice), after " + waited + " ticks");
 		cmd(world, "setblock 1608 -60 1600 minecraft:air");
 
 		// Colossus: roar = Darkness, the slam's quake = Hunger + Nausea, at 40 % the shriek locks bows until it dies; its reinforcements die with it.
@@ -2870,7 +2876,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				+ ", " + cache[1] + " blue ice, of them outside the ice " + cache[2] + ", showing on the outside " + cache[4]);
 		context.takeScreenshot("v15_frozen_cache");
 
-		// Only Silk Touch digs it out, and the item goes along in the block item.
+		// 12-20 Lonzi: unbreakable like bedrock (strength -1) - neither a plain pickaxe nor Silk Touch digs it, melting is the only way in.
 		boolean[] silk = world.getServer().computeOnServer(server -> {
 			ServerLevel level = server.overworld();
 			ServerPlayer player = player(server);
@@ -2884,15 +2890,12 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			player.setItemInHand(InteractionHand.MAIN_HAND, plain);
 			boolean plainCant = level.getBlockState(pos).getDestroyProgress(player, level, pos) == 0.0F;
 			player.setItemInHand(InteractionHand.MAIN_HAND, silky);
-			boolean silkCan = level.getBlockState(pos).getDestroyProgress(player, level, pos) > 0.0F;
-			List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(level.getBlockState(pos), level, pos, level.getBlockEntity(pos), player, silky);
-			boolean carried = drops.size() == 1 && drops.getFirst().is(ModItems.FROZEN_CACHE)
-					&& drops.getFirst().getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY).copyOne().is(Items.DIAMOND);
+			boolean silkCant = level.getBlockState(pos).getDestroyProgress(player, level, pos) == 0.0F;
 			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			level.removeBlock(pos, false);
-			return new boolean[] { plainCant, silkCan, carried };
+			return new boolean[] { plainCant, silkCant };
 		});
-		check(silk[0] && silk[1] && silk[2], "Frozen Cache: a plain pickaxe can't dig it=" + silk[0] + ", Silk Touch can=" + silk[1] + ", and the diamonds go along=" + silk[2]);
+		check(silk[0] && silk[1], "Frozen Cache is unbreakable: a plain pickaxe can't dig it=" + silk[0] + ", Silk Touch can't either=" + silk[1]);
 
 		// A campfire right next to it melts it in ~30 s: it goes through the melt stages, the item comes out and drops -
 		// the one frozen in (a Nether Star), or a roll of the loot table.

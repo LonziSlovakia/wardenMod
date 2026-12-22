@@ -210,3 +210,8 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] V ľadových jaskyniach sú občas Frozen Caches v stenách z packed ice.
 - [ ] Frostbite občas hodí Frozen Echo Shard.
 - [ ] Shift + ľavé tlačidlo a ťahanie po veciach v truhlici/inventári ich presúva.
+
+## v2.0.0
+- [ ] Sculk Tyrant v Battle Tower má nový vzhľad: päste visia z ramien na predlaktiach a stoja na zemi; bojuje ako predtým.
+- [ ] V creative je iba jedno vajíčko Sculk Tyranta (žiadne II–X).
+- [ ] Frozen Cache v ľadovej jaskyni / pri rieke nikdy nie je prázdna (aj keď by mala mať mapu a štruktúra nie je blízko).

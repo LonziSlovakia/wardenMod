@@ -165,8 +165,8 @@ def head(img, rng):
                 i = 2 if r < 0.2 else 0 if r < 0.36 else 1
                 px(img, x0 + x, y0 + y, HEAD[max(0, i - 1) if x in (0, w - 1) or y in (0, h - 1) else i])
     hx, hy, hw, hh = rects["front"]
-    sh = (hw - 10) // 2   # 12-22: Tyrant IV / V have a wider head - the face stays the same, in the middle
-    c = hw // 2   # an odd head (Tyrant VIII): everything around its one middle pixel
+    sh = (hw - 10) // 2   # a head wider than 10: the face stays the same, in the middle
+    c = hw // 2   # an odd head (v2.0): everything around its one middle pixel
     crest = [(c + dx, y) for dx, y in ((0, 0), (0, 1), (-1, 2), (0, 2), (1, 2), (-2, 3), (2, 3), (-3, 4), (3, 4))] if FACE["odd"] \
         else [(sh + x, y) for x, y in ((4, 0), (5, 0), (4, 1), (5, 1), (3, 2), (4, 2), (5, 2), (6, 2), (3, 3), (6, 3), (2, 4), (7, 4))]
     for x, y in crest:
@@ -225,13 +225,12 @@ def skin():
     # face: three eyes, the middle one higher (12-20 Lonzi), each under its own dark brow; the bottom of the head is the roof of
     # the mouth with the upper teeth along its front edge
     hx, hy, hw, hh = faces(BOXES["head"])["front"]
-    s = FACE["eye_spread"]
     c = hw // 2
-    # (x, y, width): 2 px lower than before - the forehead above them is higher; Tyrant VIII (odd head): the middle eye 3 wide
-    i = FACE["eye_inset"]   # Tyrant VI: the side eyes 1 px closer to the middle
-    m, d = FACE["eye_drop"]   # Tyrant VI: the middle eye m px lower, the side eyes d px lower
+    # (x, y, width): 2 px lower than before - the forehead above them is higher; an odd head (v2.0): the middle eye 3 wide
+    i = FACE["eye_inset"]   # v2.0: the side eyes 1 px closer to the middle
+    m, d = FACE["eye_drop"]   # v2.0: the middle eye m px lower, the side eyes d px lower
     eyes = ((c - 6 + i, 6 + d, 2), (c - 1, 4 + m, 3), (c + 5 - i, 6 + d, 2)) if FACE["odd"] else \
-        tuple((x + (hw - 10) // 2, y, 2) for x, y in ((1 - s, 6), (4, 4), (7 + s, 6)))
+        tuple((x + (hw - 10) // 2, y, 2) for x, y in ((1, 6), (4, 4), (7, 6)))
     for ex, ey, ew in eyes:
         for dx in range(ew):
             px(img, hx + ex + dx, hy + ey - 1, SCULK[0])
@@ -240,7 +239,7 @@ def skin():
                 px(img, hx + ex + dx, hy + ey + dy, c)
                 px(glow, hx + ex + dx, hy + ey + dy, c)
     # 12-21 Lonzi: the mouth rises in the middle (like a Warden's) - now a small one in the grey snout: the bottom row, a notch up
-    for x, y in [] if FACE["flat_mouth"] or FACE["mouth_cols"] else [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
+    for x, y in [] if FACE["mouth_cols"] else [(x, hh - 1) for x in range(3, 7)] + [(4, hh - 2), (5, hh - 2)]:
         px(img, hx + (hw - 10) // 2 + x, hy + y, MOUTH[(x + y) % 2])
     # 12-21 Lonzi ("daj preč zuby"): no teeth anywhere - no fangs, no upper teeth, no lower teeth
     mx, my, mw, mh = faces(BOXES["head"])["bottom"]
@@ -268,7 +267,7 @@ def skin():
     fx, fy, fw, fh = faces(BOXES["jaw"])["front"]
     # 12-21 Lonzi (a drawing): the mouth is a stepped band - in the middle it is the notch in the head, at the sides it drops into
     # the top two rows of the jaw, between them one row; the jaw's middle rises into the notch like a bump of plain sculk.
-    if FACE["flat_mouth"] or FACE["mouth_cols"]:
+    if FACE["mouth_cols"]:
         flat_mouth(img, fx, fy, fw)
     else:
         c = fw // 2   # the bump's middle; 9 wide: rows 2 2 1 0 0 0 1 2 2 (a wider jaw: longer sides)
@@ -283,7 +282,7 @@ def skin():
     for ry in (2, 5, 8):
         for x in list(range(1, 6)) + list(range(cw - 6, cw - 1)):
             px(img, cx + x, cy + ry, BONE[2] if x not in (1, cw - 2) else BONE[1])
-    odd = cw % 2   # Tyrant VIII: an odd chest, the core around its middle column
+    odd = cw % 2   # v2.0: an odd chest, the core around its middle column
     for dx in range(-2, 2 + odd):
         for dy in range(-2, 2):
             core = CORE[1] if dx in ((0,) if odd else (-1, 0)) and dy in (-1, 0) else CORE[0]
@@ -313,13 +312,11 @@ def skin():
     return img, glow
 
 
-# 12-22 Lonzi (Tyrant IV): the mouth in only two heights, no steps - column heights FACE["flat_mouth"] (1 1 1 3 3 3 3 1 1 1),
-# centred in the jaw's front; the tall middle runs from the head's bottom row over the seam into the jaw (1 + 2 rows), the low
-# sides are the jaw's top row. The head's front (for that bottom row) is one face-height above the jaw's front in the UV.
-# Every column is (rows in the head's bottom, rows in the jaw's top): a height 3 = (1, 2), 1 = (0, 1); FACE["mouth_cols"] gives the
-# pairs straight (Tyrant VI: a 1 px band that steps up into the head in the middle - (1, 0) - and runs along the jaw at the sides).
+# The mouth from FACE["mouth_cols"], centred in the jaw's front: every column is (rows in the head's bottom, rows in the jaw's top)
+# - v2.0: a 1 px band that steps up into the head in the middle (1, 0) and runs along the jaw at the sides (0, 1). The head's
+# front (for its bottom row) is one face-height above the jaw's front in the UV.
 def flat_mouth(img, fx, fy, fw):
-    cols = FACE["mouth_cols"] or [(1, 2) if h >= 3 else (0, 1) for h in FACE["flat_mouth"]]
+    cols = FACE["mouth_cols"]
     hx, hy, hw, hh = faces(BOXES["head"])["front"]
     x0 = (fw - len(cols)) // 2
     for i, (up, down) in enumerate(cols):
@@ -330,14 +327,14 @@ def flat_mouth(img, fx, fy, fw):
             px(img, fx + x, fy + y, MOUTH[(x + y) % 2])
 
 
-# face settings per variant: eye_spread = side eyes that many px further out, flat_mouth = column heights (None = the stepped band)
-# odd = an odd-wide head (Tyrant VIII): the crest, snout and a 3-wide middle eye around the middle pixel
-# eye_inset = (odd heads) side eyes that many px closer in, mouth_cols = see flat_mouth
-FACE = {"eye_spread": 0, "flat_mouth": None, "odd": False, "eye_inset": 0, "mouth_cols": None, "eye_drop": (0, 0)}
+# face settings (main sets v2.0's): odd = an odd-wide head - the crest, snout and a 3-wide middle eye around the middle pixel;
+# eye_inset = side eyes that many px closer in; eye_drop = (middle, side) eyes that many px lower; mouth_cols = see flat_mouth
+# (None = the old stepped band)
+FACE = {"odd": False, "eye_inset": 0, "mouth_cols": None, "eye_drop": (0, 0)}
 
 
-# 12-22 Lonzi: Tyrant X = VI with the head and the jaw 1 px narrower on each side, "zachovaj jej farby aj otvor" - not drawn again
-# (a new box size would roll new random pixels), but cut out of VI's finished files: the 2nd column from each edge of the faces
+# 12-22 Lonzi: the final head and jaw are 1 px narrower on each side than drawn, "zachovaj jej farby aj otvor" - not drawn again
+# (a new box size would roll new random pixels), but cut out of the finished wide files: the 2nd column from each edge of the faces
 # that run across (front, back, top, bottom) goes, the dark rim stays; the side faces are copied as they are.
 def narrow_copy(src, dst, boxes):
     for suffix in [""] + ["_glow"] + [f"_glow_speck{i}" for i in range(SPECK_GROUPS)]:
@@ -368,51 +365,53 @@ def write(name):
     print(f"ok: {name} + glow + {SPECK_GROUPS} speck groups (256x128)")
 
 
-# 12-22 Lonzi: Tyrant 2 wears Tyrant 1's skin; Tyrant 3 is wider - its own skin with a 34 px torso (SculkTyrantModel.Variant.THREE)
-WIDE_BODY = (0, 64, 34, 17, 16)
+# v2.0 (12-22 Lonzi, after ten trial variants he picked "X"): odd widths so the 3-wide middle eye has a middle pixel - torso 27,
+# chest and waist 15; the face: side eyes 1 px in, the middle eye 2 px lower and the side ones 1 px lower, the mouth a 1 px band whose
+# middle 5 steps up into the head. The head and jaw are drawn 15 / 13 wide and then cut to 13 / 11 (narrow_copy) - that is how
+# Lonzi saw and chose it ("zachovaj jej farby aj otvor"); drawing them 13 wide straight would roll other random pixels.
+FINAL = dict(BOXES, body=(0, 64, 27, 17, 16), chest=(124, 28, 15, 10, 3), waist=(162, 28, 15, 7, 12),
+             head=(110, 64, 13, 10, 9), jaw=(160, 64, 11, 3, 8))
+NAMES = {"body": "trup", "head": "hlava", "jaw": "sánka", "chest": "hruď (rebrá, jadro)", "waist": "pás", "leg": "noha (obe rovnaké)",
+         "pillar": "stĺp na chrbte (aj predlaktie ruky)", "shoulder": "rameno", "flame": "oheň – jadro", "tongue": "oheň – jazyky",
+         "fist": "päsť", "horn_top": "roh – horný diel", "horn": "roh – visiaci diel", "claw": "pazúr"}
+FACE_NAMES = {"top": "vrch", "bottom": "spodok", "right": "pravý bok", "front": "predok", "left": "ľavý bok", "back": "zadok"}
+FACE_LIGHT = {"front": 1.0, "top": 0.85, "left": 0.7, "right": 0.7, "back": 0.55, "bottom": 0.4}
+GRAFIKA = os.path.join(ROOT, "grafika", "entity", "tyrant")
 
 
-# 12-22 Lonzi: Tyrant IV = II with a wider head, V = III with a wider head: head 14 wide, jaw 13 - moved to free space under
-# the chest (the 10-wide head's place is too small); SculkTyrantModel.Variant.FOUR / FIVE use the same UV origins
-WIDE_HEAD = (110, 64, 14, 10, 9)
-WIDE_JAW = (160, 64, 13, 3, 8)
+# For Lonzi to paint by hand (grafika/entity/tyrant): the skin, a map with every part in its own colour (the front brightest,
+# the bottom darkest) and casti.txt with where each face is.
+def write_grafika(boxes):
+    rng = random.Random(5)
+    uv = new_image(256, 128)
+    lines = ["Sculk Tyrant – kde je na textúre ktorá časť (256 x 128 px). Súradnice x, y = ľavý horný roh, potom šírka x výška.",
+             "Farba v sculk_tyrant_uv.png = časť, najsvetlejšia plocha je predná (front), najtmavšia spodná (bottom).", ""]
+    for part, box in boxes.items():
+        colour = [rng.randrange(60, 256) for _ in range(3)]
+        lines.append(f"{part} – {NAMES[part]}:")
+        for face, (x0, y0, w, h) in faces(box).items():
+            k = FACE_LIGHT[face]
+            for y in range(h):
+                for x in range(w):
+                    put(uv, x0 + x, y0 + y, (*(int(c * k) for c in colour), 255))
+            lines.append(f"   {FACE_NAMES[face]:<10} x {x0:3}, y {y0:3}, {w} x {h}")
+    write_png(uv, os.path.join(GRAFIKA, "sculk_tyrant_uv.png"))
+    for f in ("sculk_tyrant.png", "sculk_tyrant_glow.png"):
+        with open(os.path.join(OUT, f), "rb") as src, open(os.path.join(GRAFIKA, f), "wb") as dst:
+            dst.write(src.read())
+    with open(os.path.join(GRAFIKA, "casti.txt"), "w", encoding="utf-8") as out:
+        out.write("\n".join(lines) + "\n")
 
 
 def main():
-    normal = dict(BOXES)
-    write("sculk_tyrant")
-    BOXES["body"] = WIDE_BODY
-    write("sculk_tyrant_3")
-    BOXES.update(normal, head=WIDE_HEAD, jaw=WIDE_JAW)
-    FACE.update(eye_spread=2, flat_mouth=(1, 1, 1, 3, 3, 3, 3, 1, 1, 1))   # 12-22 Lonzi: only IV
-    write("sculk_tyrant_4")
-    FACE.update(eye_spread=0, flat_mouth=None)
-    BOXES["body"] = WIDE_BODY
-    write("sculk_tyrant_5")
-    # 12-22 Lonzi: Tyrant VIII = IV with odd widths (a 3-wide middle eye needs a middle pixel): head 15, jaw 13, torso 27, chest
-    # and waist 15; the mouth 11 wide - SculkTyrantModel.Variant.EIGHT
-    BOXES.update(normal, head=(110, 64, 15, 10, 9), jaw=(160, 64, 13, 3, 8), body=(0, 64, 27, 17, 16),
-                 chest=(124, 28, 15, 10, 3), waist=(162, 28, 15, 7, 12))
-    FACE.update(eye_spread=0, flat_mouth=(1, 1, 1, 3, 3, 3, 3, 3, 1, 1, 1), odd=True)
-    write("sculk_tyrant_8")
-    # 12-22 Lonzi (a drawing on VIII): VI = VIII with the side eyes 1 px in and the mouth a 1 px band, its middle 5 one row up
-    # then (Lonzi): the middle eye 1 lower, and then all eyes 1 lower again - middle 2, sides 1
-    FACE.update(flat_mouth=None, eye_inset=1, mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3, eye_drop=(2, 1))
-    write("sculk_tyrant_6")
-    narrow = [((110, 64, 15, 10, 9), (110, 64, 13, 10, 9)), ((160, 64, 13, 3, 8), (160, 64, 11, 3, 8))]
-    narrow_copy("sculk_tyrant_6", "sculk_tyrant_10", narrow)
-    # 12-22 Lonzi (a drawing on X): IX = X with the mouth's raised middle 3 wide (was 5), the sides 1 longer - drawn as a wide VI
-    # with that mouth (the mouth takes no random numbers: the same pixels, under the old middle the grey snout), then cut the same way
-    FACE.update(mouth_cols=[(0, 1)] * 4 + [(1, 0)] * 3 + [(0, 1)] * 4)
-    write("sculk_tyrant_9_wide")
-    narrow_copy("sculk_tyrant_9_wide", "sculk_tyrant_9", narrow)
+    BOXES.update(FINAL, head=(110, 64, 15, 10, 9), jaw=(160, 64, 13, 3, 8))
+    FACE.update(odd=True, eye_inset=1, eye_drop=(2, 1), mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3)
+    write("sculk_tyrant_wide")
+    narrow_copy("sculk_tyrant_wide", "sculk_tyrant", [((110, 64, 15, 10, 9), FINAL["head"]), ((160, 64, 13, 3, 8), FINAL["jaw"])])
     for f in os.listdir(OUT):
-        if f.startswith("sculk_tyrant_9_wide"):
+        if f.startswith("sculk_tyrant_wide"):
             os.remove(os.path.join(OUT, f))
-    FACE.update(mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3)
-    # 12-22 Lonzi: VII = VI (before its eyes went down) with the side eyes 1 px further out (where VIII has them)
-    FACE.update(eye_inset=0, eye_drop=(0, 0))
-    write("sculk_tyrant_7")
+    write_grafika(FINAL)
 
 
 if __name__ == "__main__":
