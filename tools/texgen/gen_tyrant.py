@@ -12,7 +12,7 @@
 import os
 import random
 
-from png import get, new_image, put, write_png
+from png import get, new_image, put, read_png, write_png
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 OUT = os.path.join(ROOT, "src/main/resources/assets/wardenheart/textures/entity")
@@ -336,6 +336,29 @@ def flat_mouth(img, fx, fy, fw):
 FACE = {"eye_spread": 0, "flat_mouth": None, "odd": False, "eye_inset": 0, "mouth_cols": None, "eye_drop": (0, 0)}
 
 
+# 12-22 Lonzi: Tyrant X = VI with the head and the jaw 1 px narrower on each side, "zachovaj jej farby aj otvor" - not drawn again
+# (a new box size would roll new random pixels), but cut out of VI's finished files: the 2nd column from each edge of the faces
+# that run across (front, back, top, bottom) goes, the dark rim stays; the side faces are copied as they are.
+def narrow_copy(src, dst, boxes):
+    for suffix in [""] + ["_glow"] + [f"_glow_speck{i}" for i in range(SPECK_GROUPS)]:
+        img = read_png(os.path.join(OUT, f"{src}{suffix}.png"))
+        out = read_png(os.path.join(OUT, f"{src}{suffix}.png"))
+        for old, new in boxes:
+            u, v, w, h, d = old
+            for y in range(v, v + d + h):   # clear the old box's area, then lay the new faces in
+                for x in range(u, u + 2 * (w + d)):
+                    put(out, x, y, (0, 0, 0, 0))
+            olds, news = faces(old), faces(new)
+            for face, (nx, ny, nw, nh) in news.items():
+                ox, oy, ow, oh = olds[face]
+                for y in range(nh):
+                    for x in range(nw):
+                        sx = x if ow == nw else 0 if x == 0 else ow - 1 if x == nw - 1 else x + 1
+                        put(out, nx + x, ny + y, get(img, ox + sx, oy + y))
+        write_png(out, os.path.join(OUT, f"{dst}{suffix}.png"))
+    print(f"ok: {dst} cut out of {src}")
+
+
 def write(name):
     img, glow = skin()
     write_png(img, os.path.join(OUT, f"{name}.png"))
@@ -376,6 +399,7 @@ def main():
     # then (Lonzi): the middle eye 1 lower, and then all eyes 1 lower again - middle 2, sides 1
     FACE.update(flat_mouth=None, eye_inset=1, mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3, eye_drop=(2, 1))
     write("sculk_tyrant_6")
+    narrow_copy("sculk_tyrant_6", "sculk_tyrant_10", [((110, 64, 15, 10, 9), (110, 64, 13, 10, 9)), ((160, 64, 13, 3, 8), (160, 64, 11, 3, 8))])
     # 12-22 Lonzi: VII = VI (before its eyes went down) with the side eyes 1 px further out (where VIII has them)
     FACE.update(eye_inset=0, eye_drop=(0, 0))
     write("sculk_tyrant_7")
