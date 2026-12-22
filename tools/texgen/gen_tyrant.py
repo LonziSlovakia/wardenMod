@@ -229,7 +229,8 @@ def skin():
     c = hw // 2
     # (x, y, width): 2 px lower than before - the forehead above them is higher; Tyrant VIII (odd head): the middle eye 3 wide
     i = FACE["eye_inset"]   # Tyrant VI: the side eyes 1 px closer to the middle
-    eyes = ((c - 6 + i, 6, 2), (c - 1, 4, 3), (c + 5 - i, 6, 2)) if FACE["odd"] else \
+    m, d = FACE["eye_drop"]   # Tyrant VI: the middle eye m px lower, the side eyes d px lower
+    eyes = ((c - 6 + i, 6 + d, 2), (c - 1, 4 + m, 3), (c + 5 - i, 6 + d, 2)) if FACE["odd"] else \
         tuple((x + (hw - 10) // 2, y, 2) for x, y in ((1 - s, 6), (4, 4), (7 + s, 6)))
     for ex, ey, ew in eyes:
         for dx in range(ew):
@@ -332,7 +333,7 @@ def flat_mouth(img, fx, fy, fw):
 # face settings per variant: eye_spread = side eyes that many px further out, flat_mouth = column heights (None = the stepped band)
 # odd = an odd-wide head (Tyrant VIII): the crest, snout and a 3-wide middle eye around the middle pixel
 # eye_inset = (odd heads) side eyes that many px closer in, mouth_cols = see flat_mouth
-FACE = {"eye_spread": 0, "flat_mouth": None, "odd": False, "eye_inset": 0, "mouth_cols": None}
+FACE = {"eye_spread": 0, "flat_mouth": None, "odd": False, "eye_inset": 0, "mouth_cols": None, "eye_drop": (0, 0)}
 
 
 def write(name):
@@ -372,10 +373,11 @@ def main():
     FACE.update(eye_spread=0, flat_mouth=(1, 1, 1, 3, 3, 3, 3, 3, 1, 1, 1), odd=True)
     write("sculk_tyrant_8")
     # 12-22 Lonzi (a drawing on VIII): VI = VIII with the side eyes 1 px in and the mouth a 1 px band, its middle 5 one row up
-    FACE.update(flat_mouth=None, eye_inset=1, mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3)
+    # then (Lonzi): the middle eye 1 lower, and then all eyes 1 lower again - middle 2, sides 1
+    FACE.update(flat_mouth=None, eye_inset=1, mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3, eye_drop=(2, 1))
     write("sculk_tyrant_6")
-    # 12-22 Lonzi: VII = VI with the side eyes 1 px further out (where VIII has them)
-    FACE.update(eye_inset=0)
+    # 12-22 Lonzi: VII = VI (before its eyes went down) with the side eyes 1 px further out (where VIII has them)
+    FACE.update(eye_inset=0, eye_drop=(0, 0))
     write("sculk_tyrant_7")
 
 

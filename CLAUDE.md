@@ -840,3 +840,4 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
   `sculk_tyrant_8*`).
   VI a VII (Lonzi 12-22, kresba na VIII) = telo VIII, iná tvár: ústa sú 1 px pás, stred (5 stĺpcov) o riadok vyššie v hlave,
   boky v hornom riadku sánky (`FACE["mouth_cols"]`); VI má bočné oči o 1 px bližšie k stredu (`eye_inset`), VII ich má pri boku ako VIII.
+  VI má navyše oči nižšie (`eye_drop`): stredné o 2 px, bočné o 1 px (Lonzi: stredné o 1 nižšie, potom všetky o 1).
