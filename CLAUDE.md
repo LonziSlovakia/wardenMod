@@ -454,6 +454,12 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Test `sentinel`: screenshoty v165_golem_asleep / watching / striking (striking čaká, kým stav uvidí aj klient).
 
 ## Kompatibilita s inými módmi (2026-11-27)
+- **26.4.1 (2026-12-22, v2.0)**: hráčsky balík `C:\Users\lonzi\Downloads\christmasMods2\` (+ `christmasMods2.zip`, NAVOD.txt):
+  wardenheart 2.0.0, fabric-api 0.170.0+26.4.1, JEI 32.5.0.18 (beta) + **MezzConfig 0.7.6** (nová povinná knižnica JEI, beta), Sodium 0.9.4+mc26.4,
+  Lithium 0.27.1+mc26.4, Mod Menu 22.0.0-rc.3 (Text Placeholder API má v sebe). SHA-512 overené z Modrinth, test v159+lanternCharm+v151+bookPages
+  s `-PextraMods` = 31 OK. **e4mc 6.2.3-modern na 26.4 padá** (`Mixin transformation of net.minecraft.network.Connection failed`,
+  `killDoubleEncryption`), novšia verzia pre 26.4 nie je (ani World Host) → v balíku nie je; hranie cez LAN alebo VPN (napr. Tailscale/ZeroTier).
+  Varovanie `AmecsKeyModifiersEarlyInit ClassNotFound` od Mod Menu je neškodné.
 - `gradlew runClientGameTest -Ptests=... -PextraMods=build/compat-mods` → jary z toho priečinka sa načítajú tiež (`fabric.addMods` v build.gradle).
   `JAVA_TOOL_OPTIONS` sa do hry nedostane – nepoužívať.
 - Otestované spolu (sekcie v159, lanternCharm, v151, bookPages = 31 OK, bez chýb mixinov): JEI 30.48.0.244, Sodium 0.9.4-beta.1 (beta!),
