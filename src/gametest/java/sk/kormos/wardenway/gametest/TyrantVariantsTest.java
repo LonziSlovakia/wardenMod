@@ -51,6 +51,10 @@ public class TyrantVariantsTest implements FabricClientGameTest {
 			cmd(world, "tp @a 0.5 -56.6 -64 180 3");
 			context.waitTicks(20);
 			context.takeScreenshot("tyrant_variants_10_face");
+			cmd(world, "summon wardenheart:sculk_tyrant_9 0.5 -60 -90 {NoAI:1b,Awake:1b,Rotation:[0f,0f]}");
+			cmd(world, "tp @a 0.5 -56.6 -84 180 3");
+			context.waitTicks(20);
+			context.takeScreenshot("tyrant_variants_9_face");
 			context.runOnClient(mc -> mc.gui.hud.toggle());
 		}
 	}

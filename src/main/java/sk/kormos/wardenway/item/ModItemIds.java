@@ -50,6 +50,7 @@ public class ModItemIds {
 	public static final ResourceKey<Item> SCULK_TYRANT_6_SPAWN_EGG = create("sculk_tyrant_6_spawn_egg");
 	public static final ResourceKey<Item> SCULK_TYRANT_7_SPAWN_EGG = create("sculk_tyrant_7_spawn_egg");
 	public static final ResourceKey<Item> SCULK_TYRANT_10_SPAWN_EGG = create("sculk_tyrant_10_spawn_egg");
+	public static final ResourceKey<Item> SCULK_TYRANT_9_SPAWN_EGG = create("sculk_tyrant_9_spawn_egg");
 	public static final ResourceKey<Item> SCULK_ARMOR_TRIM_SMITHING_TEMPLATE = create("sculk_armor_trim_smithing_template");
 	public static final ResourceKey<Item> VOID_SHARD = create("void_shard");
 	public static final ResourceKey<Item> ANCIENT_FLINT = create("ancient_flint");

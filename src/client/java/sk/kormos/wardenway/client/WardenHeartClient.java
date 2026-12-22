@@ -69,7 +69,7 @@ public class WardenHeartClient implements ClientModInitializer {
 		ModelLayerRegistry.registerModelLayer(SculkTyrantModel.LAYER, SculkTyrantModel::createBodyLayer);
 		for (SculkTyrantModel.Variant variant : new SculkTyrantModel.Variant[] { SculkTyrantModel.Variant.TWO, SculkTyrantModel.Variant.THREE, SculkTyrantModel.Variant.FOUR, SculkTyrantModel.Variant.FIVE,
 				SculkTyrantModel.Variant.EIGHT, SculkTyrantModel.Variant.SIX,
-				SculkTyrantModel.Variant.SEVEN, SculkTyrantModel.Variant.TEN }) {
+				SculkTyrantModel.Variant.SEVEN, SculkTyrantModel.Variant.TEN, SculkTyrantModel.Variant.NINE }) {
 			ModelLayerRegistry.registerModelLayer(variant.layer, () -> SculkTyrantModel.createBodyLayer(variant));
 		}
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT_2,
@@ -88,6 +88,8 @@ public class WardenHeartClient implements ClientModInitializer {
 				context -> new SculkTyrantRenderer(context, SculkTyrantModel.Variant.SEVEN));
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT_10,
 				context -> new SculkTyrantRenderer(context, SculkTyrantModel.Variant.TEN));
+		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT_9,
+				context -> new SculkTyrantRenderer(context, SculkTyrantModel.Variant.NINE));
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_TYRANT, SculkTyrantRenderer::new);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SOUL_FIREBALL, net.minecraft.client.renderer.entity.NoopRenderer::new); // all particles
 		ModelLayerRegistry.registerModelLayer(EchoSentinelModel.LAYER, EchoSentinelModel::createBodyLayer);

@@ -399,7 +399,17 @@ def main():
     # then (Lonzi): the middle eye 1 lower, and then all eyes 1 lower again - middle 2, sides 1
     FACE.update(flat_mouth=None, eye_inset=1, mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3, eye_drop=(2, 1))
     write("sculk_tyrant_6")
-    narrow_copy("sculk_tyrant_6", "sculk_tyrant_10", [((110, 64, 15, 10, 9), (110, 64, 13, 10, 9)), ((160, 64, 13, 3, 8), (160, 64, 11, 3, 8))])
+    narrow = [((110, 64, 15, 10, 9), (110, 64, 13, 10, 9)), ((160, 64, 13, 3, 8), (160, 64, 11, 3, 8))]
+    narrow_copy("sculk_tyrant_6", "sculk_tyrant_10", narrow)
+    # 12-22 Lonzi (a drawing on X): IX = X with the mouth's raised middle 3 wide (was 5), the sides 1 longer - drawn as a wide VI
+    # with that mouth (the mouth takes no random numbers: the same pixels, under the old middle the grey snout), then cut the same way
+    FACE.update(mouth_cols=[(0, 1)] * 4 + [(1, 0)] * 3 + [(0, 1)] * 4)
+    write("sculk_tyrant_9_wide")
+    narrow_copy("sculk_tyrant_9_wide", "sculk_tyrant_9", narrow)
+    for f in os.listdir(OUT):
+        if f.startswith("sculk_tyrant_9_wide"):
+            os.remove(os.path.join(OUT, f))
+    FACE.update(mouth_cols=[(0, 1)] * 3 + [(1, 0)] * 5 + [(0, 1)] * 3)
     # 12-22 Lonzi: VII = VI (before its eyes went down) with the side eyes 1 px further out (where VIII has them)
     FACE.update(eye_inset=0, eye_drop=(0, 0))
     write("sculk_tyrant_7")

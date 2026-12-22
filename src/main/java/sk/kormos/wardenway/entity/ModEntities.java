@@ -75,6 +75,9 @@ public class ModEntities {
 	// 12-22 Lonzi: X = VI with a head and mouth 1 px narrower on each side
 	public static final EntityType<SculkTyrant> SCULK_TYRANT_10 = register("sculk_tyrant_10",
 			EntityType.Builder.of(SculkTyrant::new, MobCategory.MISC).sized(2.3F, 3.5F).eyeHeight(2.7F).fireImmune().clientTrackingRange(16));
+	// 12-22 Lonzi: IX = X with a narrower raised middle of the mouth
+	public static final EntityType<SculkTyrant> SCULK_TYRANT_9 = register("sculk_tyrant_9",
+			EntityType.Builder.of(SculkTyrant::new, MobCategory.MISC).sized(2.3F, 3.5F).eyeHeight(2.7F).fireImmune().clientTrackingRange(16));
 	public static final EntityType<SoulFireball> SOUL_FIREBALL = register("soul_fireball",
 			EntityType.Builder.<SoulFireball>of(SoulFireball::new, MobCategory.MISC).sized(0.6F, 0.6F).clientTrackingRange(6).updateInterval(2));
 
@@ -111,6 +114,7 @@ public class ModEntities {
 		FabricDefaultAttributeRegistry.register(SCULK_TYRANT_6, SculkTyrant.createAttributes());
 		FabricDefaultAttributeRegistry.register(SCULK_TYRANT_7, SculkTyrant.createAttributes());
 		FabricDefaultAttributeRegistry.register(SCULK_TYRANT_10, SculkTyrant.createAttributes());
+		FabricDefaultAttributeRegistry.register(SCULK_TYRANT_9, SculkTyrant.createAttributes());
 		WishWitch.register();
 		FabricDefaultAttributeRegistry.register(SCULK_HOUND, Wolf.createAttributes());
 		FabricDefaultAttributeRegistry.register(FROST_HOUND, Wolf.createAttributes());

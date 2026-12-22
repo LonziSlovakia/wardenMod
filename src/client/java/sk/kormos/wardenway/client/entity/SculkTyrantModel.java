@@ -42,7 +42,9 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 		SIX("sculk_tyrant_6", "sculk_tyrant_6", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),
 		SEVEN("sculk_tyrant_7", "sculk_tyrant_7", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),   // VI, side eyes 1 px out
 		// 12-22 Lonzi: X = VI with the head 13 and the jaw 11 (1 px off each side; the texture cut out of VI's - gen_tyrant.narrow_copy)
-		TEN("sculk_tyrant_10", "sculk_tyrant_10", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true);
+		TEN("sculk_tyrant_10", "sculk_tyrant_10", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true),
+		// 12-22 Lonzi: IX = X with the mouth's raised middle 3 wide (only the texture differs)
+		NINE("sculk_tyrant_9", "sculk_tyrant_9", 13.5F, 16.0F, 7.0F, 6.5F, 17.0F, FIST_FLOOR, -4.0F, true, true);
 
 		public final ModelLayerLocation layer;
 		public final String texture;   // textures/entity/<texture>.png + _glow + _glow_speck<i> (gen_tyrant.py); Tyrant 2 wears Tyrant 1's
@@ -50,13 +52,13 @@ public class SculkTyrantModel extends EntityModel<SculkTyrantRenderState> {
 		final boolean arms;
 		final boolean wideHead;   // head / jaw UV moved: gen_tyrant.py WIDE_HEAD (110, 64), WIDE_JAW (160, 64)
 		final boolean odd;   // VI, VII, VIII: head 15, jaw 13, chest and waist 15
-		final boolean narrow;   // X: head 13, jaw 11
+		final boolean narrow;   // IX, X: head 13, jaw 11
 
 		Variant(final String name, final String texture, final float bodyHalf, final float shoulderX, final float pillarX, final float legX,
 				final float fistX, final float fistY, final float fistZ, final boolean arms, final boolean wideHead) {
 			this.wideHead = wideHead;
-			this.odd = name.endsWith("_6") || name.endsWith("_7") || name.endsWith("_8") || name.endsWith("_10");
-			this.narrow = name.endsWith("_10");
+			this.odd = name.endsWith("_6") || name.endsWith("_7") || name.endsWith("_8") || name.endsWith("_9") || name.endsWith("_10");
+			this.narrow = name.endsWith("_9") || name.endsWith("_10");
 			this.layer = new ModelLayerLocation(WardenHeart.id(name), "main");
 			this.texture = texture;
 			this.bodyHalf = bodyHalf;

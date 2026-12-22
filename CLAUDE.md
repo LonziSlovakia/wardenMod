@@ -844,3 +844,5 @@ Testy: sekcia `v151` + upravené `v15` (brázda), `colossusRemains` v `SculkReal
   X (Lonzi 12-22) = VI s hlavou 13 a sánkou 11 (ústa 9). Lonzi chcel zachovať farby aj otvor úst, preto sa X nekreslí nanovo
   (nová veľkosť boxu = nové náhodné pixely), ale `narrow_copy` ho vystrihne z hotových súborov VI: z predných, zadných, horných
   a spodných stien hlavy aj sánky vypadne 2. stĺpec od každého okraja, tmavý okraj ostane. Pri ďalších úpravách to rob rovnako.
+  IX (Lonzi 12-22, kresba na X) = X, ale vyvýšený stred úst má 3 px (nie 5) a boky sú o 1 dlhšie: nakreslí sa ako široká VI s takými
+  ústami (dočasné `sculk_tyrant_9_wide*`, hneď zmazané) a zúži sa ako X – farby rovnaké, pod starým stredom sivý ňufák.
