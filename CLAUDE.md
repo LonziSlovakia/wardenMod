@@ -397,6 +397,14 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v2.0.1 (2026-12-27) – oprava pádu servera pri psoch v tímoch
+- Lonzi: na domácom (docker) serveri v tímoch hodil Frozen Echo Shard na vlka a server spadol. Príčina: `ConversionParams.single(wolf, …)`
+  berie `wolf.getTeam()` a skrotený vlk vracia tím MAJITEĽA, hoci v ňom sám nie je → vanilla konverzia ho skúša z tímu vyhodiť
+  (`IllegalStateException: Player is either on another team or not on any team. Cannot remove from team '…'`). Týka sa Sculk aj Frost Hounda.
+- Oprava `SculkHound.convert`: `new ConversionParams(ConversionType.SINGLE, true, false, <tím, v ktorom je vlk sám>)`; hound má tím majiteľa aj tak (getTeam skroteného).
+- Test `hound` (posledný krok): hráč v tíme `houndtest`, vlk + Frozen Echo Shard → 1 Frost Hound v tíme, bez pádu. So starým kódom test spadol rovnakou chybou.
+- Jar 2.0.1 vymenený v `C:\Users\lonzi\Downloads\christmasMods2\` + zip (balík `build/distributions/WardenHeart-v2.0/` ostal 2.0.0).
+
 ## v2.0.0 (2026-12-22) – hlavná verzia, balík `build/distributions/WardenHeart-v2.0/`
 - Sculk Tyrant má finálny vzhľad (variant „X“, pozri „Sculk Tyrant – vzhľad v2.0“); skúšobné varianty II–X a ich vajíčka sú zmazané.
 - Oprava: Frozen Cache s mapou v loote ostávala prázdna – v 26.4 vráti loot tabuľka mapu bez štruktúry ako prázdny item v zozname

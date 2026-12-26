@@ -215,3 +215,6 @@ Sculk Sensor polož na Sculk Catalyst.
 - [ ] Sculk Tyrant v Battle Tower má nový vzhľad: päste visia z ramien na predlaktiach a stoja na zemi; bojuje ako predtým.
 - [ ] V creative je iba jedno vajíčko Sculk Tyranta (žiadne II–X).
 - [ ] Frozen Cache v ľadovej jaskyni / pri rieke nikdy nie je prázdna (aj keď by mala mať mapu a štruktúra nie je blízko).
+
+## v2.0.1
+- [ ] Na serveri s tímami: Echo Shard / Frozen Echo Shard hodený ku skrotenému vlkovi ho premení na Hounda a server nespadne.

@@ -48,6 +48,7 @@ import net.minecraft.world.phys.Vec3;
 import sk.kormos.wardenway.accessory.AccessoryContainer;
 import sk.kormos.wardenway.entity.MasonChestLabel;
 import sk.kormos.wardenway.entity.MasonTrees;
+import sk.kormos.wardenway.entity.FrostHound;
 import sk.kormos.wardenway.entity.ModEntities;
 import sk.kormos.wardenway.entity.SculkWisp;
 import sk.kormos.wardenway.block.DiscFiveSecret;
@@ -1625,6 +1626,27 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			return !hound.isAlive();
 		});
 		check(revive[0] && revive[1] && dead, "Warden Heart: armed=" + revive[0] + ", survived one death=" + revive[1] + ", the second kills=" + dead);
+		cmd(world, "kill @e[type=!player]");
+
+		// 12-27 (Lonzi's server crashed): the owner is on a team - a tamed wolf answers with the owner's team, the conversion must not crash
+		cmd(world, "team add houndtest");
+		cmd(world, "team join houndtest @a");
+		world.getServer().runOnServer(server -> {
+			ServerLevel level = server.overworld();
+			Wolf wolf = EntityTypes.WOLF.create(level, null, new BlockPos(402, Y, 402), EntitySpawnReason.EVENT, false, false);
+			wolf.tame(player(server));
+			level.addFreshEntity(wolf);
+			ItemEntity shard = new ItemEntity(level, 402.5, Y + 0.2, 403.2, new ItemStack(ModItems.FROZEN_ECHO_SHARD));
+			shard.setDeltaMovement(Vec3.ZERO);
+			level.addFreshEntity(shard);
+		});
+		context.waitTicks(40);
+		String[] teamed = world.getServer().computeOnServer(server -> {
+			List<? extends FrostHound> hounds = server.overworld().getEntities(EntityTypeTest.forClass(FrostHound.class), e -> true);
+			return new String[] { String.valueOf(hounds.size()), hounds.isEmpty() || hounds.getFirst().getTeam() == null ? "none" : hounds.getFirst().getTeam().getName() };
+		});
+		check(teamed[0].equals("1") && teamed[1].equals("houndtest"), "Frost Hound from a wolf whose owner is on a team: hounds " + teamed[0] + ", team " + teamed[1] + " (no crash)");
+		cmd(world, "team remove houndtest");
 		cmd(world, "kill @e[type=!player]");
 		cmd(world, "clear @a");
 	}

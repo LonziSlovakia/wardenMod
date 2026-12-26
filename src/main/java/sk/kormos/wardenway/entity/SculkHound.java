@@ -15,6 +15,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ConversionParams;
+import net.minecraft.world.entity.ConversionType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
 
 import sk.kormos.wardenway.item.ModItems;
 import sk.kormos.wardenway.item.WardenHornItem;
@@ -212,7 +214,11 @@ public class SculkHound extends Wolf {
 
 	private static void convert(final ServerLevel level, final Wolf wolf, final EntityType<? extends Wolf> into) {
 		Vec3 at = wolf.position();
-		wolf.convertTo(into, ConversionParams.single(wolf, true, false), EntitySpawnReason.CONVERSION, hound -> {
+		// 12-27 server crash (Lonzi, players in teams): single() takes wolf.getTeam(), and a tamed wolf answers with its
+		// OWNER's team without being on it -> the conversion tries to take the wolf off that team and throws
+		// IllegalStateException. Only the team the wolf itself is on moves over; a tamed hound shows its owner's team anyway.
+		PlayerTeam ownTeam = level.getScoreboard().getPlayersTeam(wolf.getScoreboardName());
+		wolf.convertTo(into, new ConversionParams(ConversionType.SINGLE, true, false, ownTeam), EntitySpawnReason.CONVERSION, hound -> {
 			hound.setTame(true, true);
 			hound.setOwnerReference(wolf.getOwnerReference());
 			((WolfAccessor) hound).wardenheart$setCollarColor(wolf.getCollarColor());
