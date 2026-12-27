@@ -96,17 +96,11 @@
     čo útočí na majiteľa, čo majiteľ udrie, a na monštrá v okolí (nie creeper, enderman, zombified piglin, warden, bossovia). Sila: meč v ruke + 10
     (základ ATTACK_DAMAGE 11 + modifikátor meča), päsť 11 (= rosite náramok). Luk v ľavej ruke: strieľa na lietajúce/strieľajúce (blaze, ghast,
     drak, kostlivci, pavúky, vexy, phantomy, witch, breeze, shulker) a na to, kam nedosiahne. 80 HP, majiteľ mu neublíži.
-    Rozkazy: prázdna ruka = sleduj / ostaň tu; **Mason's Plan na vanilla cushion** = ide si naň sadnúť a stráži 12 blokov (vstane, bojuje,
-    sadne si späť); Plan na Masona = späť k práci pri truhlici. Meč/luk sa dávajú klikom, pri zdvihnutí Masona sa vrátia hráčovi.
-    Test sekcia `masonFighter`. 3. kolo: Plan na cushion viaže najbližšieho vlastného Masona hocijakého levelu – bojovník stráži, ostatní
-    to berú ako posteľ (`TuffMason.setBed`, `NapGoal`): v noci (`isDarkOutside`) na ňom sedia do rána, iba keď pracujú a sú doma.
-    Na vankúši sedí o 4 px nižšie (`TuffMason.getVehicleAttachmentPoint`, `CUSHION_SINK` – Lonzi: „levituje nad cushionom“).
-    Keď spí, má zatvorené oči: v modeli časť `eyelids` (dve ploché 2×2 viečka pred očami, textúra 56,56 v `tuff_mason_t*.png`,
-    `gen_v12_art.py` `EYELID_U/V`), viditeľné pri `asleep` = sedí na vankúši a nie je bojovník (bojovník na vankúši stráži s otvorenými očami).
-  - **Chýbajúci plán iba pri pohľade** (12-21 Lonzi: „nech to nezavadzá v hre“): `DATA_MISSING_PLANS` (bit = `PLAN_*`, job, ktorý robí,
-    ale nemá preň box; bit 5 `HINT_CHEST` = ešte nemá truhlicu – Lonzi to inak pred prvým plánom nevidel;
-    počíta sa v `tick`, nie v AI), klient `MasonHints` – keď sa hráč pozerá na Masona do 16 blokov (nie cez stenu), v action bare „Mark with a Plan:
-    its chest, animal pen, forest, field, building site, mine“. Ohrada a pole bez plánu stále fungujú okolo truhlice (20), stromy/stavba/baňa nie.
+    Rozkazy: prázdna ruka = sleduj / ostaň tu (+ zasvietia boxy); Plan na Masona = späť k práci pri truhlici. Meč/luk sa dávajú klikom,
+    pri zdvihnutí Masona sa vrátia hráčovi. Test sekcia `masonFighter`. **Párovanie s cushionom (sadni si / posteľ) ZRUŠENÉ 12-27** (Lonzi) –
+    staré uloženie `SIT` sa načíta ako `STAY`.
+  - **Mason – jedna práca, spánok, hlad (v2.1.0, 12-27 Lonzi)** – pozri sekciu v2.1.0 nižšie. Nápovedy pri pohľade (`MasonHints`,
+    `TuffMason.getHints`, bity `HINT_CHEST/FULL/HUNGRY/NO_JOB`) ukazujú jednu správu: truhlica → hlad → plná truhlica → bez práce.
   - **Mason výpravy** (`MasonExpedition.java`, 3. kolo, vrstva medzi drevorubačom a diamond hoe): kompas naučí (`MASON_EXPLORER`, ostáva
     po zdvihnutí); bez neho diamond hoe odmietne. Ďalší kompas doma = prepínač: ostane doma a kompas vráti / znova chodí (kompas si vezme).
     Odchádza pešo s kompasom v ruke, v chate „<Tuff Mason> I'm off on an expedition!“ (`sayToOwner`), 12-21 Lonzi: odíde hneď a zmizne
@@ -396,6 +390,27 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - Kniha BOOK_VERSION 13 (+ pro kniha: loot Frozen Cache, vzorec Sentinelov, brázda). Grafika v1.5: `tools/texgen/gen_v15_art.py`.
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
+
+## v2.1.0 (2026-12-27) – Mason prerobený, amber v chrámoch, skrýša pri rieke, viac trail ruins, kniha receptov
+- **Jedna práca naraz** = režim Plánu, ktorým klikneš (Lonzi: „práca sa určí tým akým plánom naň kliknem“). Do 3 boxov tej istej práce
+  (`MAX_AREAS`, 4. nahradí najstarší), box inej práce zmaže staré boxy a prepne prácu. Plán bez nového boxu (už odovzdaný) a s tou istou truhlicou
+  = nič sa nezmení (ochrana pred dvojklikom, Lonzi). Revert netreba. Bez plánu sa iba prechádza okolo truhlice (nerobí všetky práce, nespí).
+  Stavba/baňa: boxy po poradí (`areas.getFirst()`, hotový sa odoberie); ohrada/les/pole: náhodný box každé kolo (`workArea`).
+- **Ohrada**: 1 zviera na blok (prekrývajúce/dotýkajúce sa boxy = jedna ohrada, blok sa ráta raz), rovnomerný pomer cez `shareOut`
+  (12 oviec + 2 kravy pri 16 → 12 + 4, nič sa nezabíja); kŕmi druh najviac pod cieľom, jedlo náhodne z vhodných kôp (`takeAnyFromChest`).
+- **Pole**: seje druh s najmenej rastlinami v poli (remíza náhodne, `cropCounts`, `seedBag`); nesúvisiace veci v truhlici ignoruje.
+- **Plná truhlica**: nič nehádže na zem (Lonzi: „vyhadzuje to pri chestke“) – nechá si to, `fullWait` 10 s a skúsi znova, nápoveda „chest is full“.
+- **Spánok**: má prácu, ale nič na robenie (alebo plná truhlica) → náhodné voľné miesto do 3 blokov od truhlice, pod ním nakreslený cushion
+  (iba v `TuffMasonRenderer`, žiadna entita – nedá sa rozbiť, prejde sa cez neho), zatvorené oči; `WorkGoal` (priorita 1) hľadá prácu aj počas
+  spánku a zobudí ho. Test `masonEndurance`: 5 kôl práca → spánok → zobudenie + stavba v strede (Lonzi: „masonovia po čase len stoja“).
+- **Hlad**: 1 Cooked Porkchop každé 1–2 MC dni (náhodne), iba klikom (max 16, bez GUI, nie z truhlice). Bez mäsa stojí, oči zavreté, nad hlavou mäso.
+- **Prázdna ruka**: boxy zasvietia (obrys spojených boxov, `showAreaOutline`, iba klikajúcemu, 5 s), nad hlavou ikona práce, správa práca/boxy/mäso.
+- **Amber** aj v `chests/jungle_temple` (1–16), `desert_pyramid` (1–5, každá zo 4 truhlíc zvlášť), `pillager_outpost` (1–3), vždy 50 % (`DecraftingLoot`).
+- **Frozen Cache pri rieke**: polguľa modrého ľadu visí z ľadu rieky, skrýša 2 pod ľadom (Lonzi obrázok: „nie je spojený s ľadom rieky“) – zhora sa
+  kope po suchu. Screenshot `v20_river_cache_dome` (test `v156`, voda a ľad zmazané).
+- **Trail ruins**: `data/minecraft/worldgen/structure_set/trail_ruins.json` spacing 34 → 20 (≈ 3× hustejšie), iba nové chunky.
+- **`/wardenprobookrecipe`** (iba admin ako `/wardenprobook`): všetky recepty + kapitola „How things work“ (`GuideBook.BRIEFS`, 1–2 riadky na vec,
+  Lonziho vzor „Frozen Shard / You can find it in Frozen Cache or from igloos containing ice wisps.“). Kniha `BOOK_VERSION` 35.
 
 ## v2.0.1 (2026-12-27) – oprava pádu servera pri psoch v tímoch
 - Lonzi: na domácom (docker) serveri v tímoch hodil Frozen Echo Shard na vlka a server spadol. Príčina: `ConversionParams.single(wolf, …)`

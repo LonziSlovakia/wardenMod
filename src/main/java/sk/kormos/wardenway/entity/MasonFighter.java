@@ -6,21 +6,17 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
-import net.minecraft.world.entity.decoration.Cushion;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.monster.Enemy;
@@ -36,7 +32,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
 
-import sk.kormos.wardenway.item.ModItems;
 
 /**
  * 12-20 second round (Lonzi): the Mason's last level, the fighter (upgrade: Rosite on a miner). A teammate like a tamed wolf: it
@@ -44,13 +39,13 @@ import sk.kormos.wardenway.item.ModItems;
  * endermen, zombified piglins, wardens or bosses on its own). Damage like a player with a Rosite upgrade: the sword in its hand
  * + 10, a bare fist 11 (the Rosite bracelet's +10). With a bow in its other hand it shoots what flies or shoots back (blazes,
  * ghasts, the dragon, skeletons, strays, spiders, vexes, phantoms, witches, breezes, shulkers...) and whatever is out of reach.
- * Orders (TuffMason.mobInteract): empty hand = follow me / stay here; a Plan on a cushion = go sit on it (home), and it guards the
- * place: a monster comes within GUARD_RADIUS -> it gets up, fights, and sits back down. A Plan on the Mason = back to work.
+ * Orders (TuffMason.mobInteract): empty hand = follow me / stay here, and staying it guards the place: a monster comes within
+ * GUARD_RADIUS -> it fights and walks back. A Plan on the Mason = back to work. (12-27 Lonzi: the Plan-on-a-cushion order is gone.)
  */
 public final class MasonFighter {
 	public static final int WORK = 0;    // the jobs around its chest, like before the upgrade
 	public static final int FOLLOW = 1;
-	public static final int SIT = 2;     // on a cushion
+	public static final int SIT = 2;     // old saves only (sat on a cushion until 12-27) - read as STAY
 	public static final int STAY = 3;    // on the spot where it was told
 
 	public static final double FIST_DAMAGE = 11.0;  // 1 + the Rosite bracelet's 10; a sword adds its own damage on top
@@ -59,7 +54,6 @@ public final class MasonFighter {
 	private static final double FOLLOW_START = 6.0;
 	private static final double FOLLOW_STOP = 3.0;
 	private static final double TELEPORT_DISTANCE = 24.0;
-	private static final double CALL_RANGE = 32.0;     // how far a Plan on a cushion reaches its Mason
 	private static final double BOW_RANGE = 14.0;
 	private static final int MELEE_COOLDOWN = 12;      // a sword swing every 0.6 s, like a player's
 	private static final int BOW_COOLDOWN = 30;
@@ -68,33 +62,6 @@ public final class MasonFighter {
 			EntityTypes.CAVE_SPIDER, EntityTypes.VEX, EntityTypes.PHANTOM, EntityTypes.BREEZE, EntityTypes.SHULKER);
 
 	private MasonFighter() {
-	}
-
-	// A Plan on a cushion sends its owner's nearest fighter there to sit.
-	public static void register() {
-		UseEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
-			if (!(entity instanceof Cushion cushion) || !player.getItemInHand(hand).is(ModItems.MASON_PLAN)) {
-				return InteractionResult.PASS;
-			}
-			if (!(level instanceof ServerLevel serverLevel)) {
-				return InteractionResult.SUCCESS;
-			}
-			// 12-20 Lonzi (3rd round): every Mason, not only the fighter - the nearest one of yours. A fighter sits there and guards,
-			// any other Mason takes it as its bed: it sleeps on it at night.
-			TuffMason mason = serverLevel.getEntitiesOfClass(TuffMason.class, cushion.getBoundingBox().inflate(CALL_RANGE),
-							m -> player.getUUID().equals(m.getOwner()))
-					.stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(cushion))).orElse(null);
-			if (mason == null) {
-				tell(player, Component.translatable("entity.wardenheart.tuff_mason.no_fighter"));
-			} else if (mason.isFighter()) {
-				mason.orderSit(cushion);
-				tell(player, Component.translatable("entity.wardenheart.tuff_mason.sit"));
-			} else {
-				mason.setBed(cushion);
-				tell(player, Component.translatable("entity.wardenheart.tuff_mason.bed"));
-			}
-			return InteractionResult.SUCCESS;
-		});
 	}
 
 	static void tell(final Player player, final Component message) {
@@ -154,7 +121,7 @@ public final class MasonFighter {
 					return hit;
 				}
 			}
-			BlockPos center = this.mason.getGuard() == SIT || this.mason.getGuard() == STAY ? this.mason.getSpot() : null;
+			BlockPos center = this.mason.getGuard() == STAY ? this.mason.getSpot() : null;
 			AABB box = center != null ? new AABB(center).inflate(GUARD_RADIUS) : this.mason.getBoundingBox().inflate(GUARD_RADIUS, 6, GUARD_RADIUS);
 			return this.mason.level().getEntitiesOfClass(LivingEntity.class, box, MasonFighter::isFoe).stream()
 					.filter(this.mason::hasLineOfSight)
@@ -322,7 +289,7 @@ public final class MasonFighter {
 		}
 	}
 
-	// Sitting or staying: back to its spot after a fight, onto the cushion if it has one (gone cushion = it just stays there).
+	// Staying: back to its spot after a fight.
 	static final class GuardSpotGoal extends Goal {
 		private final TuffMason mason;
 		private int repath;
@@ -335,7 +302,7 @@ public final class MasonFighter {
 		@Override
 		public boolean canUse() {
 			int guard = this.mason.getGuard();
-			return this.mason.isFighter() && (guard == SIT || guard == STAY) && this.mason.getTarget() == null && !this.mason.isPassenger()
+			return this.mason.isFighter() && guard == STAY && this.mason.getTarget() == null && !this.mason.isPassenger()
 					&& this.mason.getSpot() != null;
 		}
 
@@ -350,22 +317,13 @@ public final class MasonFighter {
 			if (spot == null) {
 				return;
 			}
-			Entity cushion = this.mason.getGuard() == SIT ? this.mason.findCushion() : null;
-			if (this.mason.getGuard() == SIT && cushion == null) {
-				this.mason.orderStay(spot); // the cushion is gone: it stays where the cushion was
-			}
-			double reach = cushion != null ? 1.6 : 1.2;
-			if (this.mason.position().distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot)) > reach * reach) {
+			if (this.mason.position().distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(spot)) > 1.2 * 1.2) {
 				if (--this.repath <= 0) {
 					this.mason.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0);
 					this.repath = 20;
 				}
 			} else {
 				this.mason.getNavigation().stop();
-				if (cushion != null && !cushion.isVehicle()) {
-					this.mason.startRiding(cushion);
-					this.mason.playSound(SoundEvents.CUSHION_SIT, 0.8F, 1.3F);
-				}
 			}
 		}
 	}

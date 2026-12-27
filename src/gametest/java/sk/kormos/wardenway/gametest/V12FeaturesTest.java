@@ -113,6 +113,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("masonMines", () -> masonMines(context, world));
 			part("masonPlans", () -> masonPlans(context, world));
 			part("masonFighter", () -> masonFighter(context, world));
+			part("masonEndurance", () -> masonEndurance(context, world));
 			part("expedition", () -> expedition(context, world));
 			part("decrafting", () -> decrafting(context, world));
 			part("pickaxePlane", () -> pickaxePlane(world));
@@ -145,7 +146,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "expedition", "decrafting", "pickaxePlane", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "masonEndurance", "expedition", "decrafting", "pickaxePlane", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -498,57 +499,150 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			alive = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(net.minecraft.world.entity.monster.zombie.Zombie.class), net.minecraft.world.entity.LivingEntity::isAlive).size());
 		}
 		check(alive == 0, "fighter Mason killed the zombie");
-		boolean[] sat = { false };
-		world.getServer().runOnServer(server -> {
-			ServerLevel level = server.overworld();
-			net.minecraft.world.entity.decoration.Cushion cushion = new net.minecraft.world.entity.decoration.Cushion(net.minecraft.world.entity.EntityTypes.CUSHION, level);
-			cushion.setPos(146.5, Y, 148.5);
-			level.addFreshEntity(cushion);
-			level.getEntities(EntityTypeTest.forClass(TuffMason.class), TuffMason::isFighter).getFirst().orderSit(cushion);
-		});
-		for (int i = 0; i < 20 && !sat[0]; i++) {
-			context.waitTicks(10);
-			sat[0] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), TuffMason::isFighter)
-					.getFirst().getVehicle() instanceof net.minecraft.world.entity.decoration.Cushion);
-		}
-		context.takeScreenshot("v12_mason_fighter_sits");
-		check(sat[0], "fighter Mason sits down on the cushion");
-		// 12-21 Lonzi: any Mason gets a cushion as its bed - it sleeps on it at night and gets up in the morning
-		cmd(world, "setblock 152 " + Y + " 152 minecraft:chest");
-		world.getServer().runOnServer(server -> {
-			ServerLevel level = server.overworld();
-			TuffMason worker = spawnMason(server, new BlockPos(152, Y, 150), TuffMason.TIER_LUMBERJACK);
-			worker.assignJob(new BlockPos(152, Y, 152), null, null);
-			net.minecraft.world.entity.decoration.Cushion bed = new net.minecraft.world.entity.decoration.Cushion(net.minecraft.world.entity.EntityTypes.CUSHION, level);
-			bed.setPos(156.5, Y, 150.5);
-			level.addFreshEntity(bed);
-			worker.setBed(bed);
-		});
-		cmd(world, "time set night");
-		boolean[] slept = { false, false };
-		for (int i = 0; i < 30 && !slept[0]; i++) {
-			context.waitTicks(10);
-			slept[0] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class),
-					mason -> !mason.isFighter()).getFirst().getVehicle() instanceof net.minecraft.world.entity.decoration.Cushion);
-		}
-		context.takeScreenshot("v12_mason_sleeps_on_cushion");
-		// 12-21: a close look at its face - the eyes are closed while it sleeps
-		world.getServer().runOnServer(server -> {
-			TuffMason sleeper = server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), mason -> !mason.isFighter()).getFirst();
-			sleeper.setYRot(0.0F);
-			sleeper.setYHeadRot(0.0F);
-			sleeper.yBodyRot = 0.0F;
-		});
-		cmd(world, "tp @a 156.5 " + Y + " 152.2 180 35");
-		context.waitTicks(10);
-		context.takeScreenshot("v12_mason_sleeps_eyes_closed");
-		cmd(world, "time set day");
-		context.waitTicks(20);
-		slept[1] = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class),
-				mason -> !mason.isFighter()).getFirst().getVehicle() == null);
-		check(slept[0] && slept[1], "a lumberjack Mason sleeps on its cushion at night=" + slept[0] + " and gets up in the morning=" + slept[1]);
+		masonSleepsAndEats(context, world);
 		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
 		cmd(world, "gamemode survival @a");
+	}
+
+
+	// 12-27 Lonzi: a job but nothing to do -> it sleeps on a (drawn) cushion within 3 blocks of its chest; out of porkchops it
+	// stops hungry until fed (max 16 by hand); a full chest makes it wait; an empty hand shows its job and boxes.
+	private static void masonSleepsAndEats(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "setblock 152 " + Y + " 152 minecraft:chest");
+		world.getServer().runOnServer(server -> {
+			TuffMason worker = spawnMason(server, new BlockPos(152, Y, 149), TuffMason.TIER_LUMBERJACK);
+			worker.addTag("sleeper");
+			worker.assignJob(new BlockPos(152, Y, 152), null, null);
+			worker.assignArea(TuffMason.PLAN_TREES, new BlockPos(160, Y, 160), new BlockPos(163, Y, 163));   // no trees there
+		});
+		boolean asleep = false;
+		for (int i = 0; i < 40 && !asleep; i++) {
+			context.waitTicks(10);
+			asleep = world.getServer().computeOnServer(server -> sleeper(server).isAsleep());
+		}
+		double fromChest = world.getServer().computeOnServer(server -> Math.sqrt(sleeper(server).blockPosition().distSqr(new BlockPos(152, Y, 152))));
+		world.getServer().runOnServer(server -> {
+			TuffMason m = sleeper(server);
+			m.setYRot(0.0F);
+			m.setYHeadRot(0.0F);
+			m.yBodyRot = 0.0F;
+		});
+		BlockPos at = world.getServer().computeOnServer(server -> sleeper(server).blockPosition());
+		cmd(world, "tp @a " + (at.getX() + 0.5) + " " + Y + " " + (at.getZ() + 3.2) + " 180 30");
+		context.waitTicks(15);
+		context.takeScreenshot("v20_mason_sleeps_on_cushion");
+		check(asleep && fromChest <= 3.5, "a lumberjack with nothing to cut sleeps on a cushion near its chest (asleep=" + asleep + ", " + String.format("%.1f", fromChest) + " blocks from it)");
+
+		// an empty hand: its job icon above the head, the boxes outlined
+		int icon = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			player.interactOn(sleeper(server), InteractionHand.MAIN_HAND, Vec3.ZERO);
+			return sleeper(server).getActivity();
+		});
+		check(icon == TuffMason.ACT_CUT, "an empty-hand click shows the lumberjack's axe above its head (activity " + icon + ")");
+
+		// hunger: no porkchop left at meal time -> it stands hungry; 20 porkchops by hand -> it takes 16 and eats one
+		cmd(world, "data merge entity @e[tag=sleeper,limit=1] {MealTicks:2,Porkchops:0}");
+		boolean hungry = false;
+		for (int i = 0; i < 20 && !hungry; i++) {
+			context.waitTicks(5);
+			hungry = world.getServer().computeOnServer(server -> sleeper(server).isHungry());
+		}
+		int hungryIcon = -1;
+		for (int i = 0; i < 30 && hungryIcon != TuffMason.ACT_HUNGRY; i++) {   // the click's job icon goes after 5 s, then the porkchop shows
+			context.waitTicks(10);
+			hungryIcon = world.getServer().computeOnServer(server -> sleeper(server).getActivity());
+		}
+		context.waitTicks(10);
+		context.takeScreenshot("v20_mason_hungry");
+		check(hungryIcon == TuffMason.ACT_HUNGRY, "a hungry Mason shows a porkchop above its head (activity " + hungryIcon + ")");
+		cmd(world, "gamemode survival @a");   // in creative the stack in hand never shrinks
+		int[] fed = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_PORKCHOP, 20));
+			player.interactOn(sleeper(server), InteractionHand.MAIN_HAND, Vec3.ZERO);
+			int left = player.getMainHandItem().getCount();
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			return new int[] { sleeper(server).isHungry() ? 1 : 0, sleeper(server).getPorkchops(), left };
+		});
+		check(hungry && fed[0] == 0 && fed[1] == 15 && fed[2] == 4, "out of porkchops it gets hungry=" + hungry + "; fed 20 it takes 16 (left in hand "
+				+ fed[2] + "), eats one at once (hungry " + fed[0] + ", stored " + fed[1] + ")");
+
+		// a full chest: it waits (the hint says so) instead of working
+		for (int slot = 0; slot < 27; slot++) {
+			cmd(world, "item replace block 152 " + Y + " 152 container." + slot + " with minecraft:dirt 64");
+		}
+		boolean full = false;
+		for (int i = 0; i < 30 && !full; i++) {
+			context.waitTicks(10);
+			full = world.getServer().computeOnServer(server -> sleeper(server).getHints() == 1 << TuffMason.HINT_FULL);
+		}
+		check(full, "a full chest: the lumberjack waits and says so (hint 'chest is full')");
+		cmd(world, "kill @e[tag=sleeper]");
+	}
+
+
+	// 12-27 Lonzi ("po nejakom čase len stoja"): one farmer for many rounds - ripe wheat, harvest + replant, nothing to do
+	// (asleep), ripe again: it must wake up and work every time; then a new job (a build Plan) and back to the field.
+	private static void masonEndurance(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "tp @a 420.5 -60 414.5 0 20");
+		context.waitTicks(20);
+		world.getConnection().waitForChunksRender();
+		BlockPos chest = new BlockPos(420, Y, 420);
+		cmd(world, "fill 414 " + Y + " 414 428 " + (Y + 3) + " 428 minecraft:air");
+		cmd(world, "setblock 420 " + Y + " 420 minecraft:chest");
+		cmd(world, "item replace block 420 " + Y + " 420 container.0 with minecraft:cobblestone 8");
+		cmd(world, "fill 422 " + (Y - 1) + " 420 425 " + (Y - 1) + " 422 minecraft:farmland[moisture=7]");
+		cmd(world, "fill 422 " + Y + " 420 425 " + Y + " 422 minecraft:wheat[age=0]");
+		world.getServer().runOnServer(server -> {
+			TuffMason farmer = spawnMason(server, new BlockPos(421, Y, 418), TuffMason.TIER_MINER);
+			farmer.addTag("sleeper");
+			farmer.assignJob(chest, null, null);
+			farmer.assignArea(TuffMason.PLAN_FARM, new BlockPos(422, Y - 1, 420), new BlockPos(425, Y - 1, 422));
+		});
+		int rounds = 0;
+		StringBuilder log = new StringBuilder();
+		for (int round = 0; round < 5; round++) {
+			if (round == 2) {   // a build job in between, then the field again
+				world.getServer().runOnServer(server -> sleeper(server).assignArea(TuffMason.PLAN_BUILD, new BlockPos(417, Y, 424), new BlockPos(418, Y, 424)));
+				int built = 0;
+				for (int i = 0; i < 40 && built < 2; i++) {
+					context.waitTicks(20);
+					built = countBlocks(world, new BlockPos(417, Y, 424), new BlockPos(418, Y, 424), Blocks.COBBLESTONE.defaultBlockState());
+				}
+				log.append(" build=").append(built);
+				world.getServer().runOnServer(server -> sleeper(server).assignArea(TuffMason.PLAN_FARM, new BlockPos(422, Y - 1, 420), new BlockPos(425, Y - 1, 422)));
+			}
+			boolean slept = false;
+			for (int i = 0; i < 40 && !slept; i++) {
+				context.waitTicks(10);
+				slept = world.getServer().computeOnServer(server -> sleeper(server).isAsleep());
+			}
+			cmd(world, "fill 422 " + Y + " 420 425 " + Y + " 422 minecraft:wheat[age=7]");
+			int young = 0;
+			for (int i = 0; i < 60 && young < 12; i++) {
+				context.waitTicks(20);
+				young = world.getServer().computeOnServer(server -> {
+					int n = 0;
+					for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(422, Y, 420), new BlockPos(425, Y, 422))) {
+						BlockState state = server.overworld().getBlockState(pos);
+						n += state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state) ? 1 : 0;
+					}
+					return n;
+				});
+			}
+			log.append(" r").append(round).append(": slept=").append(slept).append(" replanted=").append(young);
+			rounds += slept && young == 12 ? 1 : 0;
+		}
+		context.takeScreenshot("v20_mason_endurance");
+		check(rounds == 5 && log.indexOf("build=2") >= 0, "a farmer works 5 rounds in a row, sleeping in between, with a build job in the middle:" + log);
+		cmd(world, "kill @e[tag=sleeper]");
+	}
+
+	private static TuffMason sleeper(final MinecraftServer server) {
+		return server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class), m -> m.entityTags().contains("sleeper")).getFirst();
 	}
 
 	// 12-21 Lonzi: R flips the Warden Pickaxe's 3x3 upright (across where you face) <-> flat; in other modes R does nothing.
@@ -716,6 +810,36 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(found[0] > 540 && found[0] < 660 && found[1] > 160 && found[1] < 240 && found[2] > 70 && found[2] < 130 && found[3] > 440 && found[3] < 560
 				&& found[4] > 70 && found[4] < 130, "Amber in 1000 chests: Battle Tower " + found[0] + " (~600), Sculk Tower " + found[1] + " (~200), dwelling "
 				+ found[2] + " (~100), tower vault " + found[3] + " (~500); Decrafting Table in 1300 trail ruins finds " + found[4] + " (~100)");
+		// 12-27 Lonzi: Amber in vanilla temples too - half the chests, 1 to 16 / 5 / 3
+		int[][] temples = world.getServer().computeOnServer(server -> {
+			String[] names = { "jungle_temple", "desert_pyramid", "pillager_outpost" };
+			int[][] result = new int[3][2];
+			for (int t = 0; t < names.length; t++) {
+				var table = server.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
+						net.minecraft.resources.Identifier.withDefaultNamespace("chests/" + names[t])));
+				for (int i = 0; i < 1000; i++) {
+					var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(server.overworld())
+							.withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+							.create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+					int count = table(table, params);
+					result[t][0] += count > 0 ? 1 : 0;
+					result[t][1] = Math.max(result[t][1], count);
+				}
+			}
+			return result;
+		});
+		boolean templesOk = true;
+		int[] maxes = { 16, 5, 3 };
+		for (int t = 0; t < 3; t++) {
+			templesOk &= temples[t][0] > 430 && temples[t][0] < 570 && temples[t][1] == maxes[t];
+		}
+		// 12-27 Lonzi ("ešte som nevidel žiadne"): trail ruins every 20 chunks instead of 34 - about 3x as many
+		int ruinsSpacing = world.getServer().computeOnServer(server -> server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE_SET)
+				.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("trail_ruins")).placement()
+				instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement spread ? spread.spacing() : -1);
+		check(ruinsSpacing == 20, "trail ruins spacing " + ruinsSpacing + " chunks (vanilla 34)");
+		check(templesOk, "Amber in 1000 chests (~500, max): jungle temple " + temples[0][0] + "/" + temples[0][1] + " (16), desert pyramid "
+				+ temples[1][0] + "/" + temples[1][1] + " (5), pillager outpost " + temples[2][0] + "/" + temples[2][1] + " (3)");
 		// 12-21 Lonzi: the tower's vaults - Echo Shards instead of Emeralds, the Warden Bow instead of the Crossbow, a Heart in 3 %,
 		// Sniffer Egg and Chiseled Soulshale; floors 1-3 only 25 % Amber
 		int[] vault = world.getServer().computeOnServer(server -> {
@@ -910,12 +1034,17 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	private static void masonBreeds(final ClientGameTestContext context, final TestSingleplayerContext world) {
 		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
 		cmd(world, "tp @a 80.5 -60 74.5 0 20");
+		cmd(world, "fill 76 " + Y + " 76 87 " + Y + " 87 minecraft:oak_fence");   // 12-27: the pen Plan's box, fenced all round
+		cmd(world, "fill 77 " + Y + " 77 86 " + Y + " 86 minecraft:air");
 		cmd(world, "setblock 80 " + Y + " 80 minecraft:chest");
 		cmd(world, "item replace block 80 " + Y + " 80 container.0 with minecraft:wheat 8");
-		cmd(world, "fill 76 " + Y + " 76 86 " + Y + " 76 minecraft:oak_fence");
 		cmd(world, "summon minecraft:cow 83 -60 83");
 		cmd(world, "summon minecraft:cow 84 -60 83");
-		world.getServer().runOnServer(server -> spawnMason(server, new BlockPos(81, Y, 81), TuffMason.TIER_BREEDER).assignJob(new BlockPos(80, Y, 80), null, null));
+		world.getServer().runOnServer(server -> {
+			TuffMason breeder = spawnMason(server, new BlockPos(81, Y, 81), TuffMason.TIER_BREEDER);
+			breeder.assignJob(new BlockPos(80, Y, 80), null, null);
+			breeder.assignArea(TuffMason.PLAN_ANIMALS, new BlockPos(77, Y, 77), new BlockPos(86, Y, 86));   // 12-27: only with a pen Plan
+		});
 		boolean baby = false;
 		for (int i = 0; i < 40 && !baby; i++) {
 			context.waitTicks(20);
@@ -925,6 +1054,34 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		int wheat = world.getServer().computeOnServer(server -> ((ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(80, Y, 80))).getItem(0).getCount());
 		check(wheat == 6, "2 wheat taken from the chest (left " + wheat + ")");
 		context.takeScreenshot("v12_mason_breeding");
+
+		// 12-27 Lonzi: one animal per block of the pen, in an even mix (Lonzi's example: 16 blocks, 12 sheep + 2 cows -> 12 + 4)
+		var sheep = net.minecraft.world.entity.EntityTypes.SHEEP;
+		var cow = net.minecraft.world.entity.EntityTypes.COW;
+		var pig = net.minecraft.world.entity.EntityTypes.PIG;
+		java.util.Map<net.minecraft.world.entity.EntityType<?>, Integer> a = TuffMason.shareOut(java.util.Map.of(sheep, 12, cow, 2), 16);
+		java.util.Map<net.minecraft.world.entity.EntityType<?>, Integer> b = TuffMason.shareOut(java.util.Map.of(sheep, 2, cow, 2), 16);
+		java.util.Map<net.minecraft.world.entity.EntityType<?>, Integer> c = TuffMason.shareOut(java.util.Map.of(sheep, 20, cow, 2, pig, 2), 16);
+		check(a.get(sheep) == 12 && a.get(cow) == 4 && b.get(sheep) == 8 && b.get(cow) == 8 && c.get(sheep) == 20 && c.get(cow) == 2 && c.get(pig) == 2,
+				"pen targets: 12 sheep + 2 cows in 16 -> " + a + "; 2 + 2 -> " + b + "; 20 sheep + 2 + 2 -> " + c);
+		// a full 2x2 pen (4 cows in 4 blocks): no more feeding
+		cmd(world, "kill @e[type=wardenheart:tuff_mason]");
+		cmd(world, "kill @e[type=minecraft:cow]");
+		cmd(world, "item replace block 80 " + Y + " 80 container.0 with minecraft:wheat 8");
+		cmd(world, "fill 82 " + Y + " 82 85 " + Y + " 85 minecraft:oak_fence");   // fenced in, so none walks out of the box
+		cmd(world, "fill 83 " + Y + " 83 84 " + Y + " 84 minecraft:air");
+		for (int i = 0; i < 4; i++) {
+			cmd(world, "summon minecraft:cow " + (83.5 + i % 2) + " -60 " + (83.5 + i / 2));
+		}
+		world.getServer().runOnServer(server -> {
+			TuffMason breeder = spawnMason(server, new BlockPos(81, Y, 81), TuffMason.TIER_BREEDER);
+			breeder.assignJob(new BlockPos(80, Y, 80), null, null);
+			breeder.assignArea(TuffMason.PLAN_ANIMALS, new BlockPos(83, Y, 83), new BlockPos(84, Y, 84));
+		});
+		context.waitTicks(20 * 12);
+		int wheatFull = world.getServer().computeOnServer(server -> ((ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(80, Y, 80))).getItem(0).getCount());
+		check(wheatFull == 8, "a 2x2 pen with 4 cows is full: no wheat taken (" + wheatFull + "/8 left)");
+		cmd(world, "kill @e[type=minecraft:cow]");
 	}
 
 	private static void masonFarms(final ClientGameTestContext context, final TestSingleplayerContext world) {
@@ -936,7 +1093,11 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		cmd(world, "setblock 110 " + Y + " 110 minecraft:chest");
 		cmd(world, "fill 112 " + (Y - 1) + " 110 115 " + (Y - 1) + " 112 minecraft:farmland[moisture=7]");
 		cmd(world, "fill 112 " + Y + " 110 115 " + Y + " 112 minecraft:wheat[age=7]");
-		world.getServer().runOnServer(server -> spawnMason(server, new BlockPos(111, Y, 112), TuffMason.TIER_FARMER).assignJob(new BlockPos(110, Y, 110), null, null));
+		world.getServer().runOnServer(server -> {
+			TuffMason farmer = spawnMason(server, new BlockPos(111, Y, 112), TuffMason.TIER_FARMER);
+			farmer.assignJob(new BlockPos(110, Y, 110), null, null);
+			farmer.assignArea(TuffMason.PLAN_FARM, new BlockPos(112, Y - 1, 110), new BlockPos(115, Y - 1, 112));   // 12-27: only with a field Plan
+		});
 		world.getConnection().waitForChunksRender();
 		context.waitTicks(10);
 		context.takeScreenshot("v12_mason_farm_before");
@@ -1216,7 +1377,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		// 12-21 Lonzi: without a forest marked by a Plan it cuts nothing
 		context.waitTicks(300);
 		boolean untouched = world.getServer().computeOnServer(server -> server.overworld().getBlockState(new BlockPos(246, Y, 240)).is(Blocks.OAK_LOG));
-		int missingBefore = world.getServer().computeOnServer(server -> anyMason(server).getMissingPlans());
+		int missingBefore = world.getServer().computeOnServer(server -> anyMason(server).getHints());
 		// 12-21 Lonzi ("ukázalo mi až keď som klikol plánom"): a Mason not tied to a chest yet asks for its chest too
 		world.getServer().runOnServer(server -> {
 			TuffMason idle = spawnMason(server, new BlockPos(236, Y, 236), TuffMason.TIER_LUMBERJACK);
@@ -1226,20 +1387,20 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		context.waitTicks(25);
 		int chestless = world.getServer().computeOnServer(server -> server.overworld().getEntities(EntityTypeTest.forClass(TuffMason.class),
-				m -> m.entityTags().contains("no_chest")).getFirst().getMissingPlans());
+				m -> m.entityTags().contains("no_chest")).getFirst().getHints());
 		cmd(world, "tp @a 236.5 " + Y + " 239.5 180 18");   // looking at it: the hint above the hotbar (MasonHints)
 		context.waitTicks(25);
 		context.takeScreenshot("v12_mason_hint_look");
 		boolean seen = context.computeOnClient(client -> client.player != null && sk.kormos.wardenway.client.MasonHints.lookedAt(client.player) != null);
 		check(seen, "looking at the Mason finds it under the crosshair (MasonHints, the hint above the hotbar)");
 		cmd(world, "kill @e[tag=no_chest]");
-		check(chestless == (1 << TuffMason.HINT_CHEST | 3), "a Mason without a chest shows its chest + pen + forest as missing (" + chestless + ")");
+		check(chestless == 1 << TuffMason.HINT_CHEST, "a Mason without a chest asks for its chest (" + chestless + ")");
 		world.getServer().runOnServer(server -> anyMason(server).assignArea(TuffMason.PLAN_TREES, new BlockPos(228, Y, 228), new BlockPos(254, Y, 254)));
 		context.waitTicks(40);
-		int missingAfter = world.getServer().computeOnServer(server -> anyMason(server).getMissingPlans());
-		// the hint while you look at it (MasonHints): without Plans it lacks a pen and a forest (bits 0 + 1 = 3), with a forest Plan nothing
-		check(untouched && missingBefore == 3 && missingAfter == 0, "a lumberjack without a forest marked by a Plan leaves the tree alone="
-				+ untouched + ", missing Plans before " + missingBefore + " (3 = pen + forest), after the forest Plan " + missingAfter);
+		int missingAfter = world.getServer().computeOnServer(server -> anyMason(server).getHints());
+		// the hint while you look at it (MasonHints): without a Plan "no job", with a forest Plan nothing
+		check(untouched && missingBefore == 1 << TuffMason.HINT_NO_JOB && missingAfter == 0, "a lumberjack without a forest marked by a Plan leaves the tree alone="
+				+ untouched + ", hint before " + missingBefore + " (" + (1 << TuffMason.HINT_NO_JOB) + " = no job), after the forest Plan " + missingAfter);
 		context.takeScreenshot("v12_lumberjack_before");
 		boolean planted = false;
 		for (int i = 0; i < 60 && !planted; i++) {
@@ -1345,6 +1506,30 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		check(labels[0].equals("Chest (Mason, Red)") && labels[1].equals("Chest (Mason, Blue)"), "chest title follows the belt: " + labels[0] + " -> " + labels[1]);
 		check(labels[2].equals("false"), "a build Plan replaced the mine Plan");
+		// 12-27 Lonzi: up to 3 boxes of one job (a 4th replaces the oldest); the same Plan clicked again (no box left) changes nothing
+		int[] boxes = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			TuffMason probe = spawnMason(server, new BlockPos(1957, Y, 1957), TuffMason.TIER_MINER);
+			probe.assignJob(chest, null, null);
+			for (int i = 0; i < 4; i++) {
+				probe.assignArea(TuffMason.PLAN_TREES, new BlockPos(1900 + i * 5, Y, 1900), new BlockPos(1902 + i * 5, Y, 1902));
+			}
+			int afterFour = probe.getAreas().size();
+			int oldestX = probe.getAreas().getFirst().min().getX();
+			ItemStack plan = new ItemStack(ModItems.MASON_PLAN);
+			plan.set(ModDataComponents.TOOL_MODE, TuffMason.PLAN_TREES);
+			plan.set(ModDataComponents.MASON_PLAN, new MasonPlan(java.util.Optional.of(chest), java.util.Optional.empty(), java.util.Optional.empty()));
+			player.setItemInHand(InteractionHand.MAIN_HAND, plan);
+			player.interactOn(probe, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			player.interactOn(probe, InteractionHand.MAIN_HAND, Vec3.ZERO);
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			int afterClicks = probe.getAreas().size();
+			int job = probe.getPlanMode();
+			probe.discard();
+			return new int[] { afterFour, oldestX, afterClicks, job };
+		});
+		check(boxes[0] == 3 && boxes[1] == 1905 && boxes[2] == 3 && boxes[3] == TuffMason.PLAN_TREES,
+				"forest boxes: 4 given -> " + boxes[0] + " kept, the oldest gone (first box x " + boxes[1] + "); a Plan without a box twice -> still " + boxes[2] + " boxes, job " + boxes[3]);
 
 		int built = 0;
 		for (int i = 0; i < 30 && built < 2; i++) {
@@ -1475,6 +1660,9 @@ public class V12FeaturesTest implements FabricClientGameTest {
 
 	// 25 items in: 2 orbs' worth of XP out, 5 items remembered toward the next one.
 	private static void digester(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "tp @a 336.5 -60 328.5 0 15");   // its own spot, also when run alone (-Ptests=digester)
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(20);
 		cmd(world, "setblock 336 " + Y + " 334 wardenheart:sculk_digester");
 		cmd(world, "summon minecraft:item 336.5 " + (Y + 2) + " 334.5 {Item:{id:\"minecraft:cobblestone\",count:25}}");
 		context.waitTicks(30);
@@ -1522,6 +1710,7 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		});
 		check(solid, "players can't walk through an Echo Sentinel");
 		cmd(world, "summon minecraft:zombie 376 " + Y + " 392 {NoAI:1b,PersistenceRequired:1b}");
+		cmd(world, "effect give @e[type=minecraft:zombie] minecraft:fire_resistance infinite 0 true");   // only the Sentinel may hurt it, not the sun
 		cmd(world, "summon minecraft:cow 368 " + Y + " 374 {NoAI:1b}");
 		context.waitTicks(75);
 		context.takeScreenshot("v12_sentinel");
@@ -2302,7 +2491,9 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			int riverMark = 0;
 			for (BlockPos pos : BlockPos.betweenClosed(1810, -62, 1810, 1819, -56, 1819)) {
 				BlockState state = level.getBlockState(pos);
-				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -60 && enclosedIn(level, pos, Blocks.BLUE_ICE) ? 1 : 0;
+				// 12-27 Lonzi: hanging from the river's ice, 2 under it, blue ice all the way up (dug from above: dry, no water)
+				riverCache += state.is(ModBlocks.FROZEN_CACHE) && pos.getY() == -59 && enclosedIn(level, pos, Blocks.BLUE_ICE)
+						&& level.getBlockState(pos.above()).is(Blocks.BLUE_ICE) && level.getBlockState(pos.above(2)).is(Blocks.BLUE_ICE) ? 1 : 0;
 				riverMark += state.is(Blocks.BLUE_ICE) && pos.getY() == -57 ? 1 : 0;
 			}
 			int ground = 0;
@@ -2354,8 +2545,17 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		context.waitTicks(5);
 		check(wall[0] == 1 && wall[1] == 1 && wall[2] >= 1, "Frozen Cache in the side of an ice wall: placed=" + wall[0] + ", cache " + wall[1] + ", blue ice showing on the face " + wall[2]);
 
-		check(places[0] == 1 && places[1] >= 1 && places[2] >= 1 && places[3] >= 4, "Frozen Cache: in a blue ice dome on the frozen river's bed=" + places[0] + ", blue ice in the river ice "
+		check(places[0] == 1 && places[1] >= 1 && places[2] >= 1 && places[3] >= 4, "Frozen Cache: in a blue ice half dome hanging from the river's ice, 2 under it, ice all the way up=" + places[0] + ", blue ice in the river ice "
 				+ places[1] + "; buried in the ground " + places[2] + " (of 4 tries) with " + places[3] + " blue ice");
+		// the river's water and plain ice taken away: only the blue ice half dome (and the cache in it) stays, seen from the side
+		cmd(world, "time set day");
+		cmd(world, "fill 1810 -60 1810 1819 -56 1819 minecraft:air replace minecraft:water");
+		cmd(world, "fill 1810 -60 1810 1819 -56 1819 minecraft:air replace minecraft:ice");
+		cmd(world, "tp @a 1814.5 -58 1824.5 180 8");
+		context.waitTicks(30);
+		world.getConnection().waitForChunksRender();
+		context.takeScreenshot("v20_river_cache_dome");
+		cmd(world, "fill 1810 -60 1810 1819 -56 1819 minecraft:air");
 
 		// emerald bracelet: a Claw slot - a claw in it gives the reach, taking the bracelet off drops the claw
 		double[] claw = world.getServer().computeOnServer(server -> {
@@ -3496,6 +3696,20 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			return overflowing;
 		});
 		check(proTooLong.isEmpty(), "no Pro guide page overflows, " + proPages.size() + " pages (too long: " + proTooLong + ")");
+		// 12-27: /wardenprobookrecipe - the recipes, then the short notes
+		List<Component> recipePages = GuideBook.createRecipeBookStack().get(DataComponents.WRITTEN_BOOK_CONTENT).pages().stream().map(page -> page.raw()).toList();
+		List<Integer> recipeTooLong = context.computeOnClient(mc -> {
+			List<Integer> overflowing = new java.util.ArrayList<>();
+			for (int i = 0; i < recipePages.size(); i++) {
+				if (mc.font.split(recipePages.get(i), BOOK_TEXT_WIDTH).size() > BOOK_MAX_LINES) {
+					overflowing.add(i);
+				}
+			}
+			return overflowing;
+		});
+		boolean hasFrozenShard = recipePages.stream().anyMatch(page -> page.getString().contains("You can find it in Frozen Cache or from igloos containing ice wisps."));
+		check(recipeTooLong.isEmpty() && hasFrozenShard && recipePages.size() > 40, "recipe book: " + recipePages.size() + " pages, none overflows (too long: "
+				+ recipeTooLong + "), the Frozen Shard note there=" + hasFrozenShard);
 
 		// Contents: 5 links, each to the title plate of chapter 1..5 (ChangePage counts pages from 1).
 		Component contents = pages.stream().filter(page -> page.getString().startsWith("Contents")).findFirst().orElseThrow();

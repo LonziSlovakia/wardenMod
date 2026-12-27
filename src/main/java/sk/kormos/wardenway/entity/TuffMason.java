@@ -3,9 +3,14 @@ package sk.kormos.wardenway.entity;
 import net.minecraft.world.item.component.SwingAnimation;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
@@ -13,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -37,7 +43,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.decoration.Cushion;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.damagesource.DamageSource;
@@ -65,6 +70,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
+import sk.kormos.wardenway.ModSounds;
 import sk.kormos.wardenway.block.ModBlocks;
 import sk.kormos.wardenway.block.RositeOreBlock;
 import sk.kormos.wardenway.item.MasonPlan;
@@ -81,16 +87,17 @@ import sk.kormos.wardenway.item.ModItems;
  *   5 miner (Netherite Pickaxe, netherite cap) - digs a Plan's box out with a pickaxe from the chest,
  *     only what that pickaxe can mine.
  *   6 fighter (Rosite, rosite cap, 12-20) - a teammate that follows its owner and fights, see MasonFighter.
- * Where it works: without a box Plan it does every job it knows, 20 blocks around the chest for animals and crops,
- * 32 for trees. A Plan with a box = only that one job in that box, and it replaces the previous Plan (Lonzi:
- * one order at a time); a finished build or dig leaves it waiting for the next Plan. A farm Plan also sows
- * seeds from the chest on empty farmland. Building and mining always need a Plan. Idle, it stays within
- * 10 blocks of the chest.
+ * Where it works (12-27 Lonzi): one job at a time, picked by the Plan clicked on it - the Plan's mode is the job, its box
+ * where. Up to 3 boxes of that job (a 4th replaces the oldest); a box in another mode switches the job and forgets the
+ * old boxes. A Plan without a box (a second click of the same Plan) changes nothing. Pen, forest and field: a box at
+ * random each round; building and mining: one box after another. Without a box Plan it only strolls around its chest.
+ * Nothing to do (or a full chest - it keeps its load and waits): it sleeps on a cushion near the chest (only drawn).
+ * Hunger: a Cooked Porkchop every 1-2 Minecraft days, from up to 16 given by hand; none left = it stands, eyes closed,
+ * a porkchop above its head, until fed. An empty hand shows its job, boxes (outlined with particles) and porkchops.
  * A dye gives it a colored belt (shears remove it); the pouch on its back swells with what it carries.
  * 40 HP, heals slowly. Shift + empty hand picks it up as an item (tier and belt stay, chest and jobs don't).
  */
 public class TuffMason extends PathfinderMob {
-	private static final double CUSHION_SINK = 0.25;
 	public static final int TIER_NONE = 0;
 	public static final int TIER_BREEDER = 1;
 	public static final int TIER_LUMBERJACK = 2;
@@ -106,7 +113,11 @@ public class TuffMason extends PathfinderMob {
 	public static final int PLAN_FARM = 2;
 	public static final int PLAN_BUILD = 3;
 	public static final int PLAN_MINE = 4;
-	public static final int HINT_CHEST = 5;   // a bit in getMissingPlans: not tied to a chest yet
+	// bits of getHints (MasonHints, only while you look at it)
+	public static final int HINT_CHEST = 5;   // not tied to a chest yet
+	public static final int HINT_FULL = 6;    // its chest is full, it waits
+	public static final int HINT_HUNGRY = 7;  // no porkchop left
+	public static final int HINT_NO_JOB = 8;  // no box Plan: it only strolls
 
 	// How far from its chest it may work, by job (Lonzi's worry: running out onto the meadow). Crops and
 	// animals belong to one farm, trees need more room. IDLE_RADIUS keeps it home when there is nothing to do.
@@ -118,7 +129,13 @@ public class TuffMason extends PathfinderMob {
 	private static final int LEAVES_PER_TICK = 3;
 	private static final double TREE_REACH = 3.2;
 	private static final int FARM_HEIGHT = 3;
-	private static final int ANIMAL_CAP = 16; // per kind near the chest - no endless breeding
+	private static final int MAX_AREAS = 3;          // 12-27 Lonzi: up to 3 boxes of the one job
+	public static final int MAX_PORKCHOPS = 16;
+	private static final int MEAL_MIN_TICKS = 24000;  // a meal every 1-2 Minecraft days (Lonzi)
+	private static final int MEAL_MAX_TICKS = 48000;
+	private static final int NAP_RADIUS = 3;          // it sleeps on a free spot this close to its chest
+	private static final int INFO_TICKS = 100;        // a click shows its boxes and job for 5 s
+	private static final int FULL_RETRY_TICKS = 200;  // a full chest is tried again every 10 s
 	private static final int SCAN_TICKS = 100;
 	private static final int HEAL_EVERY_TICKS = 100; // +0.5 heart every 5 s: full health in ~3 minutes
 	private static final int BONE_MEAL_BATCH = 8;
@@ -140,8 +157,10 @@ public class TuffMason extends PathfinderMob {
 	private static final EntityDataAccessor<Integer> DATA_TIER = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_BELT = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> DATA_LOAD = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
-	// 12-21 Lonzi: the jobs it knows but has no Plan box for (bit = PLAN_*), shown only while the player looks at it (MasonHints)
-	private static final EntityDataAccessor<Integer> DATA_MISSING_PLANS = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
+	// what it needs from you (bits HINT_*), shown only while the player looks at it (MasonHints)
+	private static final EntityDataAccessor<Integer> DATA_HINTS = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Boolean> DATA_ASLEEP = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.BOOLEAN);
+	private static final EntityDataAccessor<Boolean> DATA_HUNGRY = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.BOOLEAN);
 	// What it is doing right now, shown as a small item above its head (TuffMasonRenderer). PROBLEM = it
 	// told its owner something is missing (no blocks, saplings, pickaxe...) - shown for PROBLEM_TICKS.
 	private static final EntityDataAccessor<Integer> DATA_ACTIVITY = SynchedEntityData.defineId(TuffMason.class, EntityDataSerializers.INT);
@@ -155,13 +174,12 @@ public class TuffMason extends PathfinderMob {
 	public static final int ACT_BONE_MEAL = 7;
 	public static final int ACT_FEED = 8;
 	public static final int ACT_PROBLEM = 9;
+	public static final int ACT_HUNGRY = 10;
 	private static final int PROBLEM_TICKS = 20 * 8;
 	private int problemTicks;
 
 	private @Nullable UUID owner;
 	private @Nullable BlockPos chest;
-	private @Nullable BlockPos cornerA;
-	private @Nullable BlockPos cornerB;
 	private ItemStack carried = ItemStack.EMPTY;           // blocks for building or food for animals
 	private final List<ItemStack> harvest = new ArrayList<>(); // crops on the way to the chest
 
@@ -179,20 +197,22 @@ public class TuffMason extends PathfinderMob {
 	private int choreDelay;
 	private int stuckTicks;
 	private boolean warnedNoBlocks;
-	private @Nullable BlockPos mineA;
-	private @Nullable BlockPos mineB;
 	private ItemStack tool = ItemStack.EMPTY;              // the miner's pickaxe, borrowed from the chest
 	private boolean warnedNoPickaxe;
-	private @Nullable MasonArea animalArea;
-	private @Nullable MasonArea treeArea;
-	private @Nullable MasonArea farmArea;
-	private int planMode = PLAN_NONE; // the one job of the last box Plan
+	private final List<MasonArea> areas = new ArrayList<>(); // 12-27: up to MAX_AREAS boxes of the one job (planMode)
+	private @Nullable MasonArea workArea;                    // the box of this round, picked at random
+	private int planMode = PLAN_NONE; // the one job, from the last box Plan
+	private final List<ItemStack> seedBag = new ArrayList<>(); // a farmer's seeds of every kind, sown evenly
+	private final Map<Block, Integer> cropCounts = new HashMap<>(); // plants per kind in the field being sown
+	private int porkchops;
+	private int mealTicks = -1;   // until the next meal; -1 = not rolled yet
+	private int fullWait;         // its chest was full: it waits this long before trying again
+	private int infoTicks;
+	private @Nullable UUID infoPlayer;
+	private @Nullable BlockPos napSpot;
 	private int guard = MasonFighter.WORK;   // the fighter's order: MasonFighter.WORK / FOLLOW / SIT / STAY
-	private @Nullable BlockPos spot;         // where it sits or stays
-	private @Nullable UUID cushion;
+	private @Nullable BlockPos spot;         // where it stays
 	private final MasonExpedition expedition = new MasonExpedition(this); // 12-20: the compass layer (MasonExpedition)
-	private @Nullable UUID bed;              // 12-20: a cushion it sleeps on at night (a Plan on the cushion)
-	private @Nullable BlockPos bedPos;
 
 	public TuffMason(final EntityType<? extends TuffMason> type, final Level level) {
 		super(type, level);
@@ -217,11 +237,12 @@ public class TuffMason extends PathfinderMob {
 	protected void registerGoals() {
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(0, new MasonFighter.FightGoal(this));
-		this.goalSelector.addGoal(0, new NapGoal(this));
+		this.goalSelector.addGoal(0, new HungryGoal(this));
 		this.goalSelector.addGoal(1, new MasonExpedition.TripGoal(this));
 		this.goalSelector.addGoal(1, new WorkGoal(this));
 		this.goalSelector.addGoal(1, new MasonFighter.FollowOwnerGoal(this));
 		this.goalSelector.addGoal(1, new MasonFighter.GuardSpotGoal(this));
+		this.goalSelector.addGoal(2, new SleepGoal(this));
 		this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6) {
 			@Override
 			public boolean canUse() {
@@ -236,19 +257,6 @@ public class TuffMason extends PathfinderMob {
 			}
 		});
 		this.targetSelector.addGoal(2, new MasonFighter.FoeTargetGoal(this));
-	}
-
-	public void setBed(final Cushion target) {
-		this.bed = target.getUUID();
-		this.bedPos = target.blockPosition();
-	}
-
-	public @Nullable BlockPos getBedPos() {
-		return this.bedPos;
-	}
-
-	private @Nullable Cushion findBed() {
-		return this.bed != null && this.level() instanceof ServerLevel level && level.getEntity(this.bed) instanceof Cushion c && c.isAlive() ? c : null;
 	}
 
 	public MasonExpedition expedition() {
@@ -291,7 +299,10 @@ public class TuffMason extends PathfinderMob {
 		if (this.level() instanceof ServerLevel level) {
 			this.expedition.tick(level); // also while away, when it has no AI
 			if (this.tickCount % LOAD_UPDATE_TICKS == 0) {
-				this.entityData.set(DATA_MISSING_PLANS, missingPlans());   // here, not in the AI step: also a Mason with NoAI shows it
+				this.entityData.set(DATA_HINTS, hints());   // here, not in the AI step: also a Mason with NoAI shows it
+			}
+			if (this.infoTicks > 0 && this.infoTicks-- % 10 == 0) {
+				showAreaOutline(level);
 			}
 		}
 	}
@@ -334,29 +345,8 @@ public class TuffMason extends PathfinderMob {
 		return this.spot;
 	}
 
-	// 12-21 Lonzi ("mason levituje nad cushionom"): on a cushion its legs stick straight forward, so it sits a leg lower (4 px)
-	@Override
-	public Vec3 getVehicleAttachmentPoint(final Entity vehicle) {
-		Vec3 point = super.getVehicleAttachmentPoint(vehicle);
-		return vehicle instanceof Cushion ? point.add(0.0, CUSHION_SINK, 0.0) : point;
-	}
-
-	// The cushion it was sent to, if it still exists.
-	public @Nullable Entity findCushion() {
-		return this.cushion != null && this.level() instanceof ServerLevel level && level.getEntity(this.cushion) instanceof Cushion c && c.isAlive() ? c : null;
-	}
-
-	public void orderSit(final Cushion target) {
-		this.guard = MasonFighter.SIT;
-		this.cushion = target.getUUID();
-		this.spot = target.blockPosition();
-		this.setHomeTo(this.spot, 2);
-		this.setTarget(null);
-	}
-
 	public void orderStay(final BlockPos at) {
 		this.guard = MasonFighter.STAY;
-		this.cushion = null;
 		this.spot = at;
 		this.setHomeTo(at, 2);
 		if (this.isPassenger()) {
@@ -366,7 +356,6 @@ public class TuffMason extends PathfinderMob {
 
 	public void orderFollow() {
 		this.guard = MasonFighter.FOLLOW;
-		this.cushion = null;
 		this.spot = null;
 		this.clearHome();
 		if (this.isPassenger()) {
@@ -377,7 +366,6 @@ public class TuffMason extends PathfinderMob {
 	// Back to its jobs around the chest (a Plan given to it).
 	private void orderWork() {
 		this.guard = MasonFighter.WORK;
-		this.cushion = null;
 		this.spot = null;
 		if (this.isPassenger()) {
 			this.stopRiding();
@@ -405,21 +393,33 @@ public class TuffMason extends PathfinderMob {
 		return this.entityData.get(DATA_LOAD);
 	}
 
-	public int getMissingPlans() {
-		return this.entityData.get(DATA_MISSING_PLANS);
+	public int getHints() {
+		return this.entityData.get(DATA_HINTS);
 	}
 
-	// Bit PLAN_x set = it does job x (knows it, and the last Plan didn't pick another one) but has no box for it.
-	private int missingPlans() {
+	public boolean isAsleep() {
+		return this.entityData.get(DATA_ASLEEP);
+	}
+
+	public boolean isHungry() {
+		return this.entityData.get(DATA_HUNGRY);
+	}
+
+	// The one thing it needs most: its chest, food, room in the chest, a job.
+	private int hints() {
 		if (this.guard != MasonFighter.WORK || !this.expedition.isHome()) {
 			return 0;
 		}
-		boolean[] has = { this.animalArea != null, this.treeArea != null, this.farmArea != null, hasBuildJob(), hasMineJob() };
-		int missing = this.chest == null ? 1 << HINT_CHEST : 0;   // 12-21 Lonzi: also before the first Plan, when it has no chest yet
-		for (int mode = PLAN_ANIMALS; mode <= PLAN_MINE; mode++) {
-			missing |= doesJob(mode) && !has[mode] ? 1 << mode : 0;
+		if (this.chest == null) {
+			return 1 << HINT_CHEST;   // 12-21 Lonzi: also before the first Plan
 		}
-		return missing;
+		if (isHungry()) {
+			return 1 << HINT_HUNGRY;
+		}
+		if (this.fullWait > 0) {
+			return 1 << HINT_FULL;
+		}
+		return this.areas.isEmpty() && getTier() >= TIER_BREEDER ? 1 << HINT_NO_JOB : 0;
 	}
 
 	// Belt color id, MasonChestLabel.NO_BELT without one.
@@ -439,7 +439,9 @@ public class TuffMason extends PathfinderMob {
 		super.defineSynchedData(entityData);
 		entityData.define(DATA_TIER, TIER_NONE); // synced: the head cover shows the tier on the client
 		entityData.define(DATA_LOAD, 0);
-		entityData.define(DATA_MISSING_PLANS, 0);
+		entityData.define(DATA_HINTS, 0);
+		entityData.define(DATA_ASLEEP, false);
+		entityData.define(DATA_HUNGRY, false);
 		entityData.define(DATA_ACTIVITY, ACT_NONE);
 		entityData.define(DATA_BELT, MasonChestLabel.NO_BELT);
 	}
@@ -462,8 +464,16 @@ public class TuffMason extends PathfinderMob {
 		if (this.tickCount % HEAL_EVERY_TICKS == 0 && this.getHealth() < this.getMaxHealth()) {
 			this.heal(1.0F);
 		}
+		mealTick(level);
+		if (this.fullWait > 0) {
+			this.fullWait--;
+		}
 		if (this.problemTicks > 0) {
 			this.problemTicks--;
+		} else if (this.infoTicks > 0) {
+			// the job from a click stays on show
+		} else if (isHungry()) {
+			this.entityData.set(DATA_ACTIVITY, ACT_HUNGRY);
 		} else if (!hasWork() || this.chest == null) {
 			setActivity(ACT_NONE);
 		}
@@ -478,7 +488,7 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	public boolean hasBuildJob() {
-		return this.cornerA != null && this.cornerB != null;
+		return this.planMode == PLAN_BUILD && !this.areas.isEmpty();
 	}
 
 	// The Plan's job, also the entry point for tests.
@@ -500,46 +510,40 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	public boolean hasMineJob() {
-		return this.mineA != null && this.mineB != null;
+		return this.planMode == PLAN_MINE && !this.areas.isEmpty();
 	}
 
-	// What a Plan's box means depends on the Plan's mode. Also the entry point for tests.
-	// A new box replaces whatever the last Plan said: one job at a time.
+	// A Plan's box: one more box of the same job (up to MAX_AREAS, the oldest goes), or a new job that forgets the old boxes.
+	// Also the entry point for tests.
 	public void assignArea(final int mode, final BlockPos a, final BlockPos b) {
-		clearJobs();
+		if (mode != this.planMode) {
+			clearJobs();
+		}
 		this.planMode = mode;
-		switch (mode) {
-			case PLAN_ANIMALS -> this.animalArea = MasonArea.of(a, b);
-			case PLAN_TREES -> this.treeArea = MasonArea.of(a, b);
-			case PLAN_FARM -> this.farmArea = MasonArea.of(a, b);
-			case PLAN_MINE -> {
-				this.mineA = a;
-				this.mineB = b;
-			}
-			default -> {
-				this.cornerA = a;
-				this.cornerB = b;
-			}
+		this.areas.add(MasonArea.of(a, b));
+		if (this.areas.size() > MAX_AREAS) {
+			this.areas.removeFirst();
 		}
 		this.warnedNoBlocks = false;
 		this.warnedNoPickaxe = false;
 	}
 
-	// Forgets every Plan job and what it queued; the borrowed pickaxe goes back to the chest with the load.
+	public List<MasonArea> getAreas() {
+		return List.copyOf(this.areas);
+	}
+
+	// Forgets the job, its boxes and what it queued; the borrowed pickaxe and spare seeds go back to the chest with the load.
 	// A tree already being cut is finished first, so no half tree is left standing.
 	private void clearJobs() {
 		this.planMode = PLAN_NONE;
-		this.cornerA = null;
-		this.cornerB = null;
-		this.mineA = null;
-		this.mineB = null;
-		this.animalArea = null;
-		this.treeArea = null;
-		this.farmArea = null;
+		this.areas.clear();
+		this.workArea = null;
 		this.feedQueue.clear();
 		this.cropQueue.clear();
 		this.boneMealQueue.clear();
 		this.sowQueue.clear();
+		this.harvest.addAll(this.seedBag);
+		this.seedBag.clear();
 		if (!this.tool.isEmpty()) {
 			this.harvest.add(this.tool);
 			this.tool = ItemStack.EMPTY;
@@ -548,6 +552,120 @@ public class TuffMason extends PathfinderMob {
 
 	public int getPlanMode() {
 		return this.planMode;
+	}
+
+	public int getPorkchops() {
+		return this.porkchops;
+	}
+
+	// --- hunger (12-27 Lonzi) ---
+
+	private void mealTick(final ServerLevel level) {
+		if (this.mealTicks < 0) {
+			this.mealTicks = rollMeal();
+		}
+		if (isHungry() || --this.mealTicks > 0) {
+			return;
+		}
+		if (this.porkchops > 0) {
+			eat(level);
+		} else {
+			this.entityData.set(DATA_HUNGRY, true);   // it stops where it is (HungryGoal)
+			this.getNavigation().stop();
+		}
+	}
+
+	private int rollMeal() {
+		return MEAL_MIN_TICKS + this.getRandom().nextInt(MEAL_MAX_TICKS - MEAL_MIN_TICKS + 1);
+	}
+
+	private void eat(final ServerLevel level) {
+		this.porkchops--;
+		this.mealTicks = rollMeal();
+		this.entityData.set(DATA_HUNGRY, false);
+		level.playSound(null, getX(), getY(), getZ(), ModSounds.vanilla("entity.generic.eat"), SoundSource.NEUTRAL, 0.8F, 1.2F);
+		level.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.7, getZ(), 5, 0.3, 0.3, 0.3, 0.0);
+	}
+
+	// Cooked Porkchops by hand, up to MAX_PORKCHOPS; a hungry Mason eats one at once.
+	private void feed(final Player player, final ItemStack held) {
+		int given = Math.min(MAX_PORKCHOPS - this.porkchops, held.getCount());
+		if (given <= 0) {
+			tell(player, Component.translatable("entity.wardenheart.tuff_mason.porkchops_full", MAX_PORKCHOPS));
+			return;
+		}
+		this.porkchops += given;
+		if (!player.hasInfiniteMaterials()) {
+			held.shrink(given);
+		}
+		if (isHungry() && this.level() instanceof ServerLevel level) {
+			eat(level);
+		}
+		tell(player, Component.translatable("entity.wardenheart.tuff_mason.porkchops", this.porkchops, MAX_PORKCHOPS));
+	}
+
+	// --- what it shows on a click ---
+
+	private void showInfo(final Player player) {
+		this.infoTicks = INFO_TICKS;
+		this.infoPlayer = player.getUUID();
+		this.entityData.set(DATA_ACTIVITY, jobIcon());
+		tell(player, Component.translatable("entity.wardenheart.tuff_mason.info", jobName(), this.areas.size(), MAX_AREAS, this.porkchops, MAX_PORKCHOPS));
+	}
+
+	private int jobIcon() {
+		return switch (this.planMode) {
+			case PLAN_ANIMALS -> ACT_FEED;
+			case PLAN_TREES -> ACT_CUT;
+			case PLAN_FARM -> ACT_FARM;
+			case PLAN_BUILD -> ACT_BUILD;
+			case PLAN_MINE -> ACT_MINE;
+			default -> ACT_NONE;
+		};
+	}
+
+	private Component jobName() {
+		return Component.translatable(this.planMode == PLAN_NONE ? "entity.wardenheart.tuff_mason.job.none" : "entity.wardenheart.tuff_mason.job." + this.planMode);
+	}
+
+	// The outline of its boxes, for the player who clicked: boxes that overlap or touch make one shape (only the outer edge glows).
+	private void showAreaOutline(final ServerLevel level) {
+		ServerPlayer player = this.infoPlayer == null || level.getServer() == null ? null : level.getServer().getPlayerList().getPlayer(this.infoPlayer);
+		if (player == null || this.areas.isEmpty()) {
+			return;
+		}
+		Map<Long, Integer> cells = new HashMap<>();   // column -> the height of its glow
+		for (MasonArea area : this.areas) {
+			for (int x = area.min().getX(); x <= area.max().getX(); x++) {
+				for (int z = area.min().getZ(); z <= area.max().getZ(); z++) {
+					cells.merge(column(x, z), area.min().getY() + 1, Math::max);
+				}
+			}
+		}
+		DustParticleOptions dust = new DustParticleOptions(OUTLINE_COLORS[Math.clamp(this.planMode, 0, OUTLINE_COLORS.length - 1)], 1.2F);
+		for (Map.Entry<Long, Integer> cell : cells.entrySet()) {
+			int x = (int) (cell.getKey() >> 32);
+			int z = (int) (long) cell.getKey();
+			double y = cell.getValue() + 0.1;
+			int[][] sides = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+			for (int[] side : sides) {
+				if (cells.containsKey(column(x + side[0], z + side[1]))) {
+					continue;   // inside the shape
+				}
+				for (double t : new double[] { 0.25, 0.75 }) {
+					double px = side[0] != 0 ? x + (side[0] > 0 ? 1.0 : 0.0) : x + t;
+					double pz = side[1] != 0 ? z + (side[1] > 0 ? 1.0 : 0.0) : z + t;
+					level.sendParticles(player, dust, true, true, px, y, pz, 1, 0.0, 0.0, 0.0, 0.0);
+				}
+			}
+		}
+	}
+
+	// pen gold, forest copper, field green, building white, mine purple
+	private static final int[] OUTLINE_COLORS = { 0xFFD24A, 0xE77C56, 0x6CC24A, 0xF0F0F0, 0xA070E0 };
+
+	private static long column(final int x, final int z) {
+		return ((long) x << 32) | (z & 0xFFFFFFFFL);
 	}
 
 	// --- interaction ---
@@ -564,6 +682,8 @@ public class TuffMason extends PathfinderMob {
 		ItemStack held = player.getItemInHand(hand);
 		if (held.is(ModItems.MASON_PLAN)) {
 			takePlan(player, held);
+		} else if (held.is(Items.COOKED_PORKCHOP)) {
+			feed(player, held);
 		} else if (held.is(Items.GOLDEN_CARROT) && getTier() == TIER_NONE) {
 			upgrade(player, held, TIER_BREEDER);
 		} else if (held.is(Items.COPPER_AXE) && getTier() == TIER_BREEDER) {
@@ -593,6 +713,8 @@ public class TuffMason extends PathfinderMob {
 				orderFollow();
 				tell(player, Component.translatable("entity.wardenheart.tuff_mason.follow"));
 			}
+			this.infoTicks = INFO_TICKS;   // and its boxes glow
+			this.infoPlayer = player.getUUID();
 		} else if (held.has(DataComponents.DYE) && held.get(DataComponents.DYE).getId() != getBelt()) {
 			setBelt(held.get(DataComponents.DYE).getId());
 			this.playSound(SoundEvents.DYE_USE, 1.0F, 1.0F);
@@ -605,8 +727,7 @@ public class TuffMason extends PathfinderMob {
 		} else if (held.isEmpty() && player.isShiftKeyDown()) {
 			pickUp(player, hand);
 		} else {
-			tell(player, Component.translatable("entity.wardenheart.tuff_mason.status", getTier(),
-					this.chest == null ? "-" : this.chest.toShortString(), (hasBuildJob() ? 1 : 0) + (hasMineJob() ? 1 : 0)));
+			showInfo(player);   // 12-27 Lonzi: an empty hand shows its job, boxes and porkchops
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -643,17 +764,23 @@ public class TuffMason extends PathfinderMob {
 			tell(player, Component.translatable("entity.wardenheart.tuff_mason.plan_too_big", MasonArea.MAX_SIDE));
 			return;
 		}
-
-		assignJob(plan.chest().orElse(null), null, null);
-		if (hasBox) {
-			assignArea(mode, plan.cornerA().get(), plan.cornerB().get());
-		} else {
-			clearJobs(); // a Plan with only the chest: back to every job around the chest
+		BlockPos newChest = plan.chest().orElse(null);
+		if (!hasBox && (newChest == null || newChest.equals(this.chest))) {
+			// 12-27 Lonzi: the same Plan again (its box already taken) changes nothing - a double click must not wipe the job
+			tell(player, Component.translatable("entity.wardenheart.tuff_mason.plan_no_area"));
+			return;
 		}
+
+		assignJob(newChest, null, null);
 		this.owner = player.getUUID();
 		orderWork(); // a fighter given a Plan goes back to work
-		planStack.set(ModDataComponents.MASON_PLAN, plan.withoutCorners());
-		tell(player, Component.translatable("entity.wardenheart.tuff_mason.plan_taken"));
+		if (hasBox) {
+			assignArea(mode, plan.cornerA().get(), plan.cornerB().get());
+			planStack.set(ModDataComponents.MASON_PLAN, plan.withoutCorners());
+			tell(player, Component.translatable("entity.wardenheart.tuff_mason.area_added", jobName(), this.areas.size(), MAX_AREAS));
+		} else {
+			tell(player, Component.translatable("entity.wardenheart.tuff_mason.plan_taken"));
+		}
 	}
 
 	private void upgrade(final Player player, final ItemStack item, final int newTier) {
@@ -719,6 +846,9 @@ public class TuffMason extends PathfinderMob {
 	// --- work ---
 
 	private boolean hasWork() {
+		if (isHungry() || this.fullWait > 0) {
+			return false;   // it stands hungry, or waits for room in its chest
+		}
 		return canBuild() || canMine() || !this.harvest.isEmpty() || !this.feedQueue.isEmpty() || !this.cropQueue.isEmpty() || !this.boneMealQueue.isEmpty() || !this.sowQueue.isEmpty()
 				|| !this.cutQueue.isEmpty() || !this.replantQueue.isEmpty()
 				|| (!this.carried.isEmpty() && this.chest != null);
@@ -733,6 +863,10 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	private void workTick(final ServerLevel level) {
+		if (this.sowQueue.isEmpty() && !this.seedBag.isEmpty()) {
+			this.harvest.addAll(this.seedBag);   // spare seeds back to the chest
+			this.seedBag.clear();
+		}
 		if (this.workDelay > 0) {
 			this.workDelay--;
 		} else if (canMine()) {
@@ -774,43 +908,59 @@ public class TuffMason extends PathfinderMob {
 
 	// A problem stays on show for a while, whatever it does meanwhile.
 	private void setActivity(final int activity) {
-		if (this.problemTicks <= 0 || activity == ACT_PROBLEM) {
+		if ((this.problemTicks <= 0 && this.infoTicks <= 0) || activity == ACT_PROBLEM) {
 			this.entityData.set(DATA_ACTIVITY, activity);
 		}
 	}
 
-	// Called while idle: looks for something to do around the chest.
+	// Called while idle: looks for something to do in one of its boxes.
 	private void findChores(final ServerLevel level) {
 		// A countdown, not tickCount % N: goals are polled every 2nd tick, and which tick depends on the
 		// entity id - with an odd id "tickCount % 100 == 0" would never come up.
-		if (this.chest == null || --this.choreDelay > 0) {
+		if (this.chest == null || this.areas.isEmpty() || --this.choreDelay > 0) {
 			return;
 		}
 		this.choreDelay = CHORE_POLLS;
+		// 12-27 Lonzi: several boxes of one job - a different one at random each round, not always the first
+		this.workArea = this.areas.get(this.getRandom().nextInt(this.areas.size()));
+		if ((doesJob(PLAN_FARM) || doesJob(PLAN_TREES)) && !chestHasRoom(level)) {
+			this.fullWait = FULL_RETRY_TICKS;   // nowhere to put a harvest: it waits
+			return;
+		}
 		if (doesJob(PLAN_FARM)) {
 			this.cropQueue.addAll(findRipeCrops(level));
-			if (this.cropQueue.isEmpty() && this.planMode == PLAN_FARM) {
+			if (this.cropQueue.isEmpty()) {
 				planSowing(level);
 			}
 			if (this.cropQueue.isEmpty() && this.sowQueue.isEmpty()) {
 				planBoneMeal(level);
 			}
 		}
-		if (doesJob(PLAN_ANIMALS) && this.cropQueue.isEmpty() && this.boneMealQueue.isEmpty() && this.sowQueue.isEmpty()) {
+		if (doesJob(PLAN_ANIMALS)) {
 			planFeeding(level);
 		}
 		if (doesJob(PLAN_TREES) && !hasWork() && ++this.treeChoreRound >= TREE_CHORE_ROUNDS) {
 			this.treeChoreRound = 0;
-			// 12-21 Lonzi: it cuts only in the forest marked with a Plan (trees mode) - no more "32 blocks around the chest"
-			if (this.treeArea != null) {   // no forest: a hint only while you look at it (MasonHints), not in your way
-				MasonTrees.findNearest(level, this.treeArea.from(TREE_HEIGHT_RANGE), this.treeArea.to(TREE_HEIGHT_RANGE), this.blockPosition()).ifPresent(this::startTree);
-			}
+			MasonTrees.findNearest(level, this.workArea.from(TREE_HEIGHT_RANGE), this.workArea.to(TREE_HEIGHT_RANGE), this.blockPosition()).ifPresent(this::startTree);
 		}
 	}
 
-	// Knows the job, and the last Plan (if any) asked for it. Build and mine have their own checks (canBuild, canMine).
+	// Its job, and it has a box for it. Build and mine have their own checks (canBuild, canMine).
 	private boolean doesJob(final int mode) {
-		return getTier() >= mode + 1 && (this.planMode == PLAN_NONE || this.planMode == mode);
+		return this.planMode == mode && getTier() >= mode + 1 && !this.areas.isEmpty();
+	}
+
+	private boolean chestHasRoom(final ServerLevel level) {
+		Container container = chestContainer(level);
+		if (container == null) {
+			return false;
+		}
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			if (container.getItem(slot).isEmpty()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// Walks toward pos, true once within reach. A long time without arriving = hop right next to it.
@@ -837,7 +987,7 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	private MasonArea farmland() {
-		return this.farmArea != null ? this.farmArea : MasonArea.around(this.chest, WORK_RADIUS);
+		return this.workArea != null ? this.workArea : this.areas.isEmpty() ? MasonArea.around(this.chest, WORK_RADIUS) : this.areas.getFirst();
 	}
 
 	// Mining: from the first corner, top layer first, two blocks a swing. The pickaxe comes from the chest and
@@ -854,10 +1004,12 @@ public class TuffMason extends PathfinderMob {
 
 		BlockPos target = nextMinePos(level);
 		if (target == null) {
-			this.mineA = null;
-			this.mineB = null;
-			this.harvest.add(this.tool);
-			this.tool = ItemStack.EMPTY;
+			this.areas.removeFirst();   // this box is dug out: the next one, in order
+			if (this.areas.isEmpty()) {
+				this.planMode = PLAN_NONE;
+				this.harvest.add(this.tool);
+				this.tool = ItemStack.EMPTY;
+			}
 			tellOwner(Component.translatable("entity.wardenheart.tuff_mason.mine_done"));
 		} else if (walkTo(target, BUILD_REACH)) {
 			for (int i = 0; i < BLOCKS_PER_SWING && target != null && !this.tool.isEmpty(); i++) {
@@ -885,13 +1037,13 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	private @Nullable BlockPos nextMinePos(final ServerLevel level) {
-		int stepX = this.mineB.getX() >= this.mineA.getX() ? 1 : -1;
-		int stepZ = this.mineB.getZ() >= this.mineA.getZ() ? 1 : -1;
-		int top = Math.max(this.mineA.getY(), this.mineB.getY());
-		int bottom = Math.min(this.mineA.getY(), this.mineB.getY());
-		for (int y = top; y >= bottom; y--) {
-			for (int x = this.mineA.getX(); x != this.mineB.getX() + stepX; x += stepX) {
-				for (int z = this.mineA.getZ(); z != this.mineB.getZ() + stepZ; z += stepZ) {
+		if (this.areas.isEmpty()) {
+			return null;
+		}
+		MasonArea site = this.areas.getFirst();
+		for (int y = site.max().getY(); y >= site.min().getY(); y--) {
+			for (int x = site.min().getX(); x <= site.max().getX(); x++) {
+				for (int z = site.min().getZ(); z <= site.max().getZ(); z++) {
 					BlockPos pos = new BlockPos(x, y, z);
 					if (canMineBlock(level, pos)) {
 						return pos;
@@ -921,8 +1073,10 @@ public class TuffMason extends PathfinderMob {
 	private void buildTick(final ServerLevel level) {
 		BlockPos target = nextBuildPos(level);
 		if (target == null) {
-			this.cornerA = null;
-			this.cornerB = null;
+			this.areas.removeFirst();   // built: the next box, in order
+			if (this.areas.isEmpty()) {
+				this.planMode = PLAN_NONE;
+			}
 			tellOwner(Component.translatable("entity.wardenheart.tuff_mason.job_done"));
 			return;
 		}
@@ -937,8 +1091,11 @@ public class TuffMason extends PathfinderMob {
 	}
 
 	private @Nullable BlockPos nextBuildPos(final ServerLevel level) {
-		BlockPos min = BlockPos.min(this.cornerA, this.cornerB);
-		BlockPos max = BlockPos.max(this.cornerA, this.cornerB);
+		if (this.areas.isEmpty()) {
+			return null;
+		}
+		BlockPos min = this.areas.getFirst().min();
+		BlockPos max = this.areas.getFirst().max();
 		for (int y = min.getY(); y <= max.getY(); y++) {
 			for (int x = min.getX(); x <= max.getX(); x++) {
 				for (int z = min.getZ(); z <= max.getZ(); z++) {
@@ -990,6 +1147,27 @@ public class TuffMason extends PathfinderMob {
 		}
 	}
 
+	// Takes up to max of a random matching stack (12-27 Lonzi: pigs get carrots, potatoes and beetroots, not always the first).
+	private ItemStack takeAnyFromChest(final ServerLevel level, final java.util.function.Predicate<ItemStack> filter, final int max) {
+		Container container = chestContainer(level);
+		if (container == null) {
+			return ItemStack.EMPTY;
+		}
+		List<Integer> slots = new ArrayList<>();
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			if (!container.getItem(slot).isEmpty() && filter.test(container.getItem(slot))) {
+				slots.add(slot);
+			}
+		}
+		if (slots.isEmpty()) {
+			return ItemStack.EMPTY;
+		}
+		int slot = slots.get(this.getRandom().nextInt(slots.size()));
+		ItemStack taken = container.removeItem(slot, Math.min(max, container.getItem(slot).getCount()));
+		container.setChanged();
+		return taken;
+	}
+
 	// Takes up to max of the first matching stack in the chest.
 	private ItemStack takeFromChest(final ServerLevel level, final java.util.function.Predicate<ItemStack> filter, final int max) {
 		Container container = chestContainer(level);
@@ -1008,18 +1186,77 @@ public class TuffMason extends PathfinderMob {
 		return ItemStack.EMPTY;
 	}
 
-	// Feeding: pairs of the same kind, food from the chest, as a player would hand-feed them.
+	// Feeding (12-27 Lonzi): one animal per block of the pen (a 4x4 box = 16, babies count), in an even mix - the room is
+	// shared out equally, a kind over its share keeps what it has (nothing is culled) and the other kinds fill the rest:
+	// 16 blocks with 12 sheep and 2 cows -> the sheep stay 12, the cows grow to 4. Boxes that overlap or touch are one pen,
+	// every block counted once. It feeds the kind furthest below its target; a kind needs two adults of its own.
 	private void planFeeding(final ServerLevel level) {
-		AABB area = (this.animalArea != null ? this.animalArea : MasonArea.around(this.chest, WORK_RADIUS)).box(ANIMAL_HEIGHT, ANIMAL_HEIGHT);
-		List<Animal> animals = level.getEntitiesOfClass(Animal.class, area, Animal::isAlive);
-		for (Animal animal : animals) {
-			List<Animal> kind = animals.stream().filter(other -> other.getType() == animal.getType()).toList();
-			List<Animal> ready = kind.stream().filter(TuffMason::isReadyToBreed).limit(2).toList();
-			if (ready.size() == 2 && kind.size() < ANIMAL_CAP && hasFoodFor(level, animal)) {
+		List<MasonArea> pen = penOf(this.workArea);
+		Set<Long> columns = new HashSet<>();
+		Set<Animal> animals = new HashSet<>();
+		for (MasonArea area : pen) {
+			for (int x = area.min().getX(); x <= area.max().getX(); x++) {
+				for (int z = area.min().getZ(); z <= area.max().getZ(); z++) {
+					columns.add(column(x, z));
+				}
+			}
+			animals.addAll(level.getEntitiesOfClass(Animal.class, area.box(ANIMAL_HEIGHT, ANIMAL_HEIGHT), Animal::isAlive));
+		}
+		Map<EntityType<?>, List<Animal>> kinds = new HashMap<>();
+		animals.forEach(animal -> kinds.computeIfAbsent(animal.getType(), type -> new ArrayList<>()).add(animal));
+		Map<EntityType<?>, Integer> counts = new HashMap<>();
+		kinds.forEach((type, list) -> counts.put(type, list.size()));
+		Map<EntityType<?>, Integer> targets = shareOut(counts, columns.size());
+
+		List<EntityType<?>> order = new ArrayList<>(kinds.keySet());
+		order.removeIf(type -> counts.get(type) >= targets.get(type));
+		order.sort(Comparator.comparingInt(type -> counts.get(type) - targets.get(type)));   // most missing first
+		for (EntityType<?> type : order) {
+			List<Animal> ready = kinds.get(type).stream().filter(TuffMason::isReadyToBreed).limit(2).toList();
+			if (ready.size() == 2 && hasFoodFor(level, ready.getFirst())) {
 				this.feedQueue.addAll(ready);
 				return;
 			}
 		}
+	}
+
+	// The box and every box of the job that overlaps or touches it, and theirs.
+	private List<MasonArea> penOf(final MasonArea start) {
+		List<MasonArea> pen = new ArrayList<>(List.of(start));
+		for (int i = 0; i < pen.size(); i++) {
+			AABB near = pen.get(i).box(0, 0).inflate(1.0, 64.0, 1.0);
+			for (MasonArea other : this.areas) {
+				if (!pen.contains(other) && near.intersects(other.box(0, 0))) {
+					pen.add(other);
+				}
+			}
+		}
+		return pen;
+	}
+
+	// Equal shares of the room; a kind at or over its share keeps its count and the rest is shared again among the others.
+	public static Map<EntityType<?>, Integer> shareOut(final Map<EntityType<?>, Integer> counts, final int room) {
+		Map<EntityType<?>, Integer> targets = new HashMap<>();
+		List<EntityType<?>> open = new ArrayList<>(counts.keySet());
+		int left = room;
+		boolean settled = false;
+		while (!settled && !open.isEmpty()) {
+			settled = true;
+			int share = left / open.size();
+			for (java.util.Iterator<EntityType<?>> it = open.iterator(); it.hasNext();) {
+				EntityType<?> type = it.next();
+				if (counts.get(type) >= share) {
+					targets.put(type, counts.get(type));
+					left -= counts.get(type);
+					it.remove();
+					settled = false;
+				}
+			}
+		}
+		for (int i = 0; i < open.size(); i++) {
+			targets.put(open.get(i), left / open.size() + (i < left % open.size() ? 1 : 0));
+		}
+		return targets;
 	}
 
 	private static boolean isReadyToBreed(final Animal animal) {
@@ -1058,7 +1295,7 @@ public class TuffMason extends PathfinderMob {
 		if (!this.carried.isEmpty()) {
 			depositTick(level); // left-over food of another kind goes back first
 		} else if (walkTo(this.chest, CHEST_REACH)) {
-			this.carried = takeFromChest(level, animal::isFood, this.feedQueue.size());
+			this.carried = takeAnyFromChest(level, animal::isFood, this.feedQueue.size());
 			if (this.carried.isEmpty()) {
 				this.feedQueue.clear();
 			}
@@ -1095,17 +1332,29 @@ public class TuffMason extends PathfinderMob {
 		}
 	}
 
-	// Sowing (farm Plan only): the air above empty farmland in the box, when the chest has seeds.
+	// Sowing: the air above empty farmland in the box, when the chest has seeds. It also counts the plants of every kind
+	// there, so the field stays even (12-27 Lonzi: potatoes, carrots and wheat alike, not only the first stack's kind).
 	private void planSowing(final ServerLevel level) {
-		if (this.farmArea == null || !chestHas(level, TuffMason::isSeed)) {
+		if (!chestHas(level, TuffMason::isSeed)) {
 			return;
 		}
 
-		for (BlockPos pos : BlockPos.betweenClosed(this.farmArea.from(FARM_HEIGHT), this.farmArea.to(FARM_HEIGHT))) {
-			if (level.getBlockState(pos).is(Blocks.FARMLAND) && level.getBlockState(pos.above()).isAir() && this.sowQueue.size() < HARVEST_BATCH) {
+		this.cropCounts.clear();
+		for (BlockPos pos : BlockPos.betweenClosed(farmland().from(FARM_HEIGHT), farmland().to(FARM_HEIGHT))) {
+			BlockState state = level.getBlockState(pos);
+			if (state.getBlock() instanceof CropBlock) {
+				this.cropCounts.merge(state.getBlock(), 1, Integer::sum);
+			} else if (state.is(Blocks.FARMLAND) && level.getBlockState(pos.above()).isAir() && this.sowQueue.size() < HARVEST_BATCH) {
 				this.sowQueue.add(pos.above().immutable());
 			}
 		}
+	}
+
+	// The seed kind with the fewest plants in the field, a tie at random.
+	private @Nullable Item leastPlanted(final List<Item> kinds, final Map<Block, Integer> counts) {
+		List<Item> shuffled = new ArrayList<>(kinds);
+		java.util.Collections.shuffle(shuffled, new java.util.Random(this.getRandom().nextLong()));
+		return shuffled.stream().min(Comparator.comparingInt(item -> counts.getOrDefault(((BlockItem) item).getBlock(), 0))).orElse(null);
 	}
 
 	private static boolean isSeed(final ItemStack stack) {
@@ -1116,29 +1365,64 @@ public class TuffMason extends PathfinderMob {
 		BlockPos pos = this.sowQueue.peek();
 		if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.below()).is(Blocks.FARMLAND)) {
 			this.sowQueue.poll();
-		} else if (!this.carried.isEmpty() && !isSeed(this.carried)) {
-			depositTick(level);
-		} else if (this.carried.isEmpty()) {
+		} else if (!this.carried.isEmpty()) {
+			depositTick(level);   // food or bone meal in its hands goes back first
+		} else if (this.seedBag.isEmpty()) {
 			fetchSeeds(level);
 		} else if (walkTo(pos, CROP_REACH)) {
-			BlockState crop = ((BlockItem) this.carried.getItem()).getBlock().defaultBlockState();
+			Item kind = leastPlanted(this.seedBag.stream().map(ItemStack::getItem).distinct().toList(), this.cropCounts);
+			ItemStack seed = this.seedBag.stream().filter(stack -> stack.is(kind)).findFirst().orElseThrow();
+			BlockState crop = ((BlockItem) kind).getBlock().defaultBlockState();
 			if (crop.canSurvive(level, pos)) {
 				level.setBlock(pos, crop, 3);
 				level.playSound(null, pos, SoundEvents.CROP_PLANTED, SoundSource.BLOCKS, 1.0F, 1.0F);
 				this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
-				this.carried.shrink(1);
+				seed.shrink(1);
+				this.seedBag.removeIf(ItemStack::isEmpty);
+				this.cropCounts.merge(crop.getBlock(), 1, Integer::sum);
 			}
 			this.sowQueue.poll();
 			this.workDelay = PLACE_DELAY_TICKS;
 		}
 	}
 
+	// Seeds for the whole queue, spread over every kind in the chest: each spot goes to the kind with the fewest plants,
+	// counting what it already means to sow.
 	private void fetchSeeds(final ServerLevel level) {
-		if (walkTo(this.chest, CHEST_REACH)) {
-			this.carried = takeFromChest(level, TuffMason::isSeed, this.sowQueue.size());
-			if (this.carried.isEmpty()) {
-				this.sowQueue.clear();
+		if (!walkTo(this.chest, CHEST_REACH)) {
+			return;
+		}
+		Container container = chestContainer(level);
+		Map<Item, Integer> inChest = new HashMap<>();
+		for (int slot = 0; container != null && slot < container.getContainerSize(); slot++) {
+			ItemStack stack = container.getItem(slot);
+			if (!stack.isEmpty() && isSeed(stack)) {
+				inChest.merge(stack.getItem(), stack.getCount(), Integer::sum);
 			}
+		}
+		Map<Block, Integer> planned = new HashMap<>(this.cropCounts);
+		Map<Item, Integer> wanted = new HashMap<>();
+		for (int i = 0; i < this.sowQueue.size(); i++) {
+			List<Item> left = inChest.keySet().stream().filter(item -> wanted.getOrDefault(item, 0) < inChest.get(item)).toList();
+			Item kind = leastPlanted(left, planned);
+			if (kind == null) {
+				break;
+			}
+			wanted.merge(kind, 1, Integer::sum);
+			planned.merge(((BlockItem) kind).getBlock(), 1, Integer::sum);
+		}
+		wanted.forEach((kind, count) -> {
+			for (int need = count; need > 0;) {
+				ItemStack taken = takeFromChest(level, stack -> stack.is(kind), need);
+				if (taken.isEmpty()) {
+					break;
+				}
+				need -= taken.getCount();
+				this.seedBag.add(taken);
+			}
+		});
+		if (this.seedBag.isEmpty()) {
+			this.sowQueue.clear();
 		}
 	}
 
@@ -1304,7 +1588,8 @@ public class TuffMason extends PathfinderMob {
 		return false;
 	}
 
-	// Empties everything it carries into the chest; what doesn't fit lands next to it.
+	// Empties everything it carries into the chest. 12-27 Lonzi: what doesn't fit stays in its pouch, nothing lands on the
+	// ground - it waits (asleep on its cushion) and tries again in a while. A chest that is gone: the load drops there.
 	private void depositTick(final ServerLevel level) {
 		if (this.chest == null) {
 			dropCarried();
@@ -1316,9 +1601,17 @@ public class TuffMason extends PathfinderMob {
 			this.carried = ItemStack.EMPTY;
 			for (ItemStack stack : load) {
 				ItemStack rest = container == null ? stack : HopperBlockEntity.addItem(null, container, stack, null);
-				if (!rest.isEmpty()) {
-					level.addFreshEntity(new ItemEntity(level, getX(), getY() + 0.5, getZ(), rest));
+				if (rest.isEmpty()) {
+					continue;
 				}
+				if (container == null) {
+					level.addFreshEntity(new ItemEntity(level, getX(), getY() + 0.5, getZ(), rest));
+				} else {
+					this.harvest.add(rest);
+				}
+			}
+			if (!this.harvest.isEmpty()) {
+				this.fullWait = FULL_RETRY_TICKS;
 			}
 		}
 	}
@@ -1328,6 +1621,8 @@ public class TuffMason extends PathfinderMob {
 			List<ItemStack> load = new ArrayList<>(this.harvest);
 			load.add(this.carried);
 			load.add(this.tool);
+			load.addAll(this.seedBag);
+			this.seedBag.clear();
 			this.tool = ItemStack.EMPTY;
 			this.harvest.clear();
 			this.carried = ItemStack.EMPTY;
@@ -1352,28 +1647,24 @@ public class TuffMason extends PathfinderMob {
 		output.putInt("Tier", getTier());
 		output.putInt("Belt", getBelt());
 		output.putInt("PlanMode", this.planMode);
-		output.storeNullable("MineA", BlockPos.CODEC, this.mineA);
-		output.storeNullable("MineB", BlockPos.CODEC, this.mineB);
-		output.storeNullable("AnimalArea", MasonArea.CODEC, this.animalArea);
-		output.storeNullable("TreeArea", MasonArea.CODEC, this.treeArea);
-		output.storeNullable("FarmArea", MasonArea.CODEC, this.farmArea);
+		output.store("Areas", MasonArea.CODEC.listOf(), this.areas);
+		output.putInt("Porkchops", this.porkchops);
+		output.putInt("MealTicks", this.mealTicks);
+		output.putBoolean("Hungry", isHungry());
 		if (!this.tool.isEmpty()) {
 			output.store("Tool", ItemStack.CODEC, this.tool);
 		}
 		output.storeNullable("Owner", UUIDUtil.CODEC, this.owner);
 		output.storeNullable("Chest", BlockPos.CODEC, this.chest);
-		output.storeNullable("CornerA", BlockPos.CODEC, this.cornerA);
-		output.storeNullable("CornerB", BlockPos.CODEC, this.cornerB);
 		if (!this.carried.isEmpty()) {
 			output.store("Carried", ItemStack.CODEC, this.carried);
 		}
-		output.store("Harvest", ItemStack.CODEC.listOf(), this.harvest);
+		List<ItemStack> pouch = new ArrayList<>(this.harvest);
+		pouch.addAll(this.seedBag);   // spare seeds wait in the pouch like a harvest
+		output.store("Harvest", ItemStack.CODEC.listOf(), pouch);
 		output.putInt("Guard", this.guard);
 		output.storeNullable("Spot", BlockPos.CODEC, this.spot);
-		output.storeNullable("Cushion", UUIDUtil.CODEC, this.cushion);
 		this.expedition.save(output);
-		output.storeNullable("Bed", UUIDUtil.CODEC, this.bed);
-		output.storeNullable("BedPos", BlockPos.CODEC, this.bedPos);
 	}
 
 	@Override
@@ -1381,11 +1672,29 @@ public class TuffMason extends PathfinderMob {
 		super.readAdditionalSaveData(input);
 		setTier(input.getIntOr("Tier", TIER_NONE));
 		this.planMode = input.getIntOr("PlanMode", PLAN_NONE);
-		this.mineA = input.read("MineA", BlockPos.CODEC).orElse(null);
-		this.mineB = input.read("MineB", BlockPos.CODEC).orElse(null);
-		this.animalArea = input.read("AnimalArea", MasonArea.CODEC).orElse(null);
-		this.treeArea = input.read("TreeArea", MasonArea.CODEC).orElse(null);
-		this.farmArea = input.read("FarmArea", MasonArea.CODEC).orElse(null);
+		this.areas.clear();
+		input.read("Areas", MasonArea.CODEC.listOf()).ifPresent(this.areas::addAll);
+		if (this.areas.isEmpty()) {   // a save from before 12-27: one box per job
+			String[][] old = { { "AnimalArea" }, { "TreeArea" }, { "FarmArea" }, { "CornerA", "CornerB" }, { "MineA", "MineB" } };
+			if (this.planMode >= PLAN_ANIMALS && this.planMode <= PLAN_MINE) {
+				String[] keys = old[this.planMode];
+				if (keys.length == 1) {
+					input.read(keys[0], MasonArea.CODEC).ifPresent(this.areas::add);
+				} else {
+					BlockPos a = input.read(keys[0], BlockPos.CODEC).orElse(null);
+					BlockPos b = input.read(keys[1], BlockPos.CODEC).orElse(null);
+					if (a != null && b != null) {
+						this.areas.add(MasonArea.of(a, b));
+					}
+				}
+			}
+		}
+		if (this.areas.isEmpty()) {
+			this.planMode = PLAN_NONE;
+		}
+		this.porkchops = input.getIntOr("Porkchops", 0);
+		this.mealTicks = input.getIntOr("MealTicks", -1);
+		this.entityData.set(DATA_HUNGRY, input.getBooleanOr("Hungry", false));
 		this.tool = input.read("Tool", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.entityData.set(DATA_BELT, input.getIntOr("Belt", MasonChestLabel.NO_BELT));
 		this.owner = input.read("Owner", UUIDUtil.CODEC).orElse(null);
@@ -1393,17 +1702,15 @@ public class TuffMason extends PathfinderMob {
 		if (this.chest != null) {
 			this.setHomeTo(this.chest, IDLE_RADIUS);
 		}
-		this.cornerA = input.read("CornerA", BlockPos.CODEC).orElse(null);
-		this.cornerB = input.read("CornerB", BlockPos.CODEC).orElse(null);
 		this.carried = input.read("Carried", ItemStack.CODEC).orElse(ItemStack.EMPTY);
 		this.harvest.clear();
 		input.read("Harvest", ItemStack.CODEC.listOf()).ifPresent(this.harvest::addAll);
 		this.guard = input.getIntOr("Guard", MasonFighter.WORK);
+		if (this.guard == MasonFighter.SIT) {
+			this.guard = MasonFighter.STAY;   // sat on a cushion before 12-27: now it just stays there
+		}
 		this.spot = input.read("Spot", BlockPos.CODEC).orElse(null);
-		this.cushion = input.read("Cushion", UUIDUtil.CODEC).orElse(null);
 		this.expedition.load(input);
-		this.bed = input.read("Bed", UUIDUtil.CODEC).orElse(null);
-		this.bedPos = input.read("BedPos", BlockPos.CODEC).orElse(null);
 		if (this.spot != null) {
 			this.setHomeTo(this.spot, 2);
 		} else if (this.guard == MasonFighter.FOLLOW) {
@@ -1411,38 +1718,18 @@ public class TuffMason extends PathfinderMob {
 		}
 	}
 
-	// 12-20 Lonzi (3rd round): at night a Mason with a bed (a cushion) walks to it and sleeps on it until morning.
-	private static final class NapGoal extends Goal {
+	// Out of porkchops (12-27 Lonzi): it stops where it is, eyes closed, a porkchop above its head, until it is fed.
+	private static final class HungryGoal extends Goal {
 		private final TuffMason mason;
-		private int repath;
 
-		private NapGoal(final TuffMason mason) {
+		private HungryGoal(final TuffMason mason) {
 			this.mason = mason;
-			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
-		}
-
-		private boolean sleepy() {
-			return this.mason.bedPos != null && this.mason.guard == MasonFighter.WORK && this.mason.expedition.isHome()
-					&& this.mason.level().isDarkOutside() && this.mason.getTarget() == null
-					&& this.mason.distanceToSqr(Vec3.atBottomCenterOf(this.mason.bedPos)) < 48 * 48;
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
 		}
 
 		@Override
 		public boolean canUse() {
-			if (!sleepy()) {
-				return false;
-			}
-			if (this.mason.findBed() == null) {
-				this.mason.bed = null;   // the cushion is gone
-				this.mason.bedPos = null;
-				return false;
-			}
-			return true;
-		}
-
-		@Override
-		public boolean canContinueToUse() {
-			return sleepy() && this.mason.findBed() != null;
+			return this.mason.isHungry() && this.mason.guard == MasonFighter.WORK && this.mason.expedition.isHome();
 		}
 
 		@Override
@@ -1452,28 +1739,100 @@ public class TuffMason extends PathfinderMob {
 
 		@Override
 		public void tick() {
-			Cushion cushion = this.mason.findBed();
-			if (cushion == null || this.mason.getVehicle() == cushion) {
+			this.mason.getNavigation().stop();
+		}
+	}
+
+	// 12-27 Lonzi: a job but nothing to do right now (or a full chest): it lies down on a cushion on a free spot within
+	// NAP_RADIUS of its chest, picked at random, and sleeps until there is work again. The cushion is only drawn
+	// (TuffMasonRenderer): nothing in the world to break or trip over. Without a job it strolls around the chest instead.
+	private static final class SleepGoal extends Goal {
+		private final TuffMason mason;
+		private int repath;
+		private int walking;
+
+		private SleepGoal(final TuffMason mason) {
+			this.mason = mason;
+			this.setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK, Goal.Flag.JUMP));
+		}
+
+		private boolean sleepy() {
+			TuffMason m = this.mason;
+			return m.guard == MasonFighter.WORK && m.expedition.isHome() && m.chest != null && !m.isHungry() && m.getTarget() == null
+					&& (!m.areas.isEmpty() || m.fullWait > 0) && !m.hasWork();
+		}
+
+		@Override
+		public boolean canUse() {
+			if (!sleepy() || !(this.mason.level() instanceof ServerLevel level)) {
+				return false;
+			}
+			this.mason.napSpot = this.mason.findNapSpot(level);
+			return this.mason.napSpot != null;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return sleepy() && this.mason.napSpot != null;
+		}
+
+		@Override
+		public void start() {
+			this.repath = 0;
+			this.walking = 0;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			BlockPos spot = this.mason.napSpot;
+			if (spot == null || this.mason.isAsleep()) {
+				this.mason.getNavigation().stop();
 				return;
 			}
-			if (this.mason.distanceToSqr(cushion) > 1.6 * 1.6) {
+			Vec3 center = Vec3.atBottomCenterOf(spot);
+			if (this.mason.position().distanceToSqr(center) > 0.4 * 0.4 && ++this.walking < 200) {
 				if (--this.repath <= 0) {
-					this.mason.getNavigation().moveTo(cushion.getX(), cushion.getY(), cushion.getZ(), 0.8);
+					this.mason.getNavigation().moveTo(center.x, center.y, center.z, 0.8);
 					this.repath = 20;
 				}
-			} else if (!cushion.isVehicle()) {
-				this.mason.getNavigation().stop();
-				this.mason.startRiding(cushion);
-				this.mason.playSound(SoundEvents.CUSHION_SIT, 0.8F, 1.3F);
+				return;
 			}
+			this.mason.getNavigation().stop();
+			if (this.walking < 200) {
+				this.mason.setPos(center.x, center.y, center.z);
+			}
+			this.mason.entityData.set(DATA_ASLEEP, true);
+			this.mason.playSound(SoundEvents.CUSHION_SIT, 0.8F, 1.3F);
 		}
 
 		@Override
 		public void stop() {
-			if (this.mason.getVehicle() instanceof Cushion) {
-				this.mason.stopRiding(); // morning
+			if (this.mason.isAsleep()) {
+				this.mason.playSound(SoundEvents.CUSHION_SIT, 0.6F, 1.6F);   // up again
+			}
+			this.mason.entityData.set(DATA_ASLEEP, false);
+			this.mason.napSpot = null;
+		}
+	}
+
+	// A free spot near the chest: room for it, solid ground under it, no water.
+	private @Nullable BlockPos findNapSpot(final ServerLevel level) {
+		for (int i = 0; i < 24; i++) {
+			BlockPos pos = this.chest.offset(this.getRandom().nextIntBetweenInclusive(-NAP_RADIUS, NAP_RADIUS),
+					this.getRandom().nextIntBetweenInclusive(-1, 1), this.getRandom().nextIntBetweenInclusive(-NAP_RADIUS, NAP_RADIUS));
+			if (!pos.equals(this.chest) && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+					&& level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()
+					&& level.getFluidState(pos).isEmpty()
+					&& level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)) {
+				return pos;
 			}
 		}
+		return null;
 	}
 
 	private static final class WorkGoal extends Goal {

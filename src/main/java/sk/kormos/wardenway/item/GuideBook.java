@@ -53,6 +53,7 @@ import sk.kormos.wardenway.WardenHeart;
 public class GuideBook {
 	private static final String TITLE = "WardenHeart Guide";
 	private static final String PRO_TITLE = "WardenHeart Pro Guide";
+	private static final String RECIPE_TITLE = "WardenHeart Recipes";
 	private static final String AUTHOR = "Lonzi & Claude";
 
 	// v1.0 flag, still registered so old player data loads cleanly - no longer read.
@@ -61,7 +62,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 34;   // 34 = 12-21: pickaxe 3x3 R upright/flat; 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
+	private static final int BOOK_VERSION = 35;   // 35 = 12-27: Mason one job, 3 boxes, sleeps when idle, porkchops; Amber in temples; 34 = 12-21: pickaxe 3x3 R upright/flat; 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -127,6 +128,9 @@ public class GuideBook {
 		// requires(...) hides the command from everyone without the permission - it isn't even suggested to them.
 		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(
 				Commands.literal("wardenprobook").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS)).executes(GuideBook::giveProCopy)));
+		// 12-27 Lonzi: every recipe, then one or two lines per thing - where it is and what it does
+		CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) -> dispatcher.register(
+				Commands.literal("wardenprobookrecipe").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS)).executes(GuideBook::giveRecipeCopy)));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
 			ServerPlayer player = handler.player;
 			Integer received = player.getAttached(GUIDE_BOOK_VERSION);
@@ -165,6 +169,14 @@ public class GuideBook {
 		return give(context, createProBookStack(), "commands.wardenheart.wardenprobook");
 	}
 
+	private static int giveRecipeCopy(final CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		if (!isAdmin(context.getSource())) {
+			context.getSource().sendFailure(net.minecraft.network.chat.Component.translatable("command.unknown.command"));
+			return 0;
+		}
+		return give(context, createRecipeBookStack(), "commands.wardenheart.wardenprobookrecipe");
+	}
+
 	private static int give(final CommandContext<CommandSourceStack> context, final ItemStack book, final String message) throws CommandSyntaxException {
 		ServerPlayer player = context.getSource().getPlayerOrException();
 		if (!player.getInventory().add(book)) {
@@ -181,6 +193,10 @@ public class GuideBook {
 	// The admin's book: everything the normal guide leaves out on purpose.
 	public static ItemStack createProBookStack() {
 		return createBook(PRO_TITLE, proPages());
+	}
+
+	public static ItemStack createRecipeBookStack() {
+		return createBook(RECIPE_TITLE, recipeBookPages());
 	}
 
 	private static ItemStack createBook(final String title, final List<Component> content) {
@@ -201,7 +217,7 @@ public class GuideBook {
 				text("**Rosite**\nPink ore, 1-3 blocks under the surface of the Sculk Realm, very rare. A Sculk Wisp points at it like at any ore.\n\nIn the Realm: /locate structure wardenheart:rosite_vein"),
 				text("Only a Netherite or Warden Pickaxe mines it.\n\nPut Rosite and a sword, tool, spear or bow on an anvil (5 levels, once per item): +10 damage, attack speed halved, and the name turns blue.\n\nA bow's arrows hit a second time for 10."),
 				text("**Disc 5**\nMusic Disc 5 in a jukebox fills the disc slot with a blue bar. After two Minecraft days it pays out an Ender Pearl and Blaze Powder, then starts again.\n\nThe normal guide hints at it on one odd page."),
-				text("**Commands**\n/wardenbook - a new normal guide (anyone)\n/wardenprobook - this book\n/wardenheart killstray - removes stray Wardens"),
+				text("**Commands**\n/wardenbook - a new normal guide (anyone)\n/wardenprobook - this book\n/wardenprobookrecipe - recipes + short notes\n/wardenheart killstray - removes stray Wardens"),
 				text("/summon wardenheart:ice_wisp\n\n/give wardenheart:double_claw, rosite, rosite_ore - none are in a creative tab."),
 				text("**Wishing Witch**\n/summon wardenheart:wish_witch\n\nIn half of all swamp huts. She asks for one random item; each player gets one wish ever, and each witch grants only one - then the stone on her hat goes out."),
 				text("**Ice Wisp**\nIn 1 of 5 igloos (40 % of igloo basements), frozen in a block of ice in the basement. Light 3 campfires within 4 blocks: it melts in 3 phases of 50 s, flies to you, laughs and leaves a Frozen Echo Shard (smelt = Echo Shard)."),
@@ -233,11 +249,12 @@ public class GuideBook {
 				text("4 Amber in a cross around a Pearl, Ghast Tear, Prismarine Shard or Crystals = 2. 8 Amber around a Nether Star or Frozen Echo Shard = 2; around a Warden Heart the Heart stays and you get a second one."),
 				text("2 Amber + an Ender Pearl, Blaze Rod or Breeze Rod = 2 of it.\n\n9 Amber = a glowing Block of Amber."),
 				text("**Where to find Amber**\nAbandoned camps: the tent chest almost always has one.\n\nBattle Tower chests (60 %) and vaults, Sculk Tower chests (20 %), dwellings (10 %)."),
+				text("**More Amber**\nHalf of all chests in jungle temples (1-16), desert pyramids (1-5) and pillager outposts (1-3)."),
 				text("**Decrafting Table**\nBuried in trail ruins: brush their rare suspicious gravel.\n\nAn item in: the grid shows what it is made of. Take anything and it is decrafted. Shift-click repeats."),
 				text("Damaged gear gives back as much as its durability: boots at 50 % = 2 of 4 ingots. Enchantments are lost.\n\nIt takes the recipe's whole count: 4 stairs = 6 planks."),
 				text("It undoes smithing too. Netherite gear: the Diamond piece, the Ingot and the template. Warden gear: the Netherite piece, the Warden Heart and the template.\n\nThe piece keeps its enchantments; worn below half, only the piece comes back."),
 				text("**Autodecrafter**\nThe Crafter's recipe with the Decrafting Table in the middle. Slot 1: what to decraft, the other 8: what comes out.\n\nHoppers fill it from the top or sides and empty it from below. Redstone stops it."),
-				text("**Mason fighter**\nRosite on a miner. It follows you and fights: sword + 10, a fist 11. A bow in its other hand for flyers.\n\nEmpty hand: follow / stay. A Plan on a cushion: it sits there and guards. A Plan on it: back to work."));
+				text("**Mason fighter**\nRosite on a miner. It follows you and fights: sword + 10, a fist 11. A bow in its other hand for flyers.\n\nEmpty hand: follow / stay. A Plan on it: back to work."));
 	}
 
 	// Plain text; **like this** makes a colored bold heading.
@@ -313,39 +330,9 @@ public class GuideBook {
 		return book;
 	}
 
-	private static List<Component> chapterPages() {
+	// Chapter 4, also the first half of /wardenprobookrecipe.
+	private static List<Component> recipes() {
 		return List.of(
-			// --- Chapter 1: names only ---
-			plate(PLATE_CHAPTER_1),
-			text("Just the names - what each one does comes later.\n\nWarden Heart\nWarden Upgrade Smithing Template\nWarden Pickaxe\nWarden Axe\nWarden Sword\nWarden Shovel"),
-			text("Warden Hoe\nWarden Bow\nWarden Spear\nWarden Helmet\nWarden Chestplate\nWarden Leggings\nWarden Boots\nEcho Shears\nClaw"),
-			text("Void Shard\nAncient Flint\nResonant Igniter\nWarden Skull\nSiphoning Table\nBuilder's Wand\nWarden Horn\nTuff Mason\nMason's Plan\nSculk Wisp\nStaff\nSculk Digester"),
-			text("Echo Pearl\nSpore Honey\nPotion of Satiation\nFrozen Echo Shard\nCloud Boots\nPearl\nPearl Chunk\nTide Bracelet\nFrozen Cache\n\nThat's all of them."),
-
-			// --- Chapter 2: raw ingredients, no amounts/recipes ---
-			plate(PLATE_CHAPTER_2),
-			text("Just the ingredients - not amounts, not recipes. Keep an eye out for these while you explore and you'll be ready when the time comes.\n\nBone\nResin Clump\nEcho Shard\nNether Star"),
-			text("Reinforced Deepslate\nHeavy Core\nPhantom Membrane\nPrismarine Shard\nPrismarine Crystals\nPrismarine (the block)\nBreeze Rod\nIron Ingot"),
-			text("Bookshelf\nSponge\nNetherite tools & armor, plus a plain Bow\n\nAnd a few things you make along the way become ingredients themselves - Warden Heart, Void Shard, Ancient Flint, and the Template."),
-			text("Goat Horn\nTuff\nCopper Block\nCreaking Heart\nPaper\nGolden Carrot\nCopper Axe\nCompass\nDiamond Hoe\nSulfur\nNetherite Pickaxe"),
-			text("Diamonds, an Emerald\nTorchflower & its Seeds\nPitcher Plant\nRabbit's Foot\nSculk\nCopper Nugget\nSculk Catalyst\nSculk Sensor"),
-			text("Ender Pearl\nHoney Bottle\nSpore Blossom\nThick Potion\nRedstone\nGold Ingot\nFeather\nLeather Boots\nCampfires\nDried Kelp Block\nString, Nuggets\nLanterns, Charcoal"),
-
-			// --- Chapter 3: non-craftable items, where they come from ---
-			plate(PLATE_CHAPTER_3),
-			text("Some things can't be crafted from scratch. This chapter only hints where to look - the full answers wait in Chapter 5, behind a spoiler warning."),
-			text("**Void Shard**\nEnd City. Check the ship's item frame - it replaced what used to sit there.\n\n**Warden Heart**\nWardens drop it - not guaranteed every kill, so don't count on exactly one per fight."),
-			text("Warden Upgrade Smithing Template\nA rare find in Ancient City chests. Once you have a single one, you can craft more copies of it yourself - see Chapter 4."),
-			text("**Warden Skull**\nA guaranteed trophy from a certain boss fight, reached through a portal you'll need to build deep inside an Ancient City. More on that in Chapter 5."),
-			text("**Frozen Echo Shard**\nIgloos are worth a closer look than most people give them. Something cold is waiting there - and cold things don't like warmth."),
-			text("**Pearl**\nFar out at sea, deep down, a tiny light sometimes glows on the ocean floor. Not where the coral grows."),
-			text("**Frozen Cache**\nTake a look at the very tops of icebergs and icy peaks. Not every patch of ice there is the same colour."),
-			text("**A world below**\nThe Ancient City hides more than chests. Build the right frame, light it the right way, and the deep dark opens into a realm of its own - with its own ruins, its own creatures, and something enormous waiting."),
-			text("**Companions**\nTamed wolves are curious about the strange shards of the deep. Drop one next to yours and see what happens."),
-
-			// --- Chapter 4: every recipe ---
-			plate(PLATE_CHAPTER_4),
-			text("Exact patterns and ingredients, item by item - drawn the way the crafting table shows them."),
 			recipe("Claw", CLAW, GRID_LINES, "Bones + Resin Clump"),
 			recipe("Echo Shears", ECHO_SHEARS, GRID_LINES, "2 Echo Shards, diagonal"),
 			recipe("Ancient Flint", ANCIENT_FLINT, GRID_LINES, "Void Shard + 4 Echo Shards, any order"),
@@ -381,8 +368,87 @@ public class GuideBook {
 			recipe("Pearl copy", AMBER_PEARL, GRID_LINES, "The same cross: Ghast Tear, Prismarine Shard, Prismarine Crystals"),
 			recipe("Warden Heart copy", AMBER_HEART, GRID_LINES, "The Heart stays in the grid. The same ring: Nether Star, Frozen Echo Shard"),
 			recipe("Block of Amber", AMBER_BLOCK, GRID_LINES, "Glows. Back into 9 Amber on its own"),
-			recipe("Autodecrafter", AUTODECRAFTER, GRID_LINES, "Iron, Decrafting Table, Redstone, Dropper - the Crafter's recipe"),
+			recipe("Autodecrafter", AUTODECRAFTER, GRID_LINES, "Iron, Decrafting Table, Redstone, Dropper - the Crafter's recipe"));
+	}
 
+	// /wardenprobookrecipe: the recipes, then one short entry per thing.
+	private static List<Component> recipeBookPages() {
+		List<Component> book = new ArrayList<>();
+		book.add(text("**WardenHeart Recipes**\n\nEvery recipe first, then what each thing is and where to find it - one line each."));
+		book.addAll(recipes());
+		book.add(heading("How things work"));
+		BRIEFS.forEach(page -> book.add(text(page)));
+		return book;
+	}
+
+	private static final Component RECIPES_MARK = Component.literal("@recipes");
+
+	// Two or three entries a page: the name, then where or what (12-27 Lonzi: "fakt len takéto krátke k veci").
+	private static final List<String> BRIEFS = List.of(
+			"**Warden Heart**\nWardens drop it, not every time.\n\n**Void Shard**\nIn the item frame of End City ships.",
+			"**Warden Upgrade Template**\nRare in Ancient City chests. Copy it with Echo Shards.\n\n**Warden Skull**\nThe Sculk Colossus always drops it.",
+			"**Frozen Shard**\nYou can find it in Frozen Cache or from igloos containing ice wisps.\n\n**Pearl**\nA small light on the deep ocean floor.",
+			"**Frozen Cache**\nIn icebergs, icy peaks, frozen rivers, ice caves and cold ground. Only heat opens it.",
+			"**Amber**\nCamps, Battle and Sculk Towers, dwellings, jungle temples, desert pyramids, outposts.\n\n**Decrafting Table**\nIn trail ruins gravel.",
+			"**Rosite**\nPink ore under the Sculk Realm's ground. Anvil + a weapon: +10 damage.\n\n**Ice Wisp**\nFrozen in igloo basements. Melt it with 3 campfires.",
+			"**Warden Helmet**\nWater Breathing and Night Vision.\n\n**Warden Chestplate**\nReflects some damage.\n\n**Warden Leggings**\nSprinting costs no hunger.",
+			"**Warden Boots**\nNo fall damage.\n\n**Full Warden Armor**\nSculk Sensors ignore you, no Darkness.\n\n**Warden Sword**\nA full swing heals you.",
+			"**Warden Tools**\nG switches modes: area, vein, whole tree.\n\n**Warden Bow**\nSpectral arrows, more damage far away, a Sonic Boom mode.",
+			"**Claw**\n3x reach. Two Claws dropped together fuse into a Double Claw.\n\n**Echo Shears**\nClears a whole patch of leaves.",
+			"**Siphoning Table**\nAn item, a book and a Sponge: one enchantment off into a book.\n\n**Sherd Shrine**\nA pot with 4 same sherds: an effect around it.",
+			"**Builder's Wand**\nG: Single, Fill, Swap, Rotate.\n\n**Warden Horn**\nMonsters within 16 blocks freeze for 2.5 s.",
+			"**Tuff Mason**\nA helper with a chest. Gifts teach it jobs, a Plan's box gives it one.\n\n**Mason's Plan**\nG picks the job, two clicks mark a box.",
+			"**Mason food**\nA Cooked Porkchop every 1-2 days, by hand, up to 16.\n\n**Mason fighter**\nRosite on a miner: it follows you and fights.",
+			"**Sculk Wisp**\nPoints at ores near you.\n\n**Echo Pearl**\nFrom the Sculk Realm back to the Overworld.\n\n**Spore Honey**\nHeals 2 hearts.",
+			"**Potion of Satiation**\nFull food bar that doesn't drop.\n\n**Cloud Boots**\nHigh jump, a double jump, no fall damage.",
+			"**Tide Bracelet**\nFaster sprint and swim, more air.\n\n**Charms**\nOn the bracelet: mining, armor, gold, hearts, damage, light, a Claw slot.",
+			"**Sculk Hound**\nEcho Shard by your tamed wolf.\n\n**Frost Hound**\nFrozen Echo Shard by your tamed wolf.\n\n**Sculk Digester**\n10 items in: a little XP.",
+			"**Echo Sentinel**\nSculk Sensor on a Sculk Catalyst: hurts monsters within 25 blocks.\n\n**Wishing Witch**\nIn swamp huts. One wish per player.",
+			"**Sculk Realm**\nAncient Portal of Reinforced Deepslate, lit by the Resonant Igniter.\n\n**Battle Tower**\nTrial floors, the Sculk Tyrant on the roof.",
+			"**Sculk Colossus**\nBy the return portal. Pickaxe, Axe, then Hoe on its shield.\n\n**Again**\n3x3 Reinforced Deepslate + Sculk in the middle.");
+
+	private static List<Component> chapterPages() {
+		List<Component> pages = new ArrayList<>(chapterText());
+		int at = pages.indexOf(RECIPES_MARK);
+		pages.remove(at);
+		pages.addAll(at, recipes());
+		return pages;
+	}
+
+	private static List<Component> chapterText() {
+		return List.of(
+			// --- Chapter 1: names only ---
+			plate(PLATE_CHAPTER_1),
+			text("Just the names - what each one does comes later.\n\nWarden Heart\nWarden Upgrade Smithing Template\nWarden Pickaxe\nWarden Axe\nWarden Sword\nWarden Shovel"),
+			text("Warden Hoe\nWarden Bow\nWarden Spear\nWarden Helmet\nWarden Chestplate\nWarden Leggings\nWarden Boots\nEcho Shears\nClaw"),
+			text("Void Shard\nAncient Flint\nResonant Igniter\nWarden Skull\nSiphoning Table\nBuilder's Wand\nWarden Horn\nTuff Mason\nMason's Plan\nSculk Wisp\nStaff\nSculk Digester"),
+			text("Echo Pearl\nSpore Honey\nPotion of Satiation\nFrozen Echo Shard\nCloud Boots\nPearl\nPearl Chunk\nTide Bracelet\nFrozen Cache\n\nThat's all of them."),
+
+			// --- Chapter 2: raw ingredients, no amounts/recipes ---
+			plate(PLATE_CHAPTER_2),
+			text("Just the ingredients - not amounts, not recipes. Keep an eye out for these while you explore and you'll be ready when the time comes.\n\nBone\nResin Clump\nEcho Shard\nNether Star"),
+			text("Reinforced Deepslate\nHeavy Core\nPhantom Membrane\nPrismarine Shard\nPrismarine Crystals\nPrismarine (the block)\nBreeze Rod\nIron Ingot"),
+			text("Bookshelf\nSponge\nNetherite tools & armor, plus a plain Bow\n\nAnd a few things you make along the way become ingredients themselves - Warden Heart, Void Shard, Ancient Flint, and the Template."),
+			text("Goat Horn\nTuff\nCopper Block\nCreaking Heart\nPaper\nGolden Carrot\nCopper Axe\nCompass\nDiamond Hoe\nSulfur\nNetherite Pickaxe"),
+			text("Diamonds, an Emerald\nTorchflower & its Seeds\nPitcher Plant\nRabbit's Foot\nSculk\nCopper Nugget\nSculk Catalyst\nSculk Sensor"),
+			text("Ender Pearl\nHoney Bottle\nSpore Blossom\nThick Potion\nRedstone\nGold Ingot\nFeather\nLeather Boots\nCampfires\nDried Kelp Block\nString, Nuggets\nLanterns, Charcoal"),
+
+			// --- Chapter 3: non-craftable items, where they come from ---
+			plate(PLATE_CHAPTER_3),
+			text("Some things can't be crafted from scratch. This chapter only hints where to look - the full answers wait in Chapter 5, behind a spoiler warning."),
+			text("**Void Shard**\nEnd City. Check the ship's item frame - it replaced what used to sit there.\n\n**Warden Heart**\nWardens drop it - not guaranteed every kill, so don't count on exactly one per fight."),
+			text("Warden Upgrade Smithing Template\nA rare find in Ancient City chests. Once you have a single one, you can craft more copies of it yourself - see Chapter 4."),
+			text("**Warden Skull**\nA guaranteed trophy from a certain boss fight, reached through a portal you'll need to build deep inside an Ancient City. More on that in Chapter 5."),
+			text("**Frozen Echo Shard**\nIgloos are worth a closer look than most people give them. Something cold is waiting there - and cold things don't like warmth."),
+			text("**Pearl**\nFar out at sea, deep down, a tiny light sometimes glows on the ocean floor. Not where the coral grows."),
+			text("**Frozen Cache**\nTake a look at the very tops of icebergs and icy peaks. Not every patch of ice there is the same colour."),
+			text("**A world below**\nThe Ancient City hides more than chests. Build the right frame, light it the right way, and the deep dark opens into a realm of its own - with its own ruins, its own creatures, and something enormous waiting."),
+			text("**Companions**\nTamed wolves are curious about the strange shards of the deep. Drop one next to yours and see what happens."),
+
+			// --- Chapter 4: every recipe ---
+			plate(PLATE_CHAPTER_4),
+			text("Exact patterns and ingredients, item by item - drawn the way the crafting table shows them."),
+			RECIPES_MARK,
 			// --- Chapter 5: everything, fully spoiled ---
 			plate(PLATE_CHAPTER_5),
 			text("**SPOILERS**\nFrom here on everything is spelled out - where to find it, how it works, every number.\n\nIf you'd rather discover it yourself, stop reading here and go exploring."),
@@ -415,11 +481,12 @@ public class GuideBook {
 			text("In this order:\nGolden Carrot: breeds animals\nCopper Axe: cuts trees in its tree farm (Plan)\nCompass: goes on expeditions\nDiamond Hoe: farms crops\nSulfur: builds\nNetherite Pickaxe: mines\nRosite: fights"),
 			text("**The fighter**\nIt follows you like a wolf and attacks what attacks you, what you hit, and monsters near you - not creepers or endermen.\n\nGive it a sword: the sword + 10 damage. Bare fists hit for 11."),
 			text("A bow in its other hand: it shoots blazes, ghasts, skeletons, spiders, phantoms, vexes and anything out of reach.\n\nEmpty hand on it: stay here / follow me."),
-			text("A Plan on a cushion: it sits on it and guards 12 blocks around - a monster comes, it gets up, fights, sits back.\n\nHand it a Plan and it goes back to its jobs.\n\nAny other Mason takes the cushion as its bed and sleeps on it at night."),
+			text("Hand it a Plan and it goes back to its jobs.\n\n**Food**\nIt eats a Cooked Porkchop every 1-2 days. Give them by hand, up to 16. With none left it stops, eyes closed, a porkchop above its head."),
 			text("Food, saplings, Bone Meal, blocks and the pickaxe all come from its chest, and what it gathers goes back in.\n\nIt never cuts wood you built with, and a miner digs only what its pickaxe can break."),
-			text("**Mason's Plan**\nPress G to pick a job, then click two blocks to mark a box: an animal pen, a tree farm, a field, a place to build or to dig.\n\nHand it to a Mason that knows the job. Then it does only that job - a new Plan replaces the old one."),
-			text("Without a Plan it works around its chest: 20 blocks for animals and crops, 32 for trees. Building and mining always need a Plan.\n\nWith nothing to do it stays within 10 blocks of the chest."),
-			text("Done building or digging, it waits for the next Plan. A Plan with only the chest marked sends it back to every job it knows.\n\nWith a field Plan it also sows seeds from its chest on empty farmland, and it builds only with real blocks."),
+			text("**Mason's Plan**\nPress G to pick a job, then click two blocks to mark a box: an animal pen, a tree farm, a field, a place to build or to dig.\n\nHand it to a Mason that knows the job: that is now its only job."),
+			text("Up to 3 boxes of one job - a 4th replaces the oldest. A box of another job starts over. The same Plan again, with no new box, changes nothing.\n\nWithout a Plan it only strolls around its chest."),
+			text("Building and digging go box by box, in order. The others pick a box at random.\n\nA pen holds one animal per block, every kind evenly. A field gets the seed it has fewest of."),
+			text("Nothing to do, or its chest is full: it lies down on a cushion near the chest and sleeps until there is work. Nothing lands on the ground.\n\nEmpty hand: its boxes glow and its job shows above its head."),
 			text("**Belts**\nUse a dye on a Mason to give it a colored belt, shears take it off.\n\nA Mason's chest shows who it belongs to in its title."),
 			text("Shift + empty hand picks the Mason up again. It remembers what it learned, but not its chest.\n\nIt heals slowly on its own. As a farmer it also uses Bone Meal from the chest on crops still growing."),
 			text("**Sculk Wisp**\nFlies after you, glowing. Every 30 seconds it sends a vibration toward the nearest ore within 8 blocks, and the ore lights up and shakes.\n\nRight-click it with a pickaxe to switch it off or on."),

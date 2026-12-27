@@ -218,3 +218,15 @@ Sculk Sensor polož na Sculk Catalyst.
 
 ## v2.0.1
 - [ ] Na serveri s tímami: Echo Shard / Frozen Echo Shard hodený ku skrotenému vlkovi ho premení na Hounda a server nespadne.
+
+## v2.1.0
+- [ ] Mason: plán s boxom = jeho jediná práca; 2. a 3. box tej istej práce pribudne, 4. nahradí najstarší; dvojklik tým istým plánom nič nezmaže.
+- [ ] Mason bez práce na robenie si ľahne na cushion pri truhlici a spí; keď je práca (dozreté obilie, strom), vstane.
+- [ ] Plná truhlica: Mason nič nehádže na zem, píše „Its chest is full“.
+- [ ] Cooked Porkchop klikom (max 16); bez mäsa stojí so zavretými očami a mäsom nad hlavou.
+- [ ] Prázdna ruka na Masona: boxy zasvietia, nad hlavou ikona práce.
+- [ ] Ohrada: zvierat najviac toľko, koľko má ohrada blokov, druhy vyrovnané.
+- [ ] Amber v truhliciach jungle temple, pyramídy a outpostu (nové truhlice).
+- [ ] Frozen Cache pri zamrznutej rieke: zhora cez ľad sa k nej dá prekopať po suchu.
+- [ ] Trail ruins sú častejšie (v nových chunkoch).
+- [ ] `/wardenprobookrecipe` dá knihu receptov s krátkymi poznámkami.

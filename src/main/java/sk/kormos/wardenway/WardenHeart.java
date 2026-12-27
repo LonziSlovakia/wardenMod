@@ -74,7 +74,6 @@ public class WardenHeart implements ModInitializer {
 		SherdShrines.register();
 		WardenStun.register();
 		RositeInfusion.register();
-		sk.kormos.wardenway.entity.MasonFighter.register();
 		WispOreGlow.register();
 		DiscFiveSecret.register();
 		HoeHarvest.register();

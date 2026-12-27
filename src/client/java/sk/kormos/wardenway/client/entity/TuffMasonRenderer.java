@@ -1,5 +1,9 @@
 package sk.kormos.wardenway.client.entity;
 
+import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.entity.state.CushionRenderState;
+import net.minecraft.client.model.object.cushion.CushionModel;
 import java.util.List;
 import java.util.stream.IntStream;
 
@@ -30,8 +34,13 @@ public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderSta
 	private static final List<Identifier> SKINS = IntStream.rangeClosed(TuffMason.TIER_NONE, TuffMason.TIER_FIGHTER)
 			.mapToObj(tier -> WardenHeart.id("textures/entity/tuff_mason_t" + tier + ".png")).toList();
 
+	// the vanilla cushion, only drawn under a sleeping Mason (no entity in the world)
+	private final CushionModel cushionModel;
+	private final CushionRenderState cushionState = new CushionRenderState();
+
 	public TuffMasonRenderer(final EntityRendererProvider.Context context) {
 		super(context, new TuffMasonModel(context.bakeLayer(TuffMasonModel.LAYER)), 0.4F);
+		this.cushionModel = new CushionModel(context.bakeLayer(ModelLayers.CUSHION));
 		this.addLayer(new MasonBeltLayer(this));
 		this.addLayer(new ItemInHandLayer<>(this));   // the fighter's sword (right) and bow (left)
 	}
@@ -51,7 +60,7 @@ public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderSta
 	private static final Item[] ACTIVITY_ITEMS = {
 			Items.AIR, Items.IRON_PICKAXE, Items.BRICKS, Items.WHEAT,
 			Items.COPPER_AXE, Items.OAK_SAPLING, Items.CHEST, Items.BONE_MEAL,
-			Items.GOLDEN_CARROT, Items.BARRIER };
+			Items.GOLDEN_CARROT, Items.BARRIER, Items.COOKED_PORKCHOP };
 	private static ItemStack[] activityIcons;
 
 	private static ItemStack activityIcon(int activity) {
@@ -68,6 +77,16 @@ public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderSta
 	public void submit(final TuffMasonRenderState state, final PoseStack poseStack, final SubmitNodeCollector collector, final CameraRenderState camera) {
 		if (state.isInvisible) {
 			return; // away on an expedition (MasonExpedition): not even the compass in its hand
+		}
+		if (state.cushion) {   // drawn like CushionRenderer draws a cushion standing where the Mason sits
+			poseStack.pushPose();
+			poseStack.rotateDegrees(Axis.YP, 180.0F - state.bodyRot);
+			poseStack.rotateDegrees(Axis.XP, 180.0F);
+			poseStack.translate(0.0, -0.25, 0.0);
+			Identifier texture = Identifier.withDefaultNamespace("textures/entity/cushion/" + state.cushionColor.getName() + "_cushion.png");
+			collector.submitModel(this.cushionModel, this.cushionState, poseStack, this.cushionModel.renderType(texture), state.lightCoords,
+					OverlayTexture.NO_OVERLAY, state.outlineColor);
+			poseStack.popPose();
 		}
 		super.submit(state, poseStack, collector, camera);
 		if (state.activityIcon.isEmpty() || state.distanceToCameraSq > ICON_DISTANCE_SQ || state.isInvisible) {
@@ -90,8 +109,10 @@ public class TuffMasonRenderer extends MobRenderer<TuffMason, TuffMasonRenderSta
 		this.itemModelResolver.updateForLiving(state.activityIcon, icon, ItemDisplayContext.GROUND, entity);
 		state.tier = entity.getTier();
 		state.load = entity.getLoad();
-		state.sitting = entity.isPassenger();
-		state.asleep = entity.getVehicle() instanceof net.minecraft.world.entity.decoration.Cushion && entity.getTier() < TuffMason.TIER_FIGHTER;
+		state.sitting = entity.isPassenger() || entity.isAsleep();
+		state.asleep = entity.isAsleep() || entity.isHungry();
+		state.cushion = entity.isAsleep();
+		state.cushionColor = entity.getBelt() == MasonChestLabel.NO_BELT ? DyeColor.WHITE : DyeColor.byId(entity.getBelt());
 		ArmedEntityRenderState.extractArmedEntityRenderState(entity, state, this.itemModelResolver, partialTicks);
 		state.beltColor = entity.getBelt() == MasonChestLabel.NO_BELT ? null : DyeColor.byId(entity.getBelt());
 	}

@@ -15,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 import sk.kormos.wardenway.entity.TuffMason;
 
 /**
- * 12-21 Lonzi: "Mark with a Plan: forest, field" above the hotbar - only while you look at a Mason that knows a job but has no
- * Plan box for it (TuffMason.getMissingPlans), so it never pops up in the middle of other things.
+ * 12-21 Lonzi: what a Mason needs, above the hotbar - only while you look at it (TuffMason.getHints), so it never pops up in
+ * the middle of other things. 12-27: its chest, a porkchop, room in the chest, or a job.
  */
 public final class MasonHints {
 	private static final double LOOK_RANGE = 16.0;
@@ -35,8 +35,8 @@ public final class MasonHints {
 			return;
 		}
 		TuffMason mason = lookedAt(player);
-		if (mason != null && mason.getMissingPlans() != 0) {
-			player.sendOverlayMessage(Component.translatable("entity.wardenheart.tuff_mason.missing_plans", jobs(mason.getMissingPlans())));
+		if (mason != null && mason.getHints() != 0) {
+			player.sendOverlayMessage(Component.translatable("entity.wardenheart.tuff_mason.hint." + Integer.numberOfTrailingZeros(mason.getHints())));
 		}
 	}
 
@@ -49,20 +49,5 @@ public final class MasonHints {
 		AABB box = player.getBoundingBox().expandTowards(player.getLookAngle().scale(reach)).inflate(1.0);
 		EntityHitResult hit = ProjectileUtil.getEntityHitResult(player, eye, end, box, e -> e instanceof TuffMason m && !m.isInvisible(), reach * reach);
 		return hit != null && hit.getEntity() instanceof TuffMason mason ? mason : null;
-	}
-
-	// "animal pen, forest, field" from the bits
-	private static Component jobs(final int missing) {
-		MutableComponent list = Component.empty();
-		boolean first = true;
-		for (int bit : new int[] { TuffMason.HINT_CHEST, TuffMason.PLAN_ANIMALS, TuffMason.PLAN_TREES, TuffMason.PLAN_FARM,
-				TuffMason.PLAN_BUILD, TuffMason.PLAN_MINE }) {   // its chest first
-			if ((missing & 1 << bit) != 0) {
-				list.append(first ? Component.empty() : Component.literal(", "))
-						.append(Component.translatable("entity.wardenheart.tuff_mason.missing_plan." + bit));
-				first = false;
-			}
-		}
-		return list;
 	}
 }

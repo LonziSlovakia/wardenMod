@@ -19,6 +19,8 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCon
  * 5th ruin has one. Added into vanilla's only pool: a brushed block gives exactly one item.
  * 12-21 Lonzi: the abandoned camp's tent chest has exactly one Amber 80 % of the time (own pool, 1 roll), and "kopec gunpowderu"
  * 3-14 in the camp's and the igloo's chest (one chest each).
+ * 12-27 Lonzi: Amber also in jungle temple (up to 16), desert pyramid (up to 5) and pillager outpost chests (up to 3), every
+ * chest half the time, 1 to the max.
  */
 public final class DecraftingLoot {
 	public static final ResourceKey<LootTable> TRAIL_RUINS_RARE =
@@ -28,6 +30,13 @@ public final class DecraftingLoot {
 	public static final ResourceKey<LootTable> IGLOO_CHEST =
 			ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/igloo_chest"));
 	private static final float CAMP_AMBER_CHANCE = 0.8F;
+	private static final float TEMPLE_AMBER_CHANCE = 0.5F;
+	private static final java.util.Map<ResourceKey<LootTable>, Integer> AMBER_MAX = java.util.Map.of(
+			chest("jungle_temple"), 16, chest("desert_pyramid"), 5, chest("pillager_outpost"), 3);
+
+	private static ResourceKey<LootTable> chest(final String name) {
+		return ResourceKey.create(Registries.LOOT_TABLE, Identifier.withDefaultNamespace("chests/" + name));
+	}
 
 	private DecraftingLoot() {
 	}
@@ -40,6 +49,12 @@ public final class DecraftingLoot {
 			if (key.equals(CAMP_CHEST)) {
 				table.withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.AMBER))
 						.when(LootItemRandomChanceCondition.randomChance(CAMP_AMBER_CHANCE)));
+			}
+			Integer amberMax = AMBER_MAX.get(key);
+			if (amberMax != null) {
+				table.withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.AMBER)
+						.apply(SetItemCountFunction.setCount(ContextIntProviders.between(1, amberMax))))
+						.when(LootItemRandomChanceCondition.randomChance(TEMPLE_AMBER_CHANCE)));
 			}
 			if (key.equals(CAMP_CHEST) || key.equals(IGLOO_CHEST)) {
 				table.withPool(LootPool.lootPool().add(LootItem.lootTableItem(Items.GUNPOWDER)

@@ -25,8 +25,8 @@ import sk.kormos.wardenway.block.ModBlocks;
  *   ICEBERG - half the time in the top of an iceberg or an icy peak (the highest ice of the chunk, 3-8 down where it is ice all
  *             around, a crooked trail of blue ice up to a small dark patch on the surface), half the time in its side (v1.5.8):
  *             a flat dark patch on the wall face and a half ball of blue ice into the ice behind it;
- *   RIVER   - in a ball of blue ice 3-4 blocks under a frozen river's ice (v1.5.8); from above only the dark patch in the river's
- *             ice gives it away;
+ *   RIVER   - in a half ball of blue ice hanging from the river's ice down into the water (12-27 Lonzi's drawing), the cache
+ *             2 under the ice: dug from above it is ice all the way, no water; from above the dark patch in the ice gives it away;
  *   GROUND  - buried 3-5 deep in the ground of a cold biome (trail + patch at the surface), or half the time in a cave wall.
  */
 // 26.4: a feature is a record with a codec, its type registered in FEATURE_TYPE (ModWorldgen) - one type per kind.
@@ -44,6 +44,8 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 	private static final int WRAP = 3;
 	private static final float CORE = 1.6F;  // all blue ice up to here
 	private static final float FADE = 3.4F;  // then fewer and fewer single blocks until here (v1.5.8 Lonzi: "do stratena")
+	private static final float DOME_CORE = 2.6F;  // the river's hanging half ball: solid this far from the ice on top
+	private static final float DOME_FADE = 4.2F;
 	@Override
 	public MapCodec<FrozenCacheFeature> codec() {
 		return switch (this.kind) {
@@ -137,6 +139,8 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 
 	private static boolean river(final WorldGenLevel level, final ChunkPos chunk, final RandomSource random) {
 		List<BlockPos> tops = surfaceTops(level, chunk, state -> state.is(Blocks.ICE));
+		// 12-27: away from the bank - river ice on all four sides, so the hanging dome is ice all round
+		tops.removeIf(top -> Direction.Plane.HORIZONTAL.stream().anyMatch(side -> !level.getBlockState(top.relative(side)).is(Blocks.ICE)));
 		for (int tries = 0; tries < 12 && !tops.isEmpty(); tries++) {
 			BlockPos ice = tops.get(random.nextInt(tops.size()));
 			BlockPos.MutableBlockPos pos = ice.below().mutable();
@@ -148,17 +152,17 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 			if (water == 0 || !isBuriable(level.getBlockState(pos))) {
 				continue;
 			}
-			// v1.5.8 Lonzi: a ball of blue ice 3-4 blocks under the river's ice (not down at the bed), the cache in its middle;
-			// from above only the dark patch in the river's ice gives it away
+			// 12-27 Lonzi ("nie je spojený s ľadom rieky"): no longer a ball floating in the water under the ice but a half ball
+			// hanging from the river's ice, the cache 2 under it - whoever digs down from the ice reaches it dry-footed
 			int bed = pos.getY();
-			BlockPos cache = new BlockPos(ice.getX(), Math.max(bed + 1, ice.getY() - 3 - random.nextInt(2)), ice.getZ());
+			BlockPos cache = new BlockPos(ice.getX(), Math.max(bed + 1, ice.getY() - 2), ice.getZ());
 			if (cache.getY() >= ice.getY()) {
 				continue;
 			}
 			Predicate<BlockState> waterOrBed = state -> state.is(Blocks.WATER) || isBuriable(state) || state.is(Blocks.ICE);
-			wrap(level, cache, random, waterOrBed);
+			hangingDome(level, ice, random, waterOrBed);
 			for (Direction side : Direction.values()) {
-				if (waterOrBed.test(level.getBlockState(cache.relative(side)))) {
+				if (waterOrBed.test(level.getBlockState(cache.relative(side))) || level.getBlockState(cache.relative(side)).isAir()) {
 					level.setBlock(cache.relative(side), Blocks.BLUE_ICE.defaultBlockState(), 2); // always closed all round
 				}
 			}
@@ -241,6 +245,21 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 	}
 
 	// blue ice around the cache - full near it, thinning out further away (fadeKeeps) - only where `kind` already is.
+	// A half ball of blue ice from the surface block down: solid up to DOME_CORE (the cache 2 under the top always inside),
+	// then thinning out like wrap().
+	private static void hangingDome(final WorldGenLevel level, final BlockPos top, final RandomSource random, final Predicate<BlockState> kind) {
+		for (BlockPos pos : BlockPos.betweenClosed(top.offset(-WRAP - 1, -WRAP - 1, -WRAP - 1), top.offset(WRAP + 1, 0, WRAP + 1))) {
+			int dx = pos.getX() - top.getX();
+			int dy = pos.getY() - top.getY();
+			int dz = pos.getZ() - top.getZ();
+			float distance = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+			boolean keep = distance <= DOME_CORE || random.nextFloat() < Math.max(0.0F, (DOME_FADE - distance) / (DOME_FADE - DOME_CORE)) * 0.8F;
+			if (keep && kind.test(level.getBlockState(pos))) {
+				level.setBlock(pos, Blocks.BLUE_ICE.defaultBlockState(), 2);
+			}
+		}
+	}
+
 	private static void wrap(final WorldGenLevel level, final BlockPos center, final RandomSource random, final Predicate<BlockState> kind) {
 		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-WRAP, -WRAP, -WRAP), center.offset(WRAP, WRAP, WRAP))) {
 			int dx = pos.getX() - center.getX();
