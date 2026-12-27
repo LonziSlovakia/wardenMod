@@ -411,6 +411,8 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 - **Trail ruins**: `data/minecraft/worldgen/structure_set/trail_ruins.json` spacing 34 → 20 (≈ 3× hustejšie), iba nové chunky.
 - **`/wardenprobookrecipe`** (iba admin ako `/wardenprobook`): všetky recepty + kapitola „How things work“ (`GuideBook.BRIEFS`, 1–2 riadky na vec,
   Lonziho vzor „Frozen Shard / You can find it in Frozen Cache or from igloos containing ice wisps.“). Kniha `BOOK_VERSION` 35.
+- Testy: celá sada prešla (108 OK po `sentinel` + 106 OK zvyšok, 12-28). Jar 2.1.0 v `C:\Users\lonzi\Downloads\christmasMods2\` + zip (NAVOD upravený).
+  Test `sentinel`: zombie má fire_resistance (inak horí na slnku podľa času dňa), `digester` sa sám teleportuje.
 
 ## v2.0.1 (2026-12-27) – oprava pádu servera pri psoch v tímoch
 - Lonzi: na domácom (docker) serveri v tímoch hodil Frozen Echo Shard na vlka a server spadol. Príčina: `ConversionParams.single(wolf, …)`
