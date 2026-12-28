@@ -45,7 +45,7 @@ public abstract class TransportItemsMixin {
 		}
 	}
 
-	// With an item in hand: chests and Brick Chests; fitting nowhere: Brick Chests; carrying it back: copper chests.
+	// With an item in hand: chests and Brick Chests; then Brick Chests; then chests; carrying it back: copper chests.
 	@Inject(method = "isWantedBlock", at = @At("HEAD"), cancellable = true)
 	private void wardenheart$wanted(final PathfinderMob mob, final BlockState state, final CallbackInfoReturnable<Boolean> cir) {
 		if (mob instanceof GolemSorting.Golem golem && !mob.getMainHandItem().isEmpty()) {
@@ -64,7 +64,7 @@ public abstract class TransportItemsMixin {
 		}
 	}
 
-	// No chest takes what it holds: instead of holding it and waiting, it tries a Brick Chest, then carries it back (a copper
+	// No chest takes what it holds: instead of holding it and waiting, it tries a Brick Chest, an empty chest, then carries it back (a copper
 	// chest with no room either: vanilla's rest, then it looks again).
 	@Inject(method = "enterCooldownAfterNoMatchingTargetFound", at = @At("HEAD"), cancellable = true)
 	private void wardenheart$nextPhase(final PathfinderMob mob, final CallbackInfo ci) {

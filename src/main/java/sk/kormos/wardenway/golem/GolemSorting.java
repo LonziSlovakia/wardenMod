@@ -22,9 +22,9 @@ import sk.kormos.wardenway.mixin.CompoundContainerAccessor;
  * 12-28 Lonzi: how a Copper Golem sorts (TransportItemsMixin calls in here; the state lives on the golem, CopperGolemMixin).
  *   - storing: first onto the chest's unfull stacks of that item, then into the first empty slot after its last stack (a row
  *     of iron stays a row of iron), else the first empty slot - vanilla dropped it into the first empty slot it met;
- *   - a Brick Chest that already holds the item is a place for it like any chest (an empty one is not - it isn't for sorting);
- *   - nowhere to put it (vanilla held it forever and retried): into a Brick Chest in reach with room (the clutter chest);
- *   - no Brick Chest either: it carries it back to a copper chest, into the last empty slot, and takes something else - never
+ *   - order (12-28 Lonzi, variant 1): chests that already hold the item (a Brick Chest too) -> a Brick Chest in reach with room
+ *     (the clutter chest) -> an empty chest (vanilla took an empty chest at once, so with a Brick Chest near nothing reached it);
+ *   - nowhere at all: it carries it back to a copper chest, into the last empty slot, and takes something else - never
  *     the item it just returned while there is another, items held fewest times first (all tried once -> those again), with
  *     vanilla's 7 s rest once every item there has been tried.
  */
@@ -32,9 +32,10 @@ public final class GolemSorting {
 	private static final int TAKE = 16;          // as vanilla
 	private static final int REST_TICKS = 140;   // vanilla's cooldown after finding no target
 
-	public static final int SORTING = 0;   // to chests, as vanilla (+ Brick Chests that hold the item)
-	public static final int CLUTTER = 1;   // fits in no chest: to a Brick Chest
-	public static final int RETURNING = 2; // no Brick Chest with room either: back to a copper chest
+	public static final int SORTING = 0;   // to chests and Brick Chests that hold the item
+	public static final int CLUTTER = 1;   // none: to a Brick Chest with room
+	public static final int FRESH = 2;     // none: to an empty chest (vanilla's rule)
+	public static final int RETURNING = 3; // none either: back to a copper chest
 
 	// The state each golem carries (CopperGolemMixin).
 	public interface Golem {
@@ -110,12 +111,11 @@ public final class GolemSorting {
 		return held;
 	}
 
-	// No chest took what it holds: next a Brick Chest; no Brick Chest either: back to a copper chest.
+	// No chest took what it holds: the next place in the order (SORTING -> CLUTTER -> FRESH -> RETURNING).
 	public static void nextPhase(final PathfinderMob mob, final Golem golem) {
-		if (golem.wardenheart$phase() == SORTING) {
-			golem.wardenheart$setPhase(CLUTTER);
-		} else {
-			golem.wardenheart$setPhase(RETURNING);
+		int next = Math.min(golem.wardenheart$phase() + 1, RETURNING);
+		golem.wardenheart$setPhase(next);
+		if (next == RETURNING) {
 			golem.wardenheart$tries().merge(mob.getMainHandItem().getItem(), 1, Integer::sum);
 		}
 		mob.getBrain().eraseMemory(MemoryModuleType.VISITED_BLOCK_POSITIONS);
@@ -127,16 +127,18 @@ public final class GolemSorting {
 		return switch (golem.wardenheart$phase()) {
 			case RETURNING -> source;
 			case CLUTTER -> state.is(ModBlocks.BRICK_CHEST);
+			case FRESH -> vanillaDestination;
 			default -> vanillaDestination || state.is(ModBlocks.BRICK_CHEST);
 		};
 	}
 
-	// Whether this chest takes what it holds (null = vanilla's rule: an empty chest or one holding the item).
+	// Whether this chest takes what it holds.
 	public static @Nullable Boolean takes(final Golem golem, final Container container, final ItemStack held) {
 		return switch (golem.wardenheart$phase()) {
 			case RETURNING -> hasEmptySlot(container);
 			case CLUTTER -> hasRoomFor(container, held);
-			default -> isBrick(container) ? holds(container, held) : null;
+			case FRESH -> container.isEmpty();
+			default -> holds(container, held);
 		};
 	}
 

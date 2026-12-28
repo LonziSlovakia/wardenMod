@@ -62,7 +62,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 36;   // 36 = 12-28: expeditions start off, a compass toggles, shorter; Brick Chest; 35 = 12-27: Mason one job, 3 boxes, sleeps when idle, porkchops; Amber in temples; 34 = 12-21: pickaxe 3x3 R upright/flat; 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
+	private static final int BOOK_VERSION = 37;   // 37 = 12-28: golem prefers the Brick Chest to an empty chest; 36 = 12-28: expeditions start off, a compass toggles, shorter; Brick Chest; 35 = 12-27: Mason one job, 3 boxes, sleeps when idle, porkchops; Amber in temples; 34 = 12-21: pickaxe 3x3 R upright/flat; 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -254,7 +254,7 @@ public class GuideBook {
 				text("Damaged gear gives back as much as its durability: boots at 50 % = 2 of 4 ingots. Enchantments are lost.\n\nIt takes the recipe's whole count: 4 stairs = 6 planks."),
 				text("It undoes smithing too. Netherite gear: the Diamond piece, the Ingot and the template. Warden gear: the Netherite piece, the Warden Heart and the template.\n\nThe piece keeps its enchantments; worn below half, only the piece comes back."),
 				text("**Autodecrafter**\nThe Crafter's recipe with the Decrafting Table in the middle. Slot 1: what to decraft, the other 8: what comes out.\n\nHoppers fill it from the top or sides and empty it from below. Redstone stops it."),
-				text("**Brick Chest**\nA Chest ringed by 8 Bricks. A chest in every way: double, hoppers.\n\nCopper Golems put here what fits in no chest, and bring straight here what it already holds."),
+				text("**Brick Chest**\nA Chest ringed by 8 Bricks. A chest in every way: double, hoppers.\n\nCopper Golems put here what no chest holds yet (before an empty chest), and bring straight here what it already holds."),
 				text("**Mason fighter**\nRosite on a miner. It follows you and fights: sword + 10, a fist 11. A bow in its other hand for flyers.\n\nEmpty hand: follow / stay. A Plan on it: back to work."));
 	}
 

@@ -398,8 +398,9 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
   Vanilla dávala do prvého prázdneho slotu (Lonzi to videl). Keď ho nikde neuloží (vanilla `enterCooldownAfterNoMatchingTargetFound`),
   nesie ho späť do copper chest (posledný prázdny slot od konca) a berie iný item: najmenej-krát držaný (`tries`), nie práve vrátený;
   keď už každý item v truhlici skúsil, 7 s pauza (ako vanilla). Stav iba v pamäti (po reloade začne odznova).
-  Fázy `GolemSorting.SORTING → CLUTTER → RETURNING`: najprv truhlice (vanilla) + Brick Chest, ktorá ten item už má; potom Brick Chest
-  s miestom; až potom späť do copper chest.
+  Fázy `GolemSorting.SORTING → CLUTTER → FRESH → RETURNING`: najprv truhlice (aj Brick Chest), ktoré ten item už majú; potom Brick Chest
+  s miestom; potom prázdna drevená truhlica (vanilla pravidlo); až potom späť do copper chest. Lonzi 12-28 vybral „variant 1“:
+  vanilla brala prázdnu truhlicu hneď, takže pri Brick Chest v dosahu by sa k nej nič nedostalo. Novú drevenú truhlicu „naučí“ prvý kus vložený rukou.
 - **Brick Chest** (12-28 Lonzi, „bordel chestka“): `BrickChestBlock`/`BrickChestBlockEntity` (dedí vanilla ChestBlock – dvojitá, 27/54,
   hoppery, komparátor), recept 8 Brick + Chest (ako copper chest), krompáč. Kreslí ju vanilla `ChestRenderer`, textúru mení klientsky
   `BrickChestRendererMixin` podľa `blockEntityType`. Textúry `textures/entity/chest/brick*.png` z `tools/texgen/gen_brick_chest.py`

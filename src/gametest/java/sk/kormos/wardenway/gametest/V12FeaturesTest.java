@@ -3754,15 +3754,23 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			boolean b = Boolean.FALSE.equals(sk.kormos.wardenway.golem.GolemSorting.takes(g, empty, pearl));
 			g.wardenheart$setPhase(sk.kormos.wardenway.golem.GolemSorting.CLUTTER);
 			boolean c = Boolean.TRUE.equals(sk.kormos.wardenway.golem.GolemSorting.takes(g, empty, pearl));
-			return new boolean[] { a, b, c };
+			net.minecraft.world.SimpleContainer wooden = new net.minecraft.world.SimpleContainer(27);
+			g.wardenheart$setPhase(sk.kormos.wardenway.golem.GolemSorting.SORTING);
+			boolean d = Boolean.FALSE.equals(sk.kormos.wardenway.golem.GolemSorting.takes(g, wooden, pearl));
+			g.wardenheart$setPhase(sk.kormos.wardenway.golem.GolemSorting.FRESH);
+			boolean e = Boolean.TRUE.equals(sk.kormos.wardenway.golem.GolemSorting.takes(g, wooden, pearl));
+			return new boolean[] { a, b, c, d, e };
 		});
-		check(brick[0] && brick[1] && brick[2], "Brick Chest for a golem: holding pearls takes pearls=" + brick[0] + ", empty refuses them while sorting=" + brick[1] + ", empty takes them as clutter=" + brick[2]);
+		check(brick[0] && brick[1] && brick[2] && brick[3] && brick[4], "Brick Chest for a golem: holding pearls takes pearls=" + brick[0] + ", empty refuses them while sorting=" + brick[1]
+				+ ", empty takes them as clutter=" + brick[2] + "; an empty chest refuses them while sorting=" + brick[3] + ", takes them after the Brick Chest=" + brick[4]);
 
 		// nowhere to put it (the only chest is full of stone) and a Brick Chest near: the dirt goes there
 		for (int slot = 0; slot < 27; slot++) {
 			cmd(world, "item replace block 2204 " + Y + " 2204 container." + slot + " with minecraft:stone 64");
 		}
+		// ... even with an empty chest near too (vanilla would fill the empty chest)
 		cmd(world, "setblock 2196 " + Y + " 2204 wardenheart:brick_chest[facing=south]");
+		cmd(world, "setblock 2207 " + Y + " 2201 minecraft:chest");
 		cmd(world, "item replace block 2200 " + Y + " 2198 container.0 with minecraft:dirt 16");
 		boolean clutter = false;
 		for (int i = 0; i < 90 && !clutter; i++) {
@@ -3772,8 +3780,20 @@ public class V12FeaturesTest implements FabricClientGameTest {
 				return box != null && box.countItem(Items.DIRT) == 16;
 			});
 		}
-		check(clutter, "a Copper Golem puts dirt that fits in no chest into the Brick Chest");
+		boolean freshLeft = world.getServer().computeOnServer(server -> ((net.minecraft.world.Container) server.overworld().getBlockEntity(new BlockPos(2207, Y, 2201))).isEmpty());
+		check(clutter && freshLeft, "a Copper Golem puts dirt that fits in no chest into the Brick Chest (" + clutter + "), not into the empty chest near (" + freshLeft + ")");
 		cmd(world, "setblock 2196 " + Y + " 2204 minecraft:air");
+		cmd(world, "kill @e[type=item]");
+
+		// no Brick Chest: the empty chest, as vanilla
+		cmd(world, "item replace block 2200 " + Y + " 2198 container.0 with minecraft:dirt 16");
+		boolean fresh = false;
+		for (int i = 0; i < 90 && !fresh; i++) {
+			context.waitTicks(20);
+			fresh = world.getServer().computeOnServer(server -> ((net.minecraft.world.Container) server.overworld().getBlockEntity(new BlockPos(2207, Y, 2201))).countItem(Items.DIRT) == 16);
+		}
+		check(fresh, "with no Brick Chest a Copper Golem puts the dirt into the empty chest");
+		cmd(world, "setblock 2207 " + Y + " 2201 minecraft:air");
 		cmd(world, "kill @e[type=item]");
 
 		// no Brick Chest either: it carries the dirt back into the copper chest's last slot
