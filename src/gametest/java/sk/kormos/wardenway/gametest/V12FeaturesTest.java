@@ -3722,6 +3722,33 @@ public class V12FeaturesTest implements FabricClientGameTest {
 		check(sorting.equals("0/42/0 0/64/6 minecraft:dirt/true/false minecraft:iron_ingot minecraft:gold_ingot"),
 				"Copper Golem rules (onto the stack, the empty first slot left / overflow next to the row / carried back into the last slot / then takes / then): " + sorting);
 
+		// 12-28 Lonzi: after a column of 2 full stacks (below it), after a row of 2, one stack alone: the first empty slot after it
+		String lines = world.getServer().computeOnServer(server -> {
+			net.minecraft.world.entity.animal.golem.CopperGolem golem = net.minecraft.world.entity.EntityTypes.COPPER_GOLEM.create(server.overworld(), EntitySpawnReason.EVENT);
+			sk.kormos.wardenway.golem.GolemSorting.Golem g = (sk.kormos.wardenway.golem.GolemSorting.Golem) golem;
+			StringBuilder out = new StringBuilder();
+			int[][] fulls = { { 2, 11 }, { 0, 1 }, { 4 } };
+			int[][] stones = { { 3, 12 }, { 9 }, { 5 } };
+			for (int k = 0; k < 3; k++) {
+				net.minecraft.world.SimpleContainer chest = new net.minecraft.world.SimpleContainer(27);
+				for (int slot : fulls[k]) {
+					chest.setItem(slot, new ItemStack(Items.IRON_INGOT, 64));
+				}
+				for (int slot : stones[k]) {
+					chest.setItem(slot, new ItemStack(Items.STONE, 64));
+				}
+				golem.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_INGOT, 10));
+				sk.kormos.wardenway.golem.GolemSorting.store(golem, g, chest);
+				for (int slot = 0; slot < 27; slot++) {
+					if (chest.getItem(slot).is(Items.IRON_INGOT) && chest.getItem(slot).getCount() == 10) {
+						out.append(slot).append(' ');
+					}
+				}
+			}
+			return out.toString().trim();
+		});
+		check(lines.equals("20 2 6"), "Copper Golem lines (below a column of 2 / after a row of 2 / one stack alone): " + lines);
+
 		// a real golem: 10 iron from the copper chest onto the chest's half stack, not into its empty first slot
 		cmd(world, "setblock 2200 " + Y + " 2198 minecraft:copper_chest");
 		cmd(world, "setblock 2204 " + Y + " 2204 minecraft:chest");

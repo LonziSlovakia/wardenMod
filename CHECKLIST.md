@@ -221,6 +221,7 @@ Sculk Sensor polož na Sculk Catalyst.
 
 ## v2.1.1
 - [ ] Copper Golem: truhlica so železom v slote 6 a prázdnym slotom 1 – golem doloží železo do slotu 6, nie do 1.
+- [ ] Copper Golem (v2.1.2): 2 plné stacky železa pod sebou (stĺpec) – ďalšie železo dá do slotu pod ne; 2 vedľa seba – za ne doprava.
 - [ ] Copper Golem: item, ktorý žiadna truhlica nemá, dá do Brick Chest v dosahu, aj keď je pri nej prázdna drevená truhlica; bez Brick Chest do prázdnej drevenej; bez nich ho vráti do copper chest (posledný slot) a vezme iný.
 - [ ] Brick Chest: recept 8 Brick + Chest, dvojitá truhlica, hopper; golem do nej rovno nesie item, ktorý už v nej je.
 - [ ] Mason: nápoveda pri pohľade (No job…, Mark its chest…) je riadok nad správou po kliknutí, neprepisujú sa.

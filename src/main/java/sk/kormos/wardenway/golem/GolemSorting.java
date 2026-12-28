@@ -21,7 +21,8 @@ import sk.kormos.wardenway.mixin.CompoundContainerAccessor;
 /**
  * 12-28 Lonzi: how a Copper Golem sorts (TransportItemsMixin calls in here; the state lives on the golem, CopperGolemMixin).
  *   - storing: first onto the chest's unfull stacks of that item, then into the first empty slot after its last stack (a row
- *     of iron stays a row of iron), else the first empty slot - vanilla dropped it into the first empty slot it met;
+ *     of iron stays a row of iron) - or after a row / column of 2+ full stacks, the longer line first -, else the first empty
+ *     slot of that chest (it stays with its kind) - vanilla dropped it into the first empty slot it met;
  *   - order (12-28 Lonzi, variant 1): chests that already hold the item (a Brick Chest too) -> a Brick Chest in reach with room
  *     (the clutter chest) -> an empty chest (vanilla took an empty chest at once, so with a Brick Chest near nothing reached it);
  *   - nowhere at all: it carries it back to a copper chest, into the last empty slot, and takes something else - never
@@ -30,6 +31,7 @@ import sk.kormos.wardenway.mixin.CompoundContainerAccessor;
  */
 public final class GolemSorting {
 	private static final int TAKE = 16;          // as vanilla
+	private static final int ROW = 9;            // slots in a chest row (a double chest: 6 rows, its two halves one under the other)
 	private static final int REST_TICKS = 140;   // vanilla's cooldown after finding no target
 
 	public static final int SORTING = 0;   // to chests and Brick Chests that hold the item
@@ -82,7 +84,10 @@ public final class GolemSorting {
 				}
 			}
 		}
-		int empty = firstEmpty(container, last + 1);
+		int empty = afterLine(container, held);
+		if (empty < 0) {
+			empty = firstEmpty(container, last + 1);
+		}
 		if (empty < 0) {
 			empty = firstEmpty(container, 0);
 		}
@@ -93,6 +98,48 @@ public final class GolemSorting {
 		golem.wardenheart$setPhase(SORTING);
 		container.setItem(empty, held);
 		return ItemStack.EMPTY;
+	}
+
+	// 12-28 Lonzi: the empty slot right after a row or column of at least 2 full stacks of the item (to the right / below; not
+	// diagonal, not beside) - the longer line wins (a tie: the earlier slot, a row before a column); -1 = none (then the first empty slot after its last stack).
+	private static int afterLine(final Container container, final ItemStack held) {
+		int size = container.getContainerSize();
+		if (size % ROW != 0) {
+			return -1;
+		}
+		int best = -1;
+		int bestRun = 1;
+		for (int slot = 0; slot < size; slot++) {
+			if (!container.getItem(slot).isEmpty()) {
+				continue;
+			}
+			if (slot % ROW > 0) {
+				int run = run(container, held, slot, -1, slot % ROW);
+				if (run > bestRun) {
+					best = slot;
+					bestRun = run;
+				}
+			}
+			int run = run(container, held, slot, -ROW, slot / ROW);
+			if (run > bestRun) {   // strictly longer: a row of the same length found first stays
+				best = slot;
+				bestRun = run;
+			}
+		}
+		return best;
+	}
+
+	// How many full stacks of the item lie in a line just before this slot (step -1 = to its left, -ROW = above it).
+	private static int run(final Container container, final ItemStack held, final int slot, final int step, final int room) {
+		int run = 0;
+		for (int i = 1; i <= room; i++) {
+			ItemStack stack = container.getItem(slot + step * i);
+			if (stack.isEmpty() || !ItemStack.isSameItemSameComponents(stack, held) || stack.getCount() < stack.getMaxStackSize()) {
+				break;
+			}
+			run++;
+		}
+		return run;
 	}
 
 	// Back into the copper chest, the last empty slot.

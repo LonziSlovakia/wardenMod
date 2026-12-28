@@ -392,6 +392,13 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v2.1.2 (2026-12-28) – golem: Brick Chest pred prázdnou truhlicou, rady a stĺpce
+- Poradie golema: truhlice s itemom → Brick Chest s miestom → prázdna drevená → späť (podrobne vo v2.1.1 nižšie).
+- Ukladanie: neplné stacky → prázdny slot hneď ZA radom (doprava) alebo stĺpcom (dole) aspoň 2 plných stackov (dlhší rad vyhrá,
+  diagonálne/vedľa nie; `GolemSorting.afterLine`) → prvý prázdny za posledným stackom → hocijaký voľný slot TEJ truhlice.
+  Lonzi 12-28 súhlasil: zablokovaný rad ≠ do Brick Chest, item ostane pri svojom druhu; do Brick Chest až keď je truhlica plná.
+- Test `v211` „Copper Golem lines“ (20 2 6). Kniha 37. Klient 2.1.1 so serverom 2.1.2 funguje (žiadne nové bloky/itemy), ale dávať rovnaký jar.
+
 ## v2.1.1 (2026-12-28) – Copper Golem triedi, boss po reštarte, server opravy
 - **Copper Golem** (vanilla zmena, `golem/GolemSorting.java`, mixiny `CopperGolemMixin` + `TransportItemsMixin` na `TransportItemsBetweenContainers`):
   ukladá najprv na neplné stacky toho itemu, potom do prvého prázdneho slotu ZA posledným stackom (riadok železa ostane riadkom), inak prvý prázdny.
