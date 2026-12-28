@@ -77,13 +77,13 @@ public class AncientPortalBlock extends NetherPortalBlock {
 			return null;
 		}
 
-		PortalReturnTracker.rememberOrigin(entity.getUUID(), new GlobalPos(currentLevel.dimension(), portalEntryPos));
+		PortalReturnTracker.rememberOrigin(entity, new GlobalPos(currentLevel.dimension(), portalEntryPos));
 		PocketDimensionSetup.ensureSetup(pocket);
 		return new TeleportTransition(pocket, Vec3.atBottomCenterOf(PocketDimensionSetup.ARRIVAL_POS), Vec3.ZERO, 0.0F, 0.0F, TeleportTransition.DO_NOTHING);
 	}
 
 	private static @Nullable TeleportTransition getReturnDestination(final ServerLevel pocket, final Entity entity) {
-		Optional<GlobalPos> origin = PortalReturnTracker.getOrigin(entity.getUUID());
+		Optional<GlobalPos> origin = PortalReturnTracker.getOrigin(entity);
 		if (origin.isPresent()) {
 			ServerLevel originLevel = pocket.getServer().getLevel(origin.get().dimension());
 			if (originLevel != null) {

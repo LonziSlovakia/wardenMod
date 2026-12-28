@@ -203,7 +203,6 @@ public class TuffMason extends PathfinderMob {
 	private @Nullable MasonArea workArea;                    // the box of this round, picked at random
 	private int planMode = PLAN_NONE; // the one job, from the last box Plan
 	private final List<ItemStack> seedBag = new ArrayList<>(); // a farmer's seeds of every kind, sown evenly
-	private final Map<Block, Integer> cropCounts = new HashMap<>(); // plants per kind in the field being sown
 	private int porkchops;
 	private int mealTicks = -1;   // until the next meal; -1 = not rolled yet
 	private int fullWait;         // its chest was full: it waits this long before trying again
@@ -1332,29 +1331,23 @@ public class TuffMason extends PathfinderMob {
 		}
 	}
 
-	// Sowing: the air above empty farmland in the box, when the chest has seeds. It also counts the plants of every kind
-	// there, so the field stays even (12-27 Lonzi: potatoes, carrots and wheat alike, not only the first stack's kind).
+	// Sowing: the air above empty farmland in the box, when the chest has seeds.
 	private void planSowing(final ServerLevel level) {
 		if (!chestHas(level, TuffMason::isSeed)) {
 			return;
 		}
 
-		this.cropCounts.clear();
 		for (BlockPos pos : BlockPos.betweenClosed(farmland().from(FARM_HEIGHT), farmland().to(FARM_HEIGHT))) {
 			BlockState state = level.getBlockState(pos);
-			if (state.getBlock() instanceof CropBlock) {
-				this.cropCounts.merge(state.getBlock(), 1, Integer::sum);
-			} else if (state.is(Blocks.FARMLAND) && level.getBlockState(pos.above()).isAir() && this.sowQueue.size() < HARVEST_BATCH) {
+			if (state.is(Blocks.FARMLAND) && level.getBlockState(pos.above()).isAir() && this.sowQueue.size() < HARVEST_BATCH) {
 				this.sowQueue.add(pos.above().immutable());
 			}
 		}
 	}
 
-	// The seed kind with the fewest plants in the field, a tie at random.
-	private @Nullable Item leastPlanted(final List<Item> kinds, final Map<Block, Integer> counts) {
-		List<Item> shuffled = new ArrayList<>(kinds);
-		java.util.Collections.shuffle(shuffled, new java.util.Random(this.getRandom().nextLong()));
-		return shuffled.stream().min(Comparator.comparingInt(item -> counts.getOrDefault(((BlockItem) item).getBlock(), 0))).orElse(null);
+	// 12-28 Lonzi: every spot gets a seed kind at random (not the one the field has fewest of) - "príde mi to proste lepšie".
+	private @Nullable Item randomKind(final List<Item> kinds) {
+		return kinds.isEmpty() ? null : kinds.get(this.getRandom().nextInt(kinds.size()));
 	}
 
 	private static boolean isSeed(final ItemStack stack) {
@@ -1370,7 +1363,7 @@ public class TuffMason extends PathfinderMob {
 		} else if (this.seedBag.isEmpty()) {
 			fetchSeeds(level);
 		} else if (walkTo(pos, CROP_REACH)) {
-			Item kind = leastPlanted(this.seedBag.stream().map(ItemStack::getItem).distinct().toList(), this.cropCounts);
+			Item kind = randomKind(this.seedBag.stream().map(ItemStack::getItem).distinct().toList());
 			ItemStack seed = this.seedBag.stream().filter(stack -> stack.is(kind)).findFirst().orElseThrow();
 			BlockState crop = ((BlockItem) kind).getBlock().defaultBlockState();
 			if (crop.canSurvive(level, pos)) {
@@ -1379,15 +1372,13 @@ public class TuffMason extends PathfinderMob {
 				this.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT);
 				seed.shrink(1);
 				this.seedBag.removeIf(ItemStack::isEmpty);
-				this.cropCounts.merge(crop.getBlock(), 1, Integer::sum);
 			}
 			this.sowQueue.poll();
 			this.workDelay = PLACE_DELAY_TICKS;
 		}
 	}
 
-	// Seeds for the whole queue, spread over every kind in the chest: each spot goes to the kind with the fewest plants,
-	// counting what it already means to sow.
+	// Seeds for the whole queue, a random kind from the chest for each spot.
 	private void fetchSeeds(final ServerLevel level) {
 		if (!walkTo(this.chest, CHEST_REACH)) {
 			return;
@@ -1400,16 +1391,14 @@ public class TuffMason extends PathfinderMob {
 				inChest.merge(stack.getItem(), stack.getCount(), Integer::sum);
 			}
 		}
-		Map<Block, Integer> planned = new HashMap<>(this.cropCounts);
 		Map<Item, Integer> wanted = new HashMap<>();
 		for (int i = 0; i < this.sowQueue.size(); i++) {
 			List<Item> left = inChest.keySet().stream().filter(item -> wanted.getOrDefault(item, 0) < inChest.get(item)).toList();
-			Item kind = leastPlanted(left, planned);
+			Item kind = randomKind(left);
 			if (kind == null) {
 				break;
 			}
 			wanted.merge(kind, 1, Integer::sum);
-			planned.merge(((BlockItem) kind).getBlock(), 1, Integer::sum);
 		}
 		wanted.forEach((kind, count) -> {
 			for (int need = count; need > 0;) {

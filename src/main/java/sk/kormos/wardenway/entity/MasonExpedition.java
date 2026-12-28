@@ -31,7 +31,7 @@ import net.minecraft.world.phys.Vec3;
  * 12-20 Lonzi: the Mason's expeditions - a layer between the Lumberjack (copper axe) and the Farmer (diamond hoe): give it a
  * compass. With a compass in its hand it walks away from you; once nobody has been near it for 1-2 minutes it is gone (hidden at
  * its chest, it ticks there). 12-21 Lonzi: it says goodbye in the chat and walks off at once - gone in a puff after ~20 s or
- * 20 blocks, watched or not; back home it says "I'm home!" in the chat. After 2-5 Minecraft days (sleeping counts) it turns up 20-28 blocks from its chest: bells ring at
+ * 20 blocks, watched or not; back home it says "I'm home!" in the chat. After 1.5-3.75 Minecraft days (2-5 "trip days" x 3/4, sleeping counts) it turns up 20-28 blocks from its chest: bells ring at
  * the chest, it walks home with a swollen pouch, puts things typical of rare biomes into the chest, villagers cheer. It goes again
  * once you have taken most of that out of the chest and it has slept a day at home. A compass on it again = it stays home
  * (you get the compass back), once more = it goes again. Only around its chest (a fighter must be back at work).
@@ -45,6 +45,7 @@ public final class MasonExpedition {
 	private static final long DAY = 24000;
 	private static final int MIN_DAYS = 2;
 	private static final int MAX_DAYS = 5;
+	private static final long TRIP_TICKS_PER_DAY = DAY * 3 / 4;   // 12-28 Lonzi: trips 25 % shorter (1.5-3.75 days), loot still counts whole days
 	private static final int VANISH_TICKS = 400;          // 12-21 Lonzi: it just walks off and is gone after 20 s ...
 	private static final double VANISH_DISTANCE = 20.0;   // ... or 20 blocks from its chest, whoever watches
 	private static final int CHECK_TICKS = 100;
@@ -164,7 +165,7 @@ public final class MasonExpedition {
 	void useCompass(final Player player, final ItemStack compass) {
 		if (!this.explorer) {
 			this.explorer = true;
-			this.homebody = false;
+			this.homebody = true;   // 12-28 Lonzi: it learns, but stays home until a compass click sends it
 			if (!player.hasInfiniteMaterials()) {
 				compass.shrink(1);
 			}
@@ -175,17 +176,11 @@ public final class MasonExpedition {
 			TuffMason.tell(player, Component.translatable("entity.wardenheart.tuff_mason.tier_explorer"));
 		} else if (this.state != HOME) {
 			TuffMason.tell(player, Component.translatable("entity.wardenheart.tuff_mason.expedition_busy"));
-		} else if (this.homebody) {
+		} else if (this.homebody) {   // 12-28: a compass click switches trips on / off, the compass stays with the player
 			this.homebody = false;
-			if (!player.hasInfiniteMaterials()) {
-				compass.shrink(1);
-			}
 			TuffMason.tell(player, Component.translatable("entity.wardenheart.tuff_mason.expedition_on"));
 		} else {
 			this.homebody = true;
-			if (!player.hasInfiniteMaterials() && !player.getInventory().add(new ItemStack(Items.COMPASS))) {
-				this.mason.spawnAtLocation((ServerLevel) this.mason.level(), new ItemStack(Items.COMPASS));
-			}
 			TuffMason.tell(player, Component.translatable("entity.wardenheart.tuff_mason.expedition_off"));
 		}
 	}
@@ -206,7 +201,7 @@ public final class MasonExpedition {
 			}
 			case AWAY -> {
 				hide();
-				if (this.stateTicks % 20 == 0 && elapsed(level, this.startClock, this.startGame) >= this.days * DAY) {
+				if (this.stateTicks % 20 == 0 && elapsed(level, this.startClock, this.startGame) >= this.days * TRIP_TICKS_PER_DAY) {
 					reappear(level);
 				}
 			}

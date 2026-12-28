@@ -23,4 +23,5 @@ public class ModBlockIds {
 	public static final ResourceKey<Block> DECRAFTING_TABLE = create("decrafting_table");
 	public static final ResourceKey<Block> AUTODECRAFTER = create("autodecrafter");
 	public static final ResourceKey<Block> AMBER_BLOCK = create("amber_block");
+	public static final ResourceKey<Block> BRICK_CHEST = create("brick_chest");
 }

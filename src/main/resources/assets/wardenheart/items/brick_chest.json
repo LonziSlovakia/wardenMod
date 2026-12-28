@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "wardenheart:item/brick_chest",
+    "model": {
+      "type": "minecraft:chest",
+      "texture": "wardenheart:brick"
+    }
+  }
+}

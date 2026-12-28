@@ -5,26 +5,44 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+
 import net.minecraft.core.GlobalPos;
+import net.minecraft.world.entity.Entity;
+
+import sk.kormos.wardenway.WardenHeart;
 
 /**
- * Remembers, per player, where they stepped INTO the pocket dimension from, so the return portal
- * can send them back to that exact ancient city instead of the overworld's world spawn (the
- * original simplification - confirmed in-game it landed players "somewhere completely different"
- * from where they started, since world spawn has no relation to wherever their ancient city was).
- *
- * Plain in-memory map, not persisted to disk - doesn't survive a server restart while someone's
- * mid-visit, but for a 2-player LAN world that's an acceptable simplification (falls back to world
- * spawn in that edge case, same as before, rather than crashing or erroring).
+ * Remembers where each player stepped INTO the Sculk Realm from, so the return portal (and an Echo Pearl) sends them back to
+ * that Ancient City instead of the world spawn.
+ * 12-28 Lonzi (home server in Docker, restarts): kept with the player's own data (a persistent attachment), so a restart while
+ * someone is in the Realm no longer forgets it. Other entities (items, mobs through the portal) only in memory, as before.
  */
-public class PortalReturnTracker {
-	private static final Map<UUID, GlobalPos> ORIGINS = new HashMap<>();
+public final class PortalReturnTracker {
+	private static final AttachmentType<GlobalPos> ORIGIN =
+			AttachmentRegistry.<GlobalPos>builder().persistent(GlobalPos.CODEC).copyOnDeath().buildAndRegister(WardenHeart.id("realm_origin"));
+	private static final Map<UUID, GlobalPos> OTHERS = new HashMap<>();
 
-	public static void rememberOrigin(final UUID playerId, final GlobalPos origin) {
-		ORIGINS.put(playerId, origin);
+	private PortalReturnTracker() {
 	}
 
-	public static Optional<GlobalPos> getOrigin(final UUID playerId) {
-		return Optional.ofNullable(ORIGINS.get(playerId));
+	// Called at start-up: the attachment must be registered before any player's data is loaded.
+	public static void register() {
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> OTHERS.clear());   // nothing carries over into another world
+	}
+
+	public static void rememberOrigin(final Entity entity, final GlobalPos origin) {
+		if (entity instanceof net.minecraft.world.entity.player.Player) {
+			entity.setAttached(ORIGIN, origin);
+		} else {
+			OTHERS.put(entity.getUUID(), origin);
+		}
+	}
+
+	public static Optional<GlobalPos> getOrigin(final Entity entity) {
+		return entity instanceof net.minecraft.world.entity.player.Player ? Optional.ofNullable(entity.getAttached(ORIGIN))
+				: Optional.ofNullable(OTHERS.get(entity.getUUID()));
 	}
 }

@@ -2,6 +2,7 @@ package sk.kormos.wardenway.block;
 
 import java.util.UUID;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -58,6 +59,12 @@ public class BossFightEvents {
 		PlayerBlockBreakEvents.BEFORE.register(BossFightEvents::onBeforeBlockBroken);
 		PlayerBlockBreakEvents.AFTER.register(BossFightEvents::onBlockBroken);
 		ServerTickEvents.END_SERVER_TICK.register(BossFightEvents::tick);
+		// 12-28: after a server restart the Colossus is loaded back with its chunk - give it its fight again
+		ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+			if (entity instanceof sk.kormos.wardenway.entity.SculkColossus colossus && level.dimension() == ModDimensions.POCKET) {
+				PocketDimensionBoss.resume(level, colossus);
+			}
+		});
 	}
 
 	private static boolean isBoss(final LivingEntity entity) {

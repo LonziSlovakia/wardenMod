@@ -102,10 +102,11 @@
   - **Mason – jedna práca, spánok, hlad (v2.1.0, 12-27 Lonzi)** – pozri sekciu v2.1.0 nižšie. Nápovedy pri pohľade (`MasonHints`,
     `TuffMason.getHints`, bity `HINT_CHEST/FULL/HUNGRY/NO_JOB`) ukazujú jednu správu: truhlica → hlad → plná truhlica → bez práce.
   - **Mason výpravy** (`MasonExpedition.java`, 3. kolo, vrstva medzi drevorubačom a diamond hoe): kompas naučí (`MASON_EXPLORER`, ostáva
-    po zdvihnutí); bez neho diamond hoe odmietne. Ďalší kompas doma = prepínač: ostane doma a kompas vráti / znova chodí (kompas si vezme).
+    po zdvihnutí); bez neho diamond hoe odmietne. 12-28 Lonzi: po naučení sú výpravy VYPNUTÉ (`homebody=true`), ďalší klik kompasom doma
+    = prepínač zap/vyp, kompas sa pri prepínaní nemíňa. Starí Masoni si nechajú uložený stav.
     Odchádza pešo s kompasom v ruke, v chate „<Tuff Mason> I'm off on an expedition!“ (`sayToOwner`), 12-21 Lonzi: odíde hneď a zmizne
     v obláčiku po 20 s alebo 20 blokoch od truhlice, aj keď sa hráč pozerá (predtým 48 blokov mimo dohľadu 1–2 min – „príliš špecifické“);
-    skrytý pri truhlici, 2–5 MC dní (`/time add` posúva hodiny – 120000 = presne 5 dní, čas dňa ostane rovnaký), vráti sa 20–28
+    skrytý pri truhlici, 1,5–3,75 MC dňa (12-28 Lonzi: o 25 % kratšie, `TRIP_TICKS_PER_DAY`; loot ráta 2–5 „dní“ ako predtým) (`/time add` posúva hodiny – 120000 = presne 5 dní, čas dňa ostane rovnaký), vráti sa 20–28
     blokov od truhlice (3 zvony), pri truhlici fanfára + chat „I'm home!“, vyloží biome loot (15 kitov + lucky 15 %/deň) do truhlice. Znova ide, keď hráč vyberie ≥ 75 % a prešiel deň.
     Test `expedition` (hráč ide do spectator – tp ďaleko nechal Masonov chunk mimo simulácie).
   - **Sculk trim** (Lonzi vybral z matice: srdce a žilky × žiara zo srdca): šablóna `sculk_armor_trim_smithing_template` (Battle Tower 7–8,
@@ -391,6 +392,40 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
 
 - **Ručné testovanie**: v1.3 (2. dávka), v1.4 a v1.5 Lonzi v hre ešte NETESTOVAL – zoznam v `CHECKLIST.md`. Po teste zoznam zmaž/aktualizuj.
 
+## v2.1.1 (2026-12-28) – Copper Golem triedi, boss po reštarte, server opravy
+- **Copper Golem** (vanilla zmena, `golem/GolemSorting.java`, mixiny `CopperGolemMixin` + `TransportItemsMixin` na `TransportItemsBetweenContainers`):
+  ukladá najprv na neplné stacky toho itemu, potom do prvého prázdneho slotu ZA posledným stackom (riadok železa ostane riadkom), inak prvý prázdny.
+  Vanilla dávala do prvého prázdneho slotu (Lonzi to videl). Keď ho nikde neuloží (vanilla `enterCooldownAfterNoMatchingTargetFound`),
+  nesie ho späť do copper chest (posledný prázdny slot od konca) a berie iný item: najmenej-krát držaný (`tries`), nie práve vrátený;
+  keď už každý item v truhlici skúsil, 7 s pauza (ako vanilla). Stav iba v pamäti (po reloade začne odznova).
+  Fázy `GolemSorting.SORTING → CLUTTER → RETURNING`: najprv truhlice (vanilla) + Brick Chest, ktorá ten item už má; potom Brick Chest
+  s miestom; až potom späť do copper chest.
+- **Brick Chest** (12-28 Lonzi, „bordel chestka“): `BrickChestBlock`/`BrickChestBlockEntity` (dedí vanilla ChestBlock – dvojitá, 27/54,
+  hoppery, komparátor), recept 8 Brick + Chest (ako copper chest), krompáč. Kreslí ju vanilla `ChestRenderer`, textúru mení klientsky
+  `BrickChestRendererMixin` podľa `blockEntityType`. Textúry `textures/entity/chest/brick*.png` z `tools/texgen/gen_brick_chest.py`
+  (vanilla truhlica: rám, zámok a vnútro ostanú, dosky = vanilla bricks, rám tmavá malta – Lonzi: „identické prvky zachovaj“).
+- **Mason – nápoveda pri pohľade** (`MasonHints`) má vlastný riadok NAD action barom (HUD element, `HINT_Y` 83), už nejde cez action bar
+  – Lonzi: správy po kliknutí (kompas, Plán) ju prepisovali a naopak. Zmizne hneď, ako sa pozrieš inam. Testové screenshoty HUD nemajú.
+- **Výpravy** o 25 % kratšie (`TRIP_TICKS_PER_DAY` = 3/4 dňa; loot ráta 2–5 dní ako predtým). Zap/vyp iba kompasom.
+- **Frozen Cache v rieke**: v2.1.0 filter „ľad zo 4 strán“ zrušil väčšinu miest (Lonzi: „skoro žiadnu neviem nájsť“) – teraz stred rieky
+  iba prednosť, inak hocijaký ľad ako predtým. Šanca v placed_feature sa nemenila.
+- **Boss**: handlery boja sa registrovali znova pri každom spawne (v `setUpBoss`) – zmazané, ostáva iba `BossFightEvents.register()`.
+  Po reštarte servera: `ServerEntityEvents.ENTITY_LOAD` v Sculk Realm → `PocketDimensionBoss.resume` – boj začne odznova (plné HP, 1. fáza).
+  Zvyšky fázových blokov z prerušeného boja môžu ostať.
+- **Cesta domov z Realmu** (`PortalReturnTracker`): pri hráčovi ako perzistentný attachment `realm_origin` (prežije reštart, aj smrť);
+  iné entity iba v pamäti.
+- **Warden Bow Sonic Boom** (`WardenBowItem.isSonicTarget`): iba `Enemy`, hráči (PvP/tímy rieši vanilla) a moby, ktoré útočia na strelca.
+  Psy, kone, dedinčania, Masoni nie.
+- **Nový svet bez starého stavu**: `SERVER_STOPPED` v `WardenHeart` → reset boss, ohňostroje, wisp žiara, shriek lock, náramky, origin ostatných entít.
+- Kradnutie Masona (cudzí hráč ho prevezme plánom) Lonzimu nevadí – žiadne kontroly vlastníka (12-28).
+- **Modrý ľad** (12-28 Lonzi: „keď kopem okolo blue ice, voda hneď zamrzne“): VANILLA 26.4 – `LiquidBlock.shouldSpreadLiquid`: voda
+  vedľa (horizontálne) blue ice sa hneď zmení na `BRITTLE_ICE` (praská pod nohami a topí sa). Overené dočasným testom (4/4 bloky hneď, bez
+  blue ice 0). Nie je to bug modu, nič sme nemenili.
+- Mason sadenie: zozbierané miesto dostane tú istú plodinu (zasadí z jej úrody), náhodne iba prázdna pôda – Lonzi to tak chcel (12-28).
+- Testy: `v211` (pravidlá golema + živý golem + Brick Chest, dvojitá truhlica a hopper, Sonic Boom ciele, origin, boss resume, nápoveda
+  Masona), `expedition` (najprv ostane doma, kompas zapne).
+- Kniha 36 (aj Brick Chest).
+
 ## v2.1.0 (2026-12-27) – Mason prerobený, amber v chrámoch, skrýša pri rieke, viac trail ruins, kniha receptov
 - **Jedna práca naraz** = režim Plánu, ktorým klikneš (Lonzi: „práca sa určí tým akým plánom naň kliknem“). Do 3 boxov tej istej práce
   (`MAX_AREAS`, 4. nahradí najstarší), box inej práce zmaže staré boxy a prepne prácu. Plán bez nového boxu (už odovzdaný) a s tou istou truhlicou
@@ -398,7 +433,8 @@ Celý `runClientGameTest` prešiel (109 kontrol) po pridaní slotov; potom ešte
   Stavba/baňa: boxy po poradí (`areas.getFirst()`, hotový sa odoberie); ohrada/les/pole: náhodný box každé kolo (`workArea`).
 - **Ohrada**: 1 zviera na blok (prekrývajúce/dotýkajúce sa boxy = jedna ohrada, blok sa ráta raz), rovnomerný pomer cez `shareOut`
   (12 oviec + 2 kravy pri 16 → 12 + 4, nič sa nezabíja); kŕmi druh najviac pod cieľom, jedlo náhodne z vhodných kôp (`takeAnyFromChest`).
-- **Pole**: seje druh s najmenej rastlinami v poli (remíza náhodne, `cropCounts`, `seedBag`); nesúvisiace veci v truhlici ignoruje.
+- **Pole**: 12-28 Lonzi: každé miesto dostane NÁHODNÝ druh semien z truhlice (`randomKind`; predtým druh s najmenej rastlinami –
+  zamietnuté, „príde mi to proste lepšie“). `seedBag`; nesúvisiace veci v truhlici ignoruje.
 - **Plná truhlica**: nič nehádže na zem (Lonzi: „vyhadzuje to pri chestke“) – nechá si to, `fullWait` 10 s a skúsi znova, nápoveda „chest is full“.
 - **Spánok**: má prácu, ale nič na robenie (alebo plná truhlica) → náhodné voľné miesto do 3 blokov od truhlice, pod ním nakreslený cushion
   (iba v `TuffMasonRenderer`, žiadna entita – nedá sa rozbiť, prejde sa cez neho), zatvorené oči; `WorkGoal` (priorita 1) hľadá prácu aj počas

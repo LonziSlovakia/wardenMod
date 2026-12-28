@@ -82,6 +82,13 @@ public class WispOreGlow {
 	private WispOreGlow() {
 	}
 
+
+	// 12-28: a new server (or another singleplayer world) starts with nothing left over from the last one.
+	public static void reset() {
+		PENDING.clear();
+		ACTIVE.clear();
+	}
+
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(WispOreGlow::tick);
 	}

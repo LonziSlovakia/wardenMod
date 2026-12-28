@@ -39,6 +39,12 @@ public final class BraceletSync {
 	private BraceletSync() {
 	}
 
+
+	// 12-28: a new server (or another singleplayer world) starts with nothing left over from the last one.
+	public static void reset() {
+		SENT.clear();
+	}
+
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(Payload.TYPE, Payload.CODEC);
 		ServerTickEvents.END_SERVER_TICK.register(BraceletSync::tick);

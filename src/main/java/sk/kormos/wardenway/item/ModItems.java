@@ -418,6 +418,8 @@ public class ModItems {
 			register(ModItemIds.DECRAFTING_TABLE, properties -> new BlockItem(ModBlocks.DECRAFTING_TABLE, properties), new Item.Properties().rarity(Rarity.RARE));
 	public static final Item AUTODECRAFTER =
 			register(ModItemIds.AUTODECRAFTER, properties -> new BlockItem(ModBlocks.AUTODECRAFTER, properties), new Item.Properties());
+	public static final Item BRICK_CHEST =
+			register(ModItemIds.BRICK_CHEST, properties -> new BlockItem(ModBlocks.BRICK_CHEST, properties), new Item.Properties());
 	public static final Item AMBER_BLOCK =
 			register(ModItemIds.AMBER_BLOCK, properties -> new BlockItem(ModBlocks.AMBER_BLOCK, properties), new Item.Properties().rarity(Rarity.RARE));
 
@@ -469,6 +471,7 @@ public class ModItems {
 		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.BUILDING_BLOCKS).register(output -> output.insertAfter(Items.GOLD_BLOCK, AMBER_BLOCK));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(output -> output.insertAfter(Items.CRAFTER, AUTODECRAFTER));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> output.insertAfter(Items.TRAPPED_CHEST, BRICK_CHEST));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> output.insertAfter(Items.SALMON_SPAWN_EGG, SCULK_COLOSSUS_SPAWN_EGG, SCULK_TYRANT_SPAWN_EGG));
 	}
 

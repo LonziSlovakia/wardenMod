@@ -78,6 +78,16 @@ public class WardenHeart implements ModInitializer {
 		DiscFiveSecret.register();
 		HoeHarvest.register();
 		BossFightEvents.register();
+		sk.kormos.wardenway.block.PortalReturnTracker.register();
+		// 12-28 (Lonzi, server play): fight, fireworks, ore glows, shriek locks and bracelet states are kept in memory - cleared
+		// when a server stops, so a singleplayer world opened next (same game, no restart) starts clean
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+			sk.kormos.wardenway.block.PocketDimensionBoss.resetForNewServer();
+			VictoryFireworks.reset();
+			WispOreGlow.reset();
+			sk.kormos.wardenway.entity.ColossusShriek.reset();
+			sk.kormos.wardenway.accessory.BraceletSync.reset();
+		});
 		VictoryFireworks.register();
 		BossCommands.register();
 		GuideBook.register();

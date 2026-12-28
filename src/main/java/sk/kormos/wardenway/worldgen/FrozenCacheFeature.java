@@ -139,8 +139,14 @@ public record FrozenCacheFeature(Kind kind) implements Feature {
 
 	private static boolean river(final WorldGenLevel level, final ChunkPos chunk, final RandomSource random) {
 		List<BlockPos> tops = surfaceTops(level, chunk, state -> state.is(Blocks.ICE));
-		// 12-27: away from the bank - river ice on all four sides, so the hanging dome is ice all round
-		tops.removeIf(top -> Direction.Plane.HORIZONTAL.stream().anyMatch(side -> !level.getBlockState(top.relative(side)).is(Blocks.ICE)));
+		// 12-27: away from the bank - river ice on all four sides, so the hanging dome is ice all round. 12-28 Lonzi ("skoro žiadnu
+		// neviem nájsť"): only preferred - requiring it dropped most chunks (narrow rivers, ice of the next chunk not frozen yet),
+		// so with no such spot it takes any river ice as before
+		List<BlockPos> inner = tops.stream()
+				.filter(top -> Direction.Plane.HORIZONTAL.stream().allMatch(side -> level.getBlockState(top.relative(side)).is(Blocks.ICE))).toList();
+		if (!inner.isEmpty()) {
+			tops = new java.util.ArrayList<>(inner);
+		}
 		for (int tries = 0; tries < 12 && !tops.isEmpty(); tries++) {
 			BlockPos ice = tops.get(random.nextInt(tops.size()));
 			BlockPos.MutableBlockPos pos = ice.below().mutable();

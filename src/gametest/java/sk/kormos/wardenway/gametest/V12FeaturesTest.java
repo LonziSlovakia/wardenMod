@@ -141,12 +141,13 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			part("lanternCharm", () -> lanternCharm(context, world));
 			part("burningMelt", () -> burningMelt(context, world));
 			part("v264", () -> v264(context, world));
+			part("v211", () -> v211(context, world));
 			part("bookPages", () -> bookPages(context));
 		}
 	}
 
 	// Sections of this test in the order they run; -Ptests=<section> runs only that one (see TestFilter).
-	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "masonEndurance", "expedition", "decrafting", "pickaxePlane", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "bookPages" };
+	private static final String[] SECTIONS = { "V12FeaturesTest", "doubleClaw", "shrine", "wand", "horn", "masonBuilds", "masonBreeds", "masonFarms", "wisp", "masonLumberjack", "masonMines", "masonPlans", "masonFighter", "masonEndurance", "expedition", "decrafting", "pickaxePlane", "pearlClamProposals", "discFive", "digester", "sentinel", "hound", "touchingTrees", "wardenBookCommand", "colossus", "colossusWalk", "colossusStroll", "rosite", "towerLoot", "villagerTrades", "v13", "v14", "v15", "v151", "bracelet", "v156", "wishWitch", "v159", "lanternCharm", "burningMelt", "v264", "v211", "bookPages" };
 
 	private static void part(final String name, final Runnable test) {
 		if (TestFilter.on("V12FeaturesTest", name)) {
@@ -951,6 +952,15 @@ public class V12FeaturesTest implements FabricClientGameTest {
 			return new boolean[] { hoeRefused, mason.expedition().isExplorer() };
 		});
 		check(taught[0] && taught[1], "expedition: a diamond hoe on a lumberjack without a compass is refused=" + taught[0] + ", the compass teaches it=" + taught[1]);
+		// 12-28 Lonzi: learning doesn't send it - trips are off until a compass click turns them on
+		int idle = waitForTrip(context, world, sk.kormos.wardenway.entity.MasonExpedition.LEAVING, 150);
+		check(idle == sk.kormos.wardenway.entity.MasonExpedition.HOME, "expedition: after learning it stays home (state " + idle + ")");
+		world.getServer().runOnServer(server -> {
+			ServerPlayer player = player(server);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COMPASS));
+			mason(server).interact(player, InteractionHand.MAIN_HAND, mason(server).position());
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		});
 		int state = waitForTrip(context, world, sk.kormos.wardenway.entity.MasonExpedition.LEAVING, 300);
 		boolean compass = world.getServer().computeOnServer(server -> mason(server).getMainHandItem().is(Items.COMPASS));
 		context.waitTicks(30);
@@ -3671,6 +3681,195 @@ public class V12FeaturesTest implements FabricClientGameTest {
 	}
 
 	// Nothing in the book may overflow a page, and pictures for the decorated pages.
+	// 12-28 Lonzi: v2.1.1 - Copper Golem sorting, the Colossus fight after a restart, the Warden Bow's Sonic Boom in team play,
+	// the Realm's way home kept with the player.
+	private static void v211(final ClientGameTestContext context, final TestSingleplayerContext world) {
+		cmd(world, "kill @e[type=!player]");
+		cmd(world, "tp @a 2200.5 -60 2190.5 0 20");
+		world.getConnection().waitForChunksRender();
+		context.waitTicks(30);
+		cmd(world, "fill 2190 " + Y + " 2195 2215 " + (Y + 3) + " 2215 minecraft:air");
+
+		// the rules on their own: onto the unfull stack, next to its row, back into the copper chest, then something else
+		String sorting = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			net.minecraft.world.entity.animal.golem.CopperGolem golem = net.minecraft.world.entity.EntityTypes.COPPER_GOLEM.create(level, EntitySpawnReason.EVENT);
+			golem.snapTo(2200.5, Y, 2200.5, 0.0F, 0.0F);
+			sk.kormos.wardenway.golem.GolemSorting.Golem g = (sk.kormos.wardenway.golem.GolemSorting.Golem) golem;
+			net.minecraft.world.SimpleContainer chest = new net.minecraft.world.SimpleContainer(27);
+			chest.setItem(5, new ItemStack(Items.IRON_INGOT, 32));
+			golem.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_INGOT, 10));
+			ItemStack rest1 = sk.kormos.wardenway.golem.GolemSorting.store(golem, g, chest);
+			String a = chest.getItem(0).getCount() + "/" + chest.getItem(5).getCount() + "/" + rest1.getCount();
+			chest.setItem(5, new ItemStack(Items.IRON_INGOT, 60));
+			golem.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_INGOT, 10));
+			sk.kormos.wardenway.golem.GolemSorting.store(golem, g, chest);
+			String b = chest.getItem(0).getCount() + "/" + chest.getItem(5).getCount() + "/" + chest.getItem(6).getCount();
+			net.minecraft.world.SimpleContainer copper = new net.minecraft.world.SimpleContainer(27);
+			copper.setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+			copper.setItem(1, new ItemStack(Items.GOLD_INGOT, 5));
+			g.wardenheart$setPhase(sk.kormos.wardenway.golem.GolemSorting.RETURNING);
+			g.wardenheart$tries().put(Items.DIRT, 1);
+			golem.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.DIRT, 16));
+			ItemStack rest2 = sk.kormos.wardenway.golem.GolemSorting.store(golem, g, copper);
+			String c = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(copper.getItem(26).getItem()) + "/" + rest2.isEmpty() + "/" + g.wardenheart$isReturning();
+			String d = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(sk.kormos.wardenway.golem.GolemSorting.take(g, copper).getItem()).toString();
+			copper.setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+			g.wardenheart$tries().put(Items.IRON_INGOT, 1);
+			String e = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(sk.kormos.wardenway.golem.GolemSorting.take(g, copper).getItem()).toString();
+			return a + " " + b + " " + c + " " + d + " " + e;
+		});
+		check(sorting.equals("0/42/0 0/64/6 minecraft:dirt/true/false minecraft:iron_ingot minecraft:gold_ingot"),
+				"Copper Golem rules (onto the stack, the empty first slot left / overflow next to the row / carried back into the last slot / then takes / then): " + sorting);
+
+		// a real golem: 10 iron from the copper chest onto the chest's half stack, not into its empty first slot
+		cmd(world, "setblock 2200 " + Y + " 2198 minecraft:copper_chest");
+		cmd(world, "setblock 2204 " + Y + " 2204 minecraft:chest");
+		cmd(world, "item replace block 2200 " + Y + " 2198 container.0 with minecraft:iron_ingot 10");
+		cmd(world, "item replace block 2204 " + Y + " 2204 container.5 with minecraft:iron_ingot 32");
+		world.getServer().runOnServer(server -> {
+			net.minecraft.world.entity.animal.golem.CopperGolem golem = net.minecraft.world.entity.EntityTypes.COPPER_GOLEM.create(server.overworld(), EntitySpawnReason.EVENT);
+			golem.snapTo(2201.5, Y, 2200.5, 0.0F, 0.0F);
+			golem.addTag("sorter");
+			server.overworld().addFreshEntity(golem);
+		});
+		int[] live = { 0, 0 };
+		for (int i = 0; i < 60 && live[1] != 42; i++) {
+			context.waitTicks(20);
+			live = world.getServer().computeOnServer(server -> {
+				ChestBlockEntity box = (ChestBlockEntity) server.overworld().getBlockEntity(new BlockPos(2204, Y, 2204));
+				return new int[] { box.getItem(0).getCount(), box.getItem(5).getCount() };
+			});
+		}
+		check(live[0] == 0 && live[1] == 42, "a Copper Golem tops up the chest's iron stack (" + live[1] + "/42) and leaves the empty first slot (" + live[0] + ")");
+
+		// Brick Chest rules: in sorting only one that holds the item, then (clutter) any with room
+		boolean[] brick = world.getServer().computeOnServer(server -> {
+			sk.kormos.wardenway.golem.GolemSorting.Golem g = (sk.kormos.wardenway.golem.GolemSorting.Golem) net.minecraft.world.entity.EntityTypes.COPPER_GOLEM.create(server.overworld(), EntitySpawnReason.EVENT);
+			sk.kormos.wardenway.block.BrickChestBlockEntity empty = new sk.kormos.wardenway.block.BrickChestBlockEntity(BlockPos.ZERO, ModBlocks.BRICK_CHEST.defaultBlockState());
+			sk.kormos.wardenway.block.BrickChestBlockEntity pearls = new sk.kormos.wardenway.block.BrickChestBlockEntity(BlockPos.ZERO, ModBlocks.BRICK_CHEST.defaultBlockState());
+			pearls.setItem(3, new ItemStack(Items.ENDER_PEARL, 4));
+			ItemStack pearl = new ItemStack(Items.ENDER_PEARL, 2);
+			boolean a = Boolean.TRUE.equals(sk.kormos.wardenway.golem.GolemSorting.takes(g, pearls, pearl));
+			boolean b = Boolean.FALSE.equals(sk.kormos.wardenway.golem.GolemSorting.takes(g, empty, pearl));
+			g.wardenheart$setPhase(sk.kormos.wardenway.golem.GolemSorting.CLUTTER);
+			boolean c = Boolean.TRUE.equals(sk.kormos.wardenway.golem.GolemSorting.takes(g, empty, pearl));
+			return new boolean[] { a, b, c };
+		});
+		check(brick[0] && brick[1] && brick[2], "Brick Chest for a golem: holding pearls takes pearls=" + brick[0] + ", empty refuses them while sorting=" + brick[1] + ", empty takes them as clutter=" + brick[2]);
+
+		// nowhere to put it (the only chest is full of stone) and a Brick Chest near: the dirt goes there
+		for (int slot = 0; slot < 27; slot++) {
+			cmd(world, "item replace block 2204 " + Y + " 2204 container." + slot + " with minecraft:stone 64");
+		}
+		cmd(world, "setblock 2196 " + Y + " 2204 wardenheart:brick_chest[facing=south]");
+		cmd(world, "item replace block 2200 " + Y + " 2198 container.0 with minecraft:dirt 16");
+		boolean clutter = false;
+		for (int i = 0; i < 90 && !clutter; i++) {
+			context.waitTicks(20);
+			clutter = world.getServer().computeOnServer(server -> {
+				var box = (net.minecraft.world.Container) server.overworld().getBlockEntity(new BlockPos(2196, Y, 2204));
+				return box != null && box.countItem(Items.DIRT) == 16;
+			});
+		}
+		check(clutter, "a Copper Golem puts dirt that fits in no chest into the Brick Chest");
+		cmd(world, "setblock 2196 " + Y + " 2204 minecraft:air");
+		cmd(world, "kill @e[type=item]");
+
+		// no Brick Chest either: it carries the dirt back into the copper chest's last slot
+		cmd(world, "item replace block 2200 " + Y + " 2198 container.0 with minecraft:dirt 16");
+		boolean back = false;
+		for (int i = 0; i < 90 && !back; i++) {
+			context.waitTicks(20);
+			back = world.getServer().computeOnServer(server -> {
+				var copper = (net.minecraft.world.Container) server.overworld().getBlockEntity(new BlockPos(2200, Y, 2198));
+				return copper.getItem(copper.getContainerSize() - 1).is(Items.DIRT);
+			});
+		}
+		context.takeScreenshot("v211_copper_golem");
+		check(back, "a Copper Golem with nowhere to store its dirt brings it back to the copper chest's last slot");
+		cmd(world, "kill @e[tag=sorter]");
+
+		// the Brick Chest is a chest: two side by side make one of 54 slots, a hopper under it empties it; a picture of it
+		cmd(world, "fill 2190 " + Y + " 2190 2215 " + (Y + 3) + " 2215 minecraft:air");
+		cmd(world, "setblock 2200 " + Y + " 2200 wardenheart:brick_chest[facing=south,type=right]");   // setblock does not join them as placing does
+		cmd(world, "setblock 2201 " + Y + " 2200 wardenheart:brick_chest[facing=south,type=left]");
+		cmd(world, "setblock 2203 " + Y + " 2200 wardenheart:brick_chest[facing=south]");
+		cmd(world, "setblock 2203 " + (Y - 1) + " 2200 minecraft:hopper");
+		cmd(world, "setblock 2205 " + Y + " 2200 minecraft:chest[facing=south]");
+		cmd(world, "setblock 2207 " + Y + " 2200 minecraft:copper_chest[facing=south]");
+		cmd(world, "item replace block 2203 " + Y + " 2200 container.0 with minecraft:emerald 3");
+		context.waitTicks(40);
+		int[] chest = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			BlockState left = level.getBlockState(new BlockPos(2200, Y, 2200));
+			net.minecraft.world.Container both = net.minecraft.world.level.block.ChestBlock.getContainer((net.minecraft.world.level.block.ChestBlock) ModBlocks.BRICK_CHEST, left, level, new BlockPos(2200, Y, 2200), true);
+			var hopper = (net.minecraft.world.Container) level.getBlockEntity(new BlockPos(2203, Y - 1, 2200));
+			return new int[] { both == null ? 0 : both.getContainerSize(), hopper.countItem(Items.EMERALD) };
+		});
+		check(chest[0] == 54 && chest[1] == 3, "two Brick Chests make a double chest of " + chest[0] + " slots, a hopper takes " + chest[1] + "/3 emeralds");
+		cmd(world, "time set noon");
+		cmd(world, "tp @a 2203.5 " + (Y + 2) + " 2205.5 180 30");
+		context.waitTicks(30);
+		context.takeScreenshot("v211_brick_chest");
+
+		// the Warden Bow's Sonic Boom: monsters and players (vanilla PvP/team rules decide for them), not pets, villagers, Masons
+		boolean[] sonic = world.getServer().computeOnServer(server -> {
+			ServerLevel level = server.overworld();
+			ServerPlayer player = player(server);
+			net.minecraft.world.entity.animal.wolf.Wolf wolf = net.minecraft.world.entity.EntityTypes.WOLF.create(level, EntitySpawnReason.EVENT);
+			wolf.tame(player);
+			return new boolean[] {
+					sk.kormos.wardenway.item.WardenBowItem.isSonicTarget(net.minecraft.world.entity.EntityTypes.ZOMBIE.create(level, EntitySpawnReason.EVENT), player),
+					sk.kormos.wardenway.item.WardenBowItem.isSonicTarget(wolf, player),
+					sk.kormos.wardenway.item.WardenBowItem.isSonicTarget(net.minecraft.world.entity.EntityTypes.VILLAGER.create(level, EntitySpawnReason.EVENT), player),
+					sk.kormos.wardenway.item.WardenBowItem.isSonicTarget(ModEntities.TUFF_MASON.create(level, EntitySpawnReason.EVENT), player) };
+		});
+		check(sonic[0] && !sonic[1] && !sonic[2] && !sonic[3], "Sonic Boom hits a zombie=" + sonic[0] + ", spares a tamed wolf=" + !sonic[1] + ", villager=" + !sonic[2] + ", Mason=" + !sonic[3]);
+
+		// the Mason's hint has its own line: looking at a Mason with no job shows it, a click's message below does not replace it
+		cmd(world, "tp @a 2200.5 " + Y + " 2190.5 0 16");   // the crosshair on the (short) Mason
+		world.getServer().runOnServer(server -> {
+			TuffMason mason = spawnMason(server, new BlockPos(2200, Y, 2194), 0);
+			mason.addTag("hinted");
+			mason.setNoAi(true);
+		});
+		context.waitTicks(30);
+		world.getServer().runOnServer(server -> player(server).sendOverlayMessage(net.minecraft.network.chat.Component.literal("Expeditions on - the Mason will set off")));
+		context.waitTicks(10);
+		boolean hintLine = context.computeOnClient(client -> sk.kormos.wardenway.client.MasonHints.current() != null);
+		check(hintLine, "looking at a Mason with no job: its hint line is up next to a click's message");
+		cmd(world, "kill @e[tag=hinted]");
+
+		// the way home from the Realm is kept with the player (saved with them, survives a restart)
+		boolean origin = world.getServer().computeOnServer(server -> {
+			ServerPlayer player = player(server);
+			net.minecraft.core.GlobalPos pos = new net.minecraft.core.GlobalPos(net.minecraft.world.level.Level.OVERWORLD, new BlockPos(123, 45, 678));
+			sk.kormos.wardenway.block.PortalReturnTracker.rememberOrigin(player, pos);
+			return sk.kormos.wardenway.block.PortalReturnTracker.getOrigin(player).filter(pos::equals).isPresent();
+		});
+		check(origin, "the Realm remembers where the player came from (kept with the player)");
+
+		// the Colossus fight after a restart: the fight is gone from memory, the Colossus comes back with its chunk -> fight again
+		cmd(world, "execute in wardenheart:sculk_realm run forceload add 1984 1984");
+		context.waitTicks(20);
+		boolean[] resumed = world.getServer().computeOnServer(server -> {
+			ServerLevel pocket = server.getLevel(sk.kormos.wardenway.block.ModDimensions.POCKET);
+			sk.kormos.wardenway.block.PocketDimensionBoss.resetForNewServer();   // what a restart leaves: no fight in memory
+			SculkColossus colossus = ModEntities.SCULK_COLOSSUS.create(pocket, EntitySpawnReason.LOAD);
+			colossus.snapTo(1990.5, 100, 1990.5, 0.0F, 0.0F);
+			colossus.setNoAi(true);
+			pocket.addFreshEntity(colossus);   // loading it fires the same event a chunk load does
+			boolean boss = colossus.getUUID().equals(sk.kormos.wardenway.block.PocketDimensionBoss.getBossId());
+			boolean bar = sk.kormos.wardenway.block.PocketDimensionBoss.getBossBar() != null;
+			colossus.discard();
+			sk.kormos.wardenway.block.PocketDimensionBoss.resetForNewServer();
+			return new boolean[] { boss, bar };
+		});
+		cmd(world, "execute in wardenheart:sculk_realm run forceload remove 1984 1984");
+		check(resumed[0] && resumed[1], "a Colossus loaded after a restart gets its fight back (boss=" + resumed[0] + ", boss bar=" + resumed[1] + ")");
+	}
+
 	private static void bookPages(final ClientGameTestContext context) {
 		ItemStack book = GuideBook.createBookStack();
 		List<Component> pages = book.get(DataComponents.WRITTEN_BOOK_CONTENT).pages().stream().map(page -> page.raw()).toList();

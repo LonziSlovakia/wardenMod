@@ -121,6 +121,21 @@ public class ModBlocks {
 					.sound(BlockSoundSets.AMETHYST_BLOCK)
 					.lightLevel(state -> 10)));
 
+	// 12-28 Lonzi: a chest in bricks where Copper Golems put what fits nowhere else (BrickChestBlock).
+	public static final Block BRICK_CHEST = Registry.register(
+			BuiltInRegistries.BLOCK,
+			ModBlockIds.BRICK_CHEST,
+			new BrickChestBlock(BlockBehaviour.Properties.of()
+					.setId(ModBlockIds.BRICK_CHEST)
+					.mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED)
+					.strength(2.5F, 6.0F)
+					.sound(BlockSoundSets.MUD_BRICKS)));
+
+	public static final net.minecraft.world.level.block.entity.BlockEntityType<BrickChestBlockEntity> BRICK_CHEST_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			sk.kormos.wardenway.WardenHeart.id("brick_chest"),
+			new net.minecraft.world.level.block.entity.BlockEntityType<>(BrickChestBlockEntity::new, java.util.Set.of(BRICK_CHEST)));
+
 	public static final net.minecraft.world.level.block.entity.BlockEntityType<AutodecrafterBlockEntity> AUTODECRAFTER_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			sk.kormos.wardenway.WardenHeart.id("autodecrafter"),

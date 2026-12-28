@@ -163,7 +163,7 @@ public class WardenBowItem extends BowItem {
 		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.0F, 1.0F);
 
 		AABB searchBox = new AABB(source, end).inflate(SONIC_HIT_RADIUS);
-		for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive())) {
+		for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, searchBox, e -> e != player && e.isAlive() && isSonicTarget(e, player))) {
 			if (distanceFromSegment(target.position(), source, direction, SONIC_RANGE) > SONIC_HIT_RADIUS) {
 				continue;
 			}
@@ -180,6 +180,13 @@ public class WardenBowItem extends BowItem {
 
 	// Closest distance from point to the [source, source + direction*length] segment - used so the
 	// AOE only catches entities actually near the beam, not just anywhere inside its bounding box.
+	// 12-28 Lonzi (team play): monsters, and anything that is after the shooter; players too - vanilla's PvP and team rules
+	// (friendly fire) decide for them in hurtServer. Pets, horses, villagers and other players' Masons are left alone.
+	public static boolean isSonicTarget(final LivingEntity target, final Player shooter) {
+		return target instanceof net.minecraft.world.entity.monster.Enemy || target instanceof Player
+				|| target instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() == shooter;
+	}
+
 	private static double distanceFromSegment(Vec3 point, Vec3 source, Vec3 direction, double length) {
 		double t = Math.clamp(point.subtract(source).dot(direction), 0.0, length);
 		Vec3 closest = source.add(direction.scale(t));

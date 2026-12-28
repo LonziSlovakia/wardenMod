@@ -66,7 +66,7 @@ public class EchoPearlItem extends Item {
 
 	// Where the player came into the Realm from (if it was the Overworld), else the world spawn.
 	private static BlockPos centre(final ServerLevel overworld, final Player player) {
-		Optional<GlobalPos> origin = PortalReturnTracker.getOrigin(player.getUUID());
+		Optional<GlobalPos> origin = PortalReturnTracker.getOrigin(player);
 		if (origin.isPresent() && origin.get().dimension().equals(Level.OVERWORLD)) {
 			return origin.get().pos();
 		}

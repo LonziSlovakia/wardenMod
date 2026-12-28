@@ -258,6 +258,9 @@ public class PocketDimensionBoss {
 		hoePlotPositions.clear();
 		triggeredShriekers.clear();
 
+		if (bossBar != null) {
+			bossBar.removeAllPlayers();   // set up twice (spawn + its own load event): no stale bar left on screens
+		}
 		bossBar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.wardenheart.pocket_boss"), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
 		bossBar.setProgress(1.0F);
 		for (ServerPlayer player : pocket.players()) {
@@ -390,6 +393,21 @@ public class PocketDimensionBoss {
 				bossBar.removePlayer(player);
 			}
 		}
+	}
+
+	// 12-28 Lonzi (server restarts): the fight lives only in memory. A Colossus found in the Realm after a restart (or a world
+	// reopened) with no fight running starts it again from the top - full health, first phase; nothing else would give it its
+	// shield, phases and rewards back.
+	public static void resume(final ServerLevel pocket, final Mob colossus) {
+		if (bossId == null && colossus.isAlive()) {
+			setUpBoss(pocket, colossus);
+		}
+	}
+
+	// A new server (or another singleplayer world): nothing of the last one's fight may carry over.
+	public static void resetForNewServer() {
+		clearFight();
+		phase = Phase.NONE;
 	}
 
 	public static void clearFight() {

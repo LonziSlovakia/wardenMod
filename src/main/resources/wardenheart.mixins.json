@@ -36,6 +36,8 @@
 		"CreativeAccessorySlotMixin",
 		"CloudBootsSnowMixin",
 		"VanillaWardenMixin",
+		"CopperGolemMixin",
+		"TransportItemsMixin",
 		"SonicBoomMixin"
 	],
 	"injectors": {

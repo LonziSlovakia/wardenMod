@@ -93,6 +93,9 @@ public class WardenHeartClient implements ClientModInitializer {
 		});
 		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register((net.minecraft.core.WritableRegistry<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, sk.kormos.wardenway.block.ModBlocks.FROZEN_CACHE_ENTITY,
 				sk.kormos.wardenway.client.block.FrozenCacheRenderer::new);
+		// 12-28: the Brick Chest - vanilla's chest renderer (lid, double chest), our texture (BrickChestRendererMixin)
+		net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register((net.minecraft.core.WritableRegistry<net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<?, ?>>) net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER, sk.kormos.wardenway.block.ModBlocks.BRICK_CHEST_ENTITY,
+				net.minecraft.client.renderer.blockentity.ChestRenderer::new);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.TUFF_MASON, TuffMasonRenderer::new);
 		net.minecraft.client.renderer.entity.EntityRenderers.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER, ModEntities.SCULK_WISP, SculkWispRenderer::new);
 		ModelLayerRegistry.registerModelLayer(IceWispRenderer.IceShell.LAYER, IceWispRenderer.IceShell::createBodyLayer);

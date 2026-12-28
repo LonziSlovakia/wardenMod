@@ -56,6 +56,7 @@ public class ModItemIds {
 	public static final ResourceKey<Item> DECRAFTING_TABLE = create("decrafting_table");
 	public static final ResourceKey<Item> AUTODECRAFTER = create("autodecrafter");
 	public static final ResourceKey<Item> AMBER_BLOCK = create("amber_block");
+	public static final ResourceKey<Item> BRICK_CHEST = create("brick_chest");
 	public static final ResourceKey<Item> PEARL_CHUNK = create("pearl_chunk");
 	public static final ResourceKey<Item> TIDE_RING = create("tide_ring");
 	public static final ResourceKey<Item> LANTERN_GEM = create("lantern_gem");

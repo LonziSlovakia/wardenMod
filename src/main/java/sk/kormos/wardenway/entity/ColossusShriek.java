@@ -51,6 +51,12 @@ public final class ColossusShriek {
 	private ColossusShriek() {
 	}
 
+
+	// 12-28: a new server (or another singleplayer world) starts with nothing left over from the last one.
+	public static void reset() {
+		LOCKED.clear();
+	}
+
 	public static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(Payload.TYPE, Payload.CODEC);
 		UseItemCallback.EVENT.register((player, level, hand) -> {

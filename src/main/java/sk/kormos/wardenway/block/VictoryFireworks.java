@@ -44,6 +44,12 @@ public class VictoryFireworks {
 	private VictoryFireworks() {
 	}
 
+
+	// 12-28: a new server (or another singleplayer world) starts with nothing left over from the last one.
+	public static void reset() {
+		SHOWS.clear();
+	}
+
 	public static void register() {
 		ServerTickEvents.END_SERVER_TICK.register(VictoryFireworks::tick);
 	}

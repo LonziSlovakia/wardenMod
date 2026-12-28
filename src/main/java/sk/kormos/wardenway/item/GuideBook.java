@@ -62,7 +62,7 @@ public class GuideBook {
 
 	// Bump BOOK_VERSION whenever the book's content changes - every player who has an older one (or
 	// none) gets the new edition on their next join. v1 = mod v1.0, v2 = mod v1.1 (Sculk Realm, recipe pictures), v3 = lodestone way home, v4 = mod v1.2, v5 = shrine tiers, v6 = Wisp and Mason additions, v7 = decorated edition, v8 = new Mason tiers, Hound, Sentinel, Digester, Colossus.
-	private static final int BOOK_VERSION = 35;   // 35 = 12-27: Mason one job, 3 boxes, sleeps when idle, porkchops; Amber in temples; 34 = 12-21: pickaxe 3x3 R upright/flat; 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
+	private static final int BOOK_VERSION = 36;   // 36 = 12-28: expeditions start off, a compass toggles, shorter; Brick Chest; 35 = 12-27: Mason one job, 3 boxes, sleeps when idle, porkchops; Amber in temples; 34 = 12-21: pickaxe 3x3 R upright/flat; 33 = 12-21: lumberjack only in its tree farm; 32 = 12-21: Amber, decrafting; 31 = 12-21: any Mason sleeps on a cushion; 30 = 12-20 third round: expeditions, cache maps; 29 = 12-20 second round: wand Single default, Frozen Cache unbreakable, Mason fighter, Tyrant roar, sculk trim
 	private static final AttachmentType<Integer> GUIDE_BOOK_VERSION =
 			AttachmentRegistry.createPersistent(WardenHeart.id("guide_book_version"), Codec.INT);
 
@@ -243,7 +243,7 @@ public class GuideBook {
 				text("**Battle Tower**\nOnly in the Sculk Realm. 6 floors (70 %), 7 (25 %) or 8 (5 %).\n\nSpawners: zombie, skeleton, spider, breeze, then armored: chainmail zombies, iron strays, iron and diamond skeletons, diamond zombies and skeletons."),
 				text("Chests: supplies, gold, emeralds, diamonds, books going up; floor 7 max-level books and enchanted diamond gear, floor 8 Netherite, Warden Heart 20 %.\n\nRoof: 4 vaults + an ominous one, the Sculk Tyrant drops its key."),
 				text("**Sculk Tyrant**\n600 HP. Jump when it slams the ground: in the air you fly a third as far. Its roar stuns everyone within 16 blocks for 1.5 s, nausea 10 s.\n\nDrops the Sculk trim half the time."),
-				text("**Mason expeditions**\nA compass on a lumberjack. It says goodbye and walks off; 2-5 days later bells ring at its chest: things from far biomes.\n\nIt goes again once you empty the chest. Compass again: stays home."),
+				text("**Mason expeditions**\nA compass on a lumberjack teaches it - trips start off. Compass again: on / off.\n\nOn, it walks off; 2-4 days later bells ring at its chest: things from far biomes. It goes again once you empty the chest."),
 				// 12-21 Lonzi: Amber and the Decrafting Table
 				text("**Amber**\nA resin gem with a mosquito inside. Amber + one of these = 2 of it:\n\nIron, Gold, Copper, Coal, Diamond, Emerald, Lapis, Redstone, Quartz, Amethyst Shard, Netherite Scrap."),
 				text("4 Amber in a cross around a Pearl, Ghast Tear, Prismarine Shard or Crystals = 2. 8 Amber around a Nether Star or Frozen Echo Shard = 2; around a Warden Heart the Heart stays and you get a second one."),
@@ -254,6 +254,7 @@ public class GuideBook {
 				text("Damaged gear gives back as much as its durability: boots at 50 % = 2 of 4 ingots. Enchantments are lost.\n\nIt takes the recipe's whole count: 4 stairs = 6 planks."),
 				text("It undoes smithing too. Netherite gear: the Diamond piece, the Ingot and the template. Warden gear: the Netherite piece, the Warden Heart and the template.\n\nThe piece keeps its enchantments; worn below half, only the piece comes back."),
 				text("**Autodecrafter**\nThe Crafter's recipe with the Decrafting Table in the middle. Slot 1: what to decraft, the other 8: what comes out.\n\nHoppers fill it from the top or sides and empty it from below. Redstone stops it."),
+				text("**Brick Chest**\nA Chest ringed by 8 Bricks. A chest in every way: double, hoppers.\n\nCopper Golems put here what fits in no chest, and bring straight here what it already holds."),
 				text("**Mason fighter**\nRosite on a miner. It follows you and fights: sword + 10, a fist 11. A bow in its other hand for flyers.\n\nEmpty hand: follow / stay. A Plan on it: back to work."));
 	}
 

@@ -219,6 +219,19 @@ Sculk Sensor polož na Sculk Catalyst.
 ## v2.0.1
 - [ ] Na serveri s tímami: Echo Shard / Frozen Echo Shard hodený ku skrotenému vlkovi ho premení na Hounda a server nespadne.
 
+## v2.1.1
+- [ ] Copper Golem: truhlica so železom v slote 6 a prázdnym slotom 1 – golem doloží železo do slotu 6, nie do 1.
+- [ ] Copper Golem: item, ktorý sa nikam nezmestí, dá do Brick Chest v dosahu; bez nej ho vráti do copper chest (posledný slot) a vezme iný.
+- [ ] Brick Chest: recept 8 Brick + Chest, dvojitá truhlica, hopper; golem do nej rovno nesie item, ktorý už v nej je.
+- [ ] Mason: nápoveda pri pohľade (No job…, Mark its chest…) je riadok nad správou po kliknutí, neprepisujú sa.
+- [ ] Mason výprava trvá cca 1,5–3,75 dňa.
+- [ ] Nový svet: Frozen Cache vo frozen river zase častejšie.
+- [ ] Mason: prvý kompas ho naučí, ale neodíde; ďalší klik kompasom = výpravy zap (odíde) / vyp, kompas ostane hráčovi.
+- [ ] Mason seje náhodne rôzne semená z truhlice.
+- [ ] Server: reštart počas boja s Colossom – po návrate má Colossus znova boss bar a fázy.
+- [ ] Server: reštart, keď je hráč v Sculk Realm – portál ho vráti do jeho Ancient City, nie na spawn.
+- [ ] Warden Bow R: Sonic Boom nezraní vlastného psa ani dedinčana, zombie áno.
+
 ## v2.1.0
 - [ ] Mason: plán s boxom = jeho jediná práca; 2. a 3. box tej istej práce pribudne, 4. nahradí najstarší; dvojklik tým istým plánom nič nezmaže.
 - [ ] Mason bez práce na robenie si ľahne na cushion pri truhlici a spí; keď je práca (dozreté obilie, strom), vstane.
